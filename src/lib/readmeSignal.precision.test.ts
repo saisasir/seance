@@ -96,7 +96,8 @@ describe("other signals are unchanged", () => {
   );
 
   it("keeps deprecated above moved, whatever else the README says", () => {
-    expect(detectReadmeSignal("Deprecated. Superseded by v2. Still maintained.")).toBe("deprecated");
+    // Was "Deprecated. Superseded ...": the bare word no longer counts (deprecated-signal-precision).
+    expect(detectReadmeSignal("This project is deprecated. Superseded by v2. Still maintained.")).toBe("deprecated");
     expect(detectReadmeSignal("No longer maintained. Still supported by the community.")).toBe("deprecated");
   });
 

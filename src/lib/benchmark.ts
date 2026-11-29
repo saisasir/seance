@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { repoFullName } from "./schemas";
-import { STATUSES, type RepoStatus } from "./status";
+import { STATUSES, type ActivitySource, type EvidenceStrength, type RepoStatus } from "./status";
 
 /** One hand-labeled repository. "TODO" means nobody has labeled it yet. */
 export const benchmarkEntrySchema = z.object({
@@ -18,6 +18,8 @@ export type BenchmarkRow =
       repo: string;
       expected: BenchmarkEntry["expected"];
       actual: RepoStatus;
+      evidence: EvidenceStrength;
+      source: ActivitySource;
       score: number;
       label: string;
       reason: string;
@@ -34,11 +36,11 @@ const pad = (s: string, width: number) => (s.length >= width ? s : s + " ".repea
 
 /** A plain-text table, plus a summary line of matches among labeled rows. */
 export function formatBenchmarkTable(rows: readonly BenchmarkRow[]): string {
-  const header = ["repo", "expected", "actual", "match", "score", "label", "first reason"];
+  const header = ["repo", "expected", "actual", "match", "evidence", "source", "score", "label", "first reason"];
   const body = rows.map((r) =>
     "error" in r
-      ? [r.repo, r.expected, "-", matchText(r), "-", "-", `error: ${r.error}`]
-      : [r.repo, r.expected, r.actual, matchText(r), String(r.score), r.label, r.reason],
+      ? [r.repo, r.expected, "-", matchText(r), "-", "-", "-", "-", `error: ${r.error}`]
+      : [r.repo, r.expected, r.actual, matchText(r), r.evidence, r.source, String(r.score), r.label, r.reason],
   );
   const widths = header.map((h, i) => Math.min(60, Math.max(h.length, ...body.map((cells) => (cells[i] ?? "").length))));
   const line = (cells: string[]) => cells.map((c, i) => pad(c, widths[i] ?? 0)).join(" | ").trimEnd();

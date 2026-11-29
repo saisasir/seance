@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { RepoRef } from "../repoUrl";
 import { repoKey } from "../repoUrl";
-import { reportSchema, type Report } from "../report";
+import { reportAutopsySchema, reportObjectSchema, type Report } from "../report";
 import atom from "./atom__atom.json";
 import phantomjs from "./ariya__phantomjs.json";
 import jsonJs from "./douglascrockford__JSON-js.json";
@@ -19,9 +19,12 @@ const FILES: Record<string, unknown> = {
 
 export const notGeneratedSchema = z.object({ notGenerated: z.literal(true) });
 
+/** A saved example always has the coroner's notes: a report without them is never saved (signal-depth). */
 export const savedReportFileSchema = z.object({
   savedAt: z.iso.datetime({ offset: true }),
-  report: reportSchema.omit({ savedExample: true }),
+  report: reportObjectSchema
+    .omit({ savedExample: true, aiFailure: true })
+    .extend({ autopsy: reportAutopsySchema, aiAvailable: z.literal(true) }),
 });
 export type SavedReportFile = z.infer<typeof savedReportFileSchema>;
 

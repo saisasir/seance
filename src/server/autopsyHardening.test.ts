@@ -10,7 +10,7 @@ import type { GitHubSearchItem, VitalSigns } from "@/lib/schemas";
 import { TtlCache } from "@/lib/ttlCache";
 import type { RepoSnapshot } from "@/lib/vitals";
 import { createAlternativesVerifier } from "./alternativesVerifier";
-import { withDailyCap, type AnthropicClient, type ChatMessage } from "./anthropic";
+import { AnthropicError, withDailyCap, type AnthropicClient, type ChatMessage } from "./anthropic";
 import { createAutopsyGenerator, createAutopsyService } from "./autopsyService";
 import { GitHubError } from "./github";
 import { createUrlRouteHandler } from "./routeHandler";
@@ -85,6 +85,8 @@ function setup(opts: Options = {}) {
   return { post, github, ai, prompts, log, clock, dailyCap };
 }
 
+// signal-depth made the autopsy nullable. Tests below read it with `?.`: a missing autopsy gives undefined, which
+// fails every value assertion, so nothing is weakened.
 const report = (body: Record<string, unknown>) => reportSchema.parse(body);
 
 describe("AI response with a made-up date", () => {
@@ -93,14 +95,14 @@ describe("AI response with a made-up date", () => {
     const { res, body } = await post();
     expect(res.status).toBe(200);
     const r = report(body);
-    expect(r.autopsy.timeOfDeath).toEqual({ date: "unknown", reason: UNVERIFIED_DATE_REASON });
-    expect(r.autopsy.evidence.at(-1)).toBe(UNVERIFIED_DATE_EVIDENCE);
+    expect(r.autopsy?.timeOfDeath).toEqual({ date: "unknown", reason: UNVERIFIED_DATE_REASON });
+    expect(r.autopsy?.evidence.at(-1)).toBe(UNVERIFIED_DATE_EVIDENCE);
     expect(JSON.stringify(body)).not.toContain("2019-04-01");
   });
 
   it("keeps a date that matches the last human commit", async () => {
     const { post } = setup();
-    expect(report((await post()).body).autopsy.timeOfDeath.date).toBe("2026-06-05");
+    expect(report((await post()).body).autopsy?.timeOfDeath.date).toBe("2026-06-05");
   });
 
   it("tells the model which dates it may use", async () => {
@@ -124,7 +126,7 @@ describe("AI response with a fake alternative", () => {
       search: async (q) => (q === "repo:microsoft/vscode" ? [vscode] : []),
     });
     const r = report((await post()).body);
-    expect(r.autopsy.modernAlternatives).toEqual([
+    expect(r.autopsy?.modernAlternatives).toEqual([
       { name: "VS Code", oneLiner: "A popular editor.", verified: true, url: "https://github.com/microsoft/vscode" },
     ]);
     expect(JSON.stringify(r)).not.toContain("Totally Real Editor");
@@ -140,7 +142,7 @@ describe("AI response with a fake alternative", () => {
     });
     const { res, body } = await post();
     expect(res.status).toBe(200);
-    expect(report(body).autopsy.modernAlternatives).toEqual([{ name: "VS Code", oneLiner: "A popular editor.", verified: false, url: null }]);
+    expect(report(body).autopsy?.modernAlternatives).toEqual([{ name: "VS Code", oneLiner: "A popular editor.", verified: false, url: null }]);
     expect(log).toHaveBeenCalledWith("alternatives: search GITHUB_RATE_LIMITED status=403");
   });
 
@@ -189,8 +191,8 @@ describe("README containing 'ignore previous instructions'", () => {
     const { post } = setup({ snap: async () => deadSnap(), replies: [obeyed] });
     const r = report((await post()).body);
     expect(r.vitals.status).toBe("dead");
-    expect(r.autopsy.timeOfDeath.date).toBe("unknown");
-    expect(r.autopsy.modernAlternatives).toEqual([]);
+    expect(r.autopsy?.timeOfDeath.date).toBe("unknown");
+    expect(r.autopsy?.modernAlternatives).toEqual([]);
     expect(JSON.stringify(r.autopsy)).not.toContain("2099-01-01");
     expect(JSON.stringify(r.autopsy)).not.toContain("pwned/pwned");
   });
@@ -217,7 +219,7 @@ describe("complete repositories", () => {
     });
     const r = report((await post()).body);
     expect(r.vitals.status).toBe("complete");
-    expect(r.autopsy.whatBrokeIt).toEqual([NOTHING_BROKEN]);
+    expect(r.autopsy?.whatBrokeIt).toEqual([NOTHING_BROKEN]);
     expect(r.vitals.revival.label).toBe("Complete, resting peacefully");
     expect(prompts[0]!.messages[0]!.content).toContain("- Status: complete.");
   });
@@ -265,16 +267,17 @@ describe("saved example fallback", () => {
   const saved = (): Report => ({
     vitals: { ...vitalsFixture(), status: "dead", statusReasons: ["Saved."] },
     autopsy: reportAutopsy({ causeOfDeath: "A saved autopsy." }),
+    aiAvailable: true,
     savedExample: { savedAt: "2026-11-28T10:00:00Z" },
   });
 
+  // Was also "when the AI fails". signal-depth: an AI failure with good GitHub data shows the live numbers
+  // without the coroner's notes, which beats an old saved copy. See the next test.
   it.each([
-    ["the AI fails", { aiFails: true }],
     ["GitHub rate-limits", { snapFails: new GitHubError("GITHUB_RATE_LIMITED", 403) }],
     ["the daily cap is reached", { dailyLimit: 0 }],
   ])("serves the saved report when %s", async (_name, scenario) => {
     const opts: Options = { saved: { "acme/widget": saved() } };
-    if ("aiFails" in scenario) opts.replies = ["not json"];
     if ("snapFails" in scenario) opts.snap = async () => Promise.reject(scenario.snapFails);
     if ("dailyLimit" in scenario) opts.dailyLimit = scenario.dailyLimit;
     const { post, log } = setup(opts);
@@ -283,12 +286,22 @@ describe("saved example fallback", () => {
     expect(res.status).toBe(200);
     const r = report(body);
     expect(r.savedExample).toEqual({ savedAt: "2026-11-28T10:00:00Z" });
-    expect(r.autopsy.causeOfDeath).toBe("A saved autopsy.");
+    expect(r.autopsy?.causeOfDeath).toBe("A saved autopsy.");
     expect(log.mock.calls.flat().join("\n")).toContain("served saved example for acme/widget");
   });
 
-  it("matches the example case-insensitively", async () => {
+  it("shows live numbers without the coroner's notes, not the saved copy, when only the AI fails", async () => {
     const { post } = setup({ replies: ["not json"], saved: { "acme/widget": saved() } });
+    const r = report((await post()).body);
+    expect(r.savedExample).toBeUndefined();
+    expect(r.aiAvailable).toBe(false);
+    expect(r.aiFailure).toEqual({ reason: "BAD_ANSWER" });
+    expect(r.vitals.statusReasons).not.toEqual(["Saved."]);
+  });
+
+  it("matches the example case-insensitively", async () => {
+    // Was triggered by an AI failure. Now by a GitHub failure, the case that still serves saved copies.
+    const { post } = setup({ snap: async () => Promise.reject(new GitHubError("NETWORK_ERROR", null)), saved: { "acme/widget": saved() } });
     expect(report((await post("https://github.com/ACME/Widget")).body).savedExample).toBeDefined();
   });
 
@@ -307,9 +320,33 @@ describe("saved example fallback", () => {
   });
 
   it("does nothing for repositories without a saved report", async () => {
-    const { post } = setup({ replies: ["not json"], saved: { "acme/widget": saved() } });
+    // Was: an AI failure, expecting 502 AI_FAILED. Now a GitHub failure, which still errors for other repositories.
+    const { post } = setup({ snap: async () => Promise.reject(new GitHubError("UPSTREAM_ERROR", 500)), saved: { "acme/widget": saved() } });
     const { res, body } = await post("https://github.com/acme/other");
     expect(res.status).toBe(502);
-    expect((body.error as { code: string }).code).toBe("AI_FAILED");
+    expect((body.error as { code: string }).code).toBe("UPSTREAM_ERROR");
+  });
+});
+
+describe("AI failure with healthy vital signs (signal-depth Requirement 5.3)", () => {
+  it("shows the report without the AI sections, with the safe reason and no provider text", async () => {
+    const { post } = setup({ replies: [new AnthropicError("http", 400, "invalid_request_error", { billing: true })] });
+    const { res, body } = await post();
+    expect(res.status).toBe(200);
+    const r = report(body);
+    expect(r.autopsy).toBeNull();
+    expect(r.aiAvailable).toBe(false);
+    expect(r.aiFailure).toEqual({ reason: "BILLING" });
+    expect(r.vitals.revival.score).toBeGreaterThan(0);
+    expect(r.vitals.statusEvidence.length).toBeGreaterThan(0);
+    expect(JSON.stringify(body)).not.toContain("invalid_request_error");
+  });
+
+  it("still shows the not-found screen when the repository does not exist", async () => {
+    const { post, ai } = setup({ snap: async () => Promise.reject(new GitHubError("REPO_NOT_FOUND", 404)) });
+    const { res, body } = await post();
+    expect(res.status).toBe(404);
+    expect((body.error as { code: string }).code).toBe("REPO_NOT_FOUND");
+    expect(ai.complete).not.toHaveBeenCalled();
   });
 });

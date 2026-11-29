@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { validAutopsy, vitalsFixture } from "../../test/fixtures";
 import { SYSTEM_PROMPT, unescapeUntrusted } from "@/lib/autopsyPrompt";
+import { messageFor, type AiFailureReason } from "@/lib/errors";
 import { createAnthropicClient, modelOptions } from "./anthropic";
 import { createAutopsyGenerator } from "./autopsyService";
 import type { FetchFn } from "./github";
@@ -44,12 +45,20 @@ const valid = validAutopsy();
 const VALID_JSON = JSON.stringify(valid);
 const vitals = vitalsFixture();
 
-function expectAiFailed(result: Awaited<ReturnType<ReturnType<typeof setup>["generator"]["generate"]>>) {
+/**
+ * Was: one fixed message for every AI failure. signal-depth: each failure carries a typed reason, and the message
+ * says what to do for that reason.
+ */
+function expectAiFailed(
+  result: Awaited<ReturnType<ReturnType<typeof setup>["generator"]["generate"]>>,
+  reason: AiFailureReason = "BAD_ANSWER",
+) {
   expect(result.ok).toBe(false);
   if (!result.ok) {
     expect(result.error.code).toBe("AI_FAILED");
     expect(result.error.status).toBe(502);
-    expect(result.error.message).toBe("The coroner's notes came back unreadable. Try again in a minute.");
+    expect(result.error.aiReason).toBe(reason);
+    expect(result.error.message).toBe(messageFor("AI_FAILED", undefined, reason));
   }
 }
 
@@ -152,15 +161,16 @@ describe("prompt injection in the README", () => {
 });
 
 describe("transport failures return AI_FAILED without retrying", () => {
-  it.each([
-    ["HTTP 500", httpError(500, "api_error"), "http status=500 type=api_error"],
-    ["HTTP 529 overloaded", httpError(529, "overloaded_error"), "http status=529 type=overloaded_error"],
-    ["HTTP 404 unknown model", httpError(404, "not_found_error"), "http status=404 type=not_found_error"],
-    ["refusal", textReply("", "refusal"), "refusal status=200"],
-    ["malformed response", () => Response.json({ hello: "world" }), "bad_response status=200"],
-  ])("%s", async (_name, reply, logged) => {
+  // Was: no reason, and logs without "reason=". signal-depth added the typed reason to the result and the log line.
+  it.each<[string, Reply, string, AiFailureReason]>([
+    ["HTTP 500", httpError(500, "api_error"), "http reason=BAD_ANSWER status=500 type=api_error", "BAD_ANSWER"],
+    ["HTTP 529 overloaded", httpError(529, "overloaded_error"), "http reason=QUOTA status=529 type=overloaded_error", "QUOTA"],
+    ["HTTP 404 unknown model", httpError(404, "not_found_error"), "http reason=BAD_ANSWER status=404 type=not_found_error", "BAD_ANSWER"],
+    ["refusal", textReply("", "refusal"), "refusal reason=REFUSED status=200", "REFUSED"],
+    ["malformed response", () => Response.json({ hello: "world" }), "bad_response reason=BAD_ANSWER status=200", "BAD_ANSWER"],
+  ])("%s", async (_name, reply, logged, reason) => {
     const { generator, sent, log } = setup([reply]);
-    expectAiFailed(await generator.generate(vitals));
+    expectAiFailed(await generator.generate(vitals), reason);
     expect(sent).toHaveLength(1);
     expect(log.mock.calls.flat().join("\n")).toContain(logged);
     expectCleanLogs(log);
@@ -171,7 +181,7 @@ describe("transport failures return AI_FAILED without retrying", () => {
       throw new TypeError("fetch failed");
     };
     const { generator, log } = setup([], { fetch });
-    expectAiFailed(await generator.generate(vitals));
+    expectAiFailed(await generator.generate(vitals), "TIMEOUT");
     expect(log).toHaveBeenCalledWith(expect.stringContaining("autopsy: AI network"));
   });
 
@@ -179,13 +189,13 @@ describe("transport failures return AI_FAILED without retrying", () => {
     const fetch: FetchFn = (_url, init) =>
       new Promise((_resolve, reject) => init.signal?.addEventListener("abort", () => reject(init.signal?.reason)));
     const { generator, log } = setup([], { fetch, timeoutMs: 10 });
-    expectAiFailed(await generator.generate(vitals));
+    expectAiFailed(await generator.generate(vitals), "TIMEOUT");
     expect(log).toHaveBeenCalledWith(expect.stringContaining("autopsy: AI timeout"));
   });
 
   it("missing API key makes no request", async () => {
     const { generator, sent, log } = setup([textReply(VALID_JSON)], { apiKey: undefined });
-    expectAiFailed(await generator.generate(vitals));
+    expectAiFailed(await generator.generate(vitals), "KEY_MISSING");
     expect(sent).toHaveLength(0);
     expect(log).toHaveBeenCalledWith(expect.stringContaining("missing_key"));
   });

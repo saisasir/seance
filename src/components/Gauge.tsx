@@ -19,22 +19,22 @@ export function Gauge({ score, label, title = "Revival Score" }: { score: number
     <figure className="mx-auto w-full max-w-xs text-center" data-testid="gauge">
       <div className="relative">
         <svg viewBox="0 0 200 108" role="img" aria-label={`${title} gauge`} className="w-full">
-          <path d={ARC} fill="none" strokeWidth="16" className="stroke-crypt-700" />
+          <path d={ARC} fill="none" strokeWidth="16" className="stroke-paper-deep" />
           <path
             d={ARC}
             fill="none"
             strokeWidth="16"
             strokeDasharray={GAUGE_TOTAL}
             strokeDashoffset={GAUGE_TOTAL * (1 - value / 100)}
-            className="stroke-glow motion-safe:animate-gauge"
+            className="stroke-rust motion-safe:animate-gauge"
             style={{ "--gauge-total": GAUGE_TOTAL } as CSSProperties}
           />
         </svg>
         <p className="absolute inset-x-0 bottom-0 leading-none">
-          <span data-testid="gauge-value" className="text-5xl font-bold text-glow">
+          <span data-testid="gauge-value" className="font-typewriter text-5xl font-bold text-ink">
             {value}
           </span>
-          <span aria-hidden="true" className="text-lg text-bone-dim">
+          <span aria-hidden="true" className="text-lg text-ink-soft">
             /100
           </span>
           <span className="sr-only"> out of 100</span>
@@ -43,7 +43,7 @@ export function Gauge({ score, label, title = "Revival Score" }: { score: number
       <figcaption className="mt-5">
         <span
           data-testid="gauge-label"
-          className="inline-block -rotate-6 rounded-md border-4 border-glow px-4 py-1 font-serif text-xl font-bold uppercase tracking-wider text-glow shadow-glow motion-safe:animate-stamp"
+          className="inline-block -rotate-6 rounded-sm border-4 border-rust px-4 py-1 font-typewriter text-xl font-bold uppercase tracking-wider text-rust-dark motion-safe:animate-stamp"
         >
           {label}
         </span>

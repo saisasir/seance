@@ -1,9 +1,17 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { expectNoA11yViolations, mockReducedMotion } from "../../test/dom";
-import { reportFixture } from "../../test/fixtures";
+import { reportFixture, vitalsOnlyReportFixture } from "../../test/fixtures";
 import { NOTHING_BROKEN } from "@/lib/autopsyChecks";
-import { ghostLine, SCORE_EXPLAINER } from "@/lib/copy";
+import {
+  AI_NOTES_UNAVAILABLE,
+  AI_REASON_COPY,
+  DOWNLOAD_UNAVAILABLE,
+  ghostLine,
+  SCORE_EXPLAINER,
+  SCORE_LIMITS_NOTE,
+} from "@/lib/copy";
+import { AI_FAILURE_REASONS } from "@/lib/errors";
 import type { Report } from "@/lib/report";
 import { DeathCertificate } from "./DeathCertificate";
 
@@ -19,7 +27,8 @@ const complete = (): Report =>
       revival: {
         score: 56,
         label: "Complete, resting peacefully",
-        breakdown: { recency: 6, issues: 10, forks: 0, license: 10, noBacklog: 15, notArchived: 15 },
+        // Was the six-part breakdown (recency, 15 for forks and not archived). signal-depth: seven parts.
+        breakdown: { activity: 6, issues: 10, forks: 0, license: 10, noBacklog: 15, notArchived: 10, ci: 5 },
       },
     },
     { whatBrokeIt: [NOTHING_BROKEN], causeOfDeath: "The project does one small job and does it well. Nothing is waiting for a fix." },
@@ -57,6 +66,7 @@ describe("complete layout", () => {
     expect(h2s()).toEqual([
       "Why it is quiet",
       "Vital signs",
+      "Status evidence",
       "Commits per year",
       "Health score",
       "What it was meant to do",
@@ -97,10 +107,25 @@ describe("alive layout", () => {
     expect(section("header").textContent).toContain("Last pulse");
     expect(section("header").textContent).toContain("Since 2015");
   });
+
+  it("never shows a time of death, even when the analyst gave one, and shows the last human commit instead", () => {
+    const report = reportFixture(
+      { status: "alive", lastRealCommitDate: "2026-06-05T09:00:00Z" },
+      { timeOfDeath: { date: "2026-06-05", reason: "The analyst picked this date." } },
+    );
+    renderReport(report);
+    const header = section("header").textContent;
+    expect(header).not.toContain("Time of death");
+    expect(header).not.toContain("The analyst picked this date.");
+    expect(header).toContain("Last pulse");
+    expect(header).toContain("June 5, 2026");
+    expect(header).toContain("The date of the last human commit.");
+  });
 });
 
 describe("score breakdown", () => {
-  it("shows each part as points out of max, with the explainer", () => {
+  it("shows each part as points out of max, with the explainer and what the score cannot see", () => {
+    // Was six parts. signal-depth: seven, and the Activity part names its source.
     renderReport(reportFixture({ status: "dead" }));
     const breakdown = screen.getByTestId("score-breakdown");
     const rows = Object.fromEntries(
@@ -109,14 +134,77 @@ describe("score breakdown", () => {
         .map((dt) => [dt.textContent, dt.nextElementSibling?.textContent]),
     );
     expect(rows).toEqual({
-      "Recent human commits": "25/25 points",
-      "Issue responsiveness": "15/20 points",
-      "Active forks": "5/15 points",
+      "Recent activityfrom last human commit": "25/25 points",
+      "Issue health": "13/20 points",
+      "Active forks": "4/10 points",
       License: "10/10 points",
       "No backlog": "5/15 points",
-      "Not archived": "15/15 points",
+      "Not archived": "10/10 points",
+      "CI on the default branch": "5/10 points",
     });
     expect(section("score").textContent).toContain(SCORE_EXPLAINER);
+    expect(screen.getByTestId("score-limits").textContent).toBe(SCORE_LIMITS_NOTE);
+  });
+
+  it("says when the activity came from a release", () => {
+    renderReport(reportFixture({ activitySource: "release" }));
+    expect(screen.getByTestId("activity-source").textContent).toBe("from last release");
+  });
+});
+
+describe("status evidence (signal-depth)", () => {
+  it("lists every signal with its direction in words, plus the strength badge and its note", () => {
+    const report = reportFixture();
+    renderReport(report);
+    const table = screen.getByTestId("status-evidence");
+    expect(within(table).getAllByRole("columnheader").map((th) => th.textContent)).toEqual(["Signal", "Finding", "Reading"]);
+    // The first row is the header row, so the signals start at index 1.
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows).toHaveLength(report.vitals.statusEvidence.length);
+    expect(rows[1]?.textContent).toContain("Last human commit");
+    expect(rows[1]?.textContent).toContain("10 days ago");
+    expect(rows[1]?.textContent).toContain("Sign of life");
+    expect(screen.getByTestId("evidence-note").textContent).toBe(report.vitals.evidenceNote);
+    expect(screen.getByTestId("evidence-strength").textContent).toBe(`Evidence: ${report.vitals.evidenceStrength}`);
+  });
+});
+
+describe("a report without the coroner's notes (signal-depth Requirement 5.3)", () => {
+  it.each(AI_FAILURE_REASONS)("shows the numbers, hides the AI sections, and explains %s with a next step", (reason) => {
+    renderReport(vitalsOnlyReportFixture({ status: "dead", statusReasons: ["Dead for a reason."] }, reason));
+    const note = screen.getByRole("note");
+    expect(note.textContent).toContain(AI_NOTES_UNAVAILABLE);
+    expect(note.textContent).toContain(AI_REASON_COPY[reason].happened);
+    expect(note.textContent).toContain(AI_REASON_COPY[reason].nextStep);
+    expect(h2s()).toEqual(["Vital signs", "Status evidence", "Commits per year", "Revival Score", "Living forks"]);
+    for (const id of ["cause", "purpose", "broke", "steps", "alternatives", "evidence"]) {
+      expect(document.querySelector(`[data-section="${id}"]`)).toBeNull();
+    }
+    expect(screen.queryByText(/Confidence:/)).toBeNull();
+  });
+
+  it("disables the RESURRECT.md download and says why", () => {
+    renderReport(vitalsOnlyReportFixture());
+    expect(screen.getByRole("button", { name: "Download RESURRECT.md" })).toHaveProperty("disabled", true);
+    expect(section("header").textContent).toContain(DOWNLOAD_UNAVAILABLE);
+  });
+
+  it("uses the last GitHub activity as the date on a dead report, never an invented one", () => {
+    renderReport(vitalsOnlyReportFixture({ status: "dead", lastRealCommitDate: "2021-04-02T00:00:00Z" }));
+    expect(section("header").textContent).toContain("April 2, 2021");
+    expect(section("header").textContent).toContain("The date of the last activity GitHub recorded.");
+  });
+
+  it("still links to the repository so the claims can be checked", () => {
+    renderReport(vitalsOnlyReportFixture());
+    expect(within(section("signals")).getByRole("link", { name: /acme\/widget on GitHub/ }).getAttribute("href")).toBe(
+      "https://github.com/acme/widget",
+    );
+  });
+
+  it("has no automated accessibility violations", async () => {
+    const { container } = renderReport(vitalsOnlyReportFixture());
+    await expectNoA11yViolations(container);
   });
 });
 

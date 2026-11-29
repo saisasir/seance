@@ -78,6 +78,8 @@ Transport failures (`missing_key`, `network`, `timeout`, `http`, `bad_response`)
 
 `AI_FAILED`: status 502, message "The coroner's notes came back unreadable. Try again in a minute."
 
+*(Changed by `.kiro/specs/signal-depth`, Group 5.)* Every AI failure now carries one safe reason: `KEY_MISSING`, `QUOTA`, `BILLING`, `TIMEOUT`, `BAD_ANSWER`, or `REFUSED` (`aiFailureReason` in `src/server/aiFailure.ts`), with its own message saying what to do. The provider's error message is only tested against a fixed billing pattern and never kept. When GitHub answered, an AI failure no longer returns `AI_FAILED`: the report shows the vital signs, status, score, and evidence with `autopsy: null`, `aiAvailable: false`, and `aiFailure: { reason }`, and it is not cached. The prompt now includes `statusEvidence`, `evidenceStrength`, and `activitySource`, and the last release and merge dates are allowed death dates.
+
 ## Cache and rate limit
 
 - Autopsy cache: `TtlCache<{ vitals, autopsy }>`, 10 minutes, 500 entries, key `owner/repo` in lowercase. Only successes are stored.
@@ -104,3 +106,12 @@ Transport failures (`missing_key`, `network`, `timeout`, `http`, `bad_response`)
 - **After validation** (`src/server/autopsyService.ts`): `checkTimeOfDeath`, then `applyStatusRules`, then `AlternativesVerifier`, then `reportSchema`. The response's `autopsy` is a `ReportAutopsy`, where alternatives are `{ name, oneLiner, verified, url }` and evidence allows 12 items.
 - **Daily cap:** `withDailyCap` wraps the Anthropic client, so every request, retries included, uses one call from `DAILY_AI_LIMIT`.
 - **Saved examples:** when a live request for an example repository fails, the service serves its saved report.
+
+## Provider change: Google default
+
+- Google's Gemini API is the default AI provider (`AI_PROVIDER=google`). It uses an OpenAI-compatible endpoint with a Google AI Studio key, and the free tier covers the default model.
+- Anthropic stays available with `AI_PROVIDER=anthropic`. Its path is unchanged.
+- `createAiClient(env, fetch)` in `src/server/engine.ts` picks the client. `createGeminiClient` lives in `src/server/gemini.ts`.
+- The Gemini client implements the same `AnthropicClient` interface and reports the same `AnthropicError` reasons. The autopsy generator and its tests did not change. The error class keeps its historical name.
+- Default model: `gemini-3.1-flash-lite`. Google's pricing page lists it as free of charge on the free tier. Gemini 4 Carbon and Argon are not free-tier.
+- Data-use caveat: on the free tier, Google may use prompts and responses to improve its products. Check Google's current terms before pointing the app at private code or data.

@@ -31,7 +31,7 @@ export function TimelineChart({
         aria-label={`Bar chart of commits per year, ${first} to ${last}. The same numbers are in the table that follows.`}
         className="w-full"
       >
-        <line x1={PAD_X} x2={W - PAD_X} y1={H - BOTTOM} y2={H - BOTTOM} strokeWidth="2" className="stroke-bone-dim" />
+        <line x1={PAD_X} x2={W - PAD_X} y1={H - BOTTOM} y2={H - BOTTOM} strokeWidth="2" className="stroke-ink-soft" />
         {data.map((d, i) => {
           const cx = PAD_X + slot * i + slot / 2;
           const h = d.commits === 0 ? 0 : Math.max(4, (d.commits / max) * PLOT_H);
@@ -42,13 +42,13 @@ export function TimelineChart({
                 y={H - BOTTOM - h}
                 width={barW}
                 height={h}
-                rx="3"
-                className="fill-glow"
+                rx="1"
+                className="fill-rust"
               />
-              <text x={cx} y={H - BOTTOM - h - 8} textAnchor="middle" fontSize="18" className="fill-bone font-semibold">
+              <text x={cx} y={H - BOTTOM - h - 8} textAnchor="middle" fontSize="18" className="fill-ink font-bold">
                 {d.commits}
               </text>
-              <text x={cx} y={H - 10} textAnchor="middle" fontSize="18" className="fill-bone-dim">
+              <text x={cx} y={H - 10} textAnchor="middle" fontSize="18" className="fill-ink-soft">
                 {d.year}
               </text>
             </g>
@@ -74,7 +74,7 @@ export function TimelineChart({
         </tbody>
       </table>
 
-      <p className="mt-2 text-sm text-bone-dim">
+      <p className="mt-2 text-sm text-ink-soft">
         {sampleCommits === 0
           ? "GitHub returned no commits, so every year shows zero."
           : `Counted from the latest ${sampleCommits} commits GitHub returned.`}

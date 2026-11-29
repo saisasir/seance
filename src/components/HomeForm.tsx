@@ -41,7 +41,7 @@ export function HomeForm({ onSummon }: { onSummon: (ref: RepoRef) => void }) {
     <div className="flex flex-col gap-6">
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <div>
-          <label htmlFor={inputId} className="block font-serif text-lg">
+          <label htmlFor={inputId} className="block font-typewriter text-lg">
             GitHub repository URL
           </label>
           <input
@@ -60,13 +60,13 @@ export function HomeForm({ onSummon }: { onSummon: (ref: RepoRef) => void }) {
             }}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? `${hintId} ${errorId}` : hintId}
-            className="mt-2 min-h-12 w-full rounded-lg border-2 border-bone-dim bg-crypt-950 px-4 py-3 text-base text-bone placeholder:text-bone-dim aria-[invalid=true]:border-glow"
+            className="mt-2 min-h-12 w-full rounded-sm border-2 border-ink bg-paper-light px-4 py-3 font-typewriter text-base text-ink shadow-card transition placeholder:text-ink-soft focus:border-rust aria-[invalid=true]:border-rust"
           />
-          <p id={hintId} className="mt-2 text-sm text-bone-dim">
+          <p id={hintId} className="mt-2 text-sm text-ink-soft">
             Public repositories only. No login, no tricks.
           </p>
           {error && (
-            <p id={errorId} role="alert" className="mt-3 rounded-lg border-2 border-glow bg-crypt-950 px-3 py-2 text-sm">
+            <p id={errorId} role="alert" className="mt-3 rounded-sm border-2 border-l-8 border-rust bg-paper-light px-3 py-2 text-sm">
               <span aria-hidden="true">✕ </span>
               {error}
             </p>
@@ -74,14 +74,14 @@ export function HomeForm({ onSummon }: { onSummon: (ref: RepoRef) => void }) {
         </div>
         <button
           type="submit"
-          className="min-h-12 rounded-lg bg-glow px-6 py-3 text-base font-bold text-crypt-950 shadow-glow hover:brightness-110"
+          className="min-h-12 rounded-sm border-2 border-rust-dark bg-rust px-6 py-3 font-typewriter text-lg font-bold uppercase tracking-widest text-paper-light shadow-stamp transition hover:bg-rust-dark active:translate-y-px"
         >
           Summon
         </button>
       </form>
 
-      <div role="group" aria-labelledby={gravesId} className="border-t border-crypt-700 pt-5">
-        <p id={gravesId} className="font-serif text-lg">
+      <div role="group" aria-labelledby={gravesId} className="border-t-2 border-dashed border-line pt-5">
+        <p id={gravesId} className="font-typewriter text-lg">
           Try a famous grave
         </p>
         <ul className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
@@ -90,12 +90,12 @@ export function HomeForm({ onSummon }: { onSummon: (ref: RepoRef) => void }) {
               <button
                 type="button"
                 onClick={() => pickExample(grave)}
-                className="min-h-11 w-full rounded-lg border-2 border-bone-dim px-4 py-2 text-left text-sm hover:border-glow hover:text-glow sm:w-auto"
+                className="min-h-11 w-full rounded-sm border-2 border-dashed border-line-strong bg-paper px-4 py-2 text-left text-sm transition hover:border-solid hover:border-ink hover:bg-paper-deep sm:w-auto"
               >
                 <span className="block font-semibold">
                   {grave.owner}/{grave.repo}
                 </span>
-                <span className="block text-xs text-bone-dim">{grave.blurb}</span>
+                <span className="block text-xs text-ink-soft">{grave.blurb}</span>
               </button>
             </li>
           ))}

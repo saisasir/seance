@@ -1,6 +1,7 @@
 /**
- * Fetches each repository in benchmark/repos.json, computes VitalSigns (status and score, no AI),
- * and prints expected vs. actual status. Makes about 6 GitHub requests per repository.
+ * Fetches each repository in benchmark/repos.json, computes VitalSigns (status and score, no AI), and prints
+ * expected vs. actual status, the evidence strength, and the activity source. Makes about 9 GitHub requests per
+ * repository (6 before signal-depth added the release, merged pull request, and CI requests).
  *
  *   npm run benchmark                 all repositories
  *   npm run benchmark -- atom/atom    only the named ones
@@ -17,7 +18,7 @@ import { loadEnvLocal } from "../scripts/loadEnv";
 async function main(): Promise<number> {
   loadEnvLocal();
   const env = serverEnvSchema.parse(process.env);
-  if (!env.GITHUB_TOKEN) console.warn("GITHUB_TOKEN is not set. GitHub allows only 60 requests an hour, about 10 repositories.");
+  if (!env.GITHUB_TOKEN) console.warn("GITHUB_TOKEN is not set. GitHub allows only 60 requests an hour, about 6 repositories.");
 
   const file = benchmarkFileSchema.parse(JSON.parse(readFileSync(new URL("./repos.json", import.meta.url), "utf8")));
   const wanted = new Set(process.argv.slice(2).map((r) => r.toLowerCase()));
@@ -34,6 +35,8 @@ async function main(): Promise<number> {
             repo: entry.repo,
             expected: entry.expected,
             actual: result.value.status,
+            evidence: result.value.evidenceStrength,
+            source: result.value.activitySource,
             score: result.value.revival.score,
             label: result.value.revival.label,
             reason: result.value.statusReasons[0] ?? "",

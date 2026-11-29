@@ -1,20 +1,30 @@
 @import "tailwindcss";
 
 /*
- * Palette: dark purple background, bone-white text, one glowing green accent.
- * src/lib/palette.test.ts reads these values and checks the text contrast ratios.
+ * Palette: a vintage forensic case file. Parchment graph paper, black typewriter ink, terracotta-rust actions,
+ * cyan document tabs, and one yellow highlighter. src/lib/palette.test.ts reads these values and checks the
+ * contrast ratios, so the numbers cannot drift from what ships.
  */
 @theme {
-  --color-crypt-950: #120a1f;
-  --color-crypt-900: #1b1030;
-  --color-crypt-800: #2a1b4a;
-  --color-crypt-700: #44307a;
-  --color-bone: #f4eedc;
-  --color-bone-dim: #c9bfe6;
-  --color-glow: #4dff9a;
+  --color-paper: #efe4cb;
+  --color-paper-light: #f8f1de;
+  --color-paper-deep: #e1d1ad;
+  --color-ink: #1a1612;
+  --color-ink-soft: #4a3f33;
+  --color-line: #b9a77f;
+  --color-line-strong: #7a6a4a;
+  --color-rust: #a63f22;
+  --color-rust-dark: #8a3119;
+  --color-tab: #bfe3e4;
+  --color-tab-ink: #0e5a63;
+  --color-marker: #ffe45c;
 
-  --shadow-glow: 0 0 20px rgb(77 255 154 / 0.4);
-  --shadow-tomb: 0 0 40px rgb(77 255 154 / 0.12);
+  /* Typewriter lettering for headings, clean sans-serif for reading. System fonts only. */
+  --font-typewriter: "American Typewriter", "Courier New", Courier, ui-monospace, monospace;
+  --font-sans: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --shadow-card: 0 1px 0 rgb(26 22 18 / 0.08), 3px 4px 0 rgb(26 22 18 / 0.14);
+  --shadow-stamp: 2px 3px 0 rgb(26 22 18 / 0.35);
 
   --animate-stamp: stamp 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
   --animate-float: float 3.2s ease-in-out infinite;
@@ -24,7 +34,7 @@
   @keyframes stamp {
     from {
       opacity: 0;
-      transform: scale(2.4);
+      transform: scale(2.2);
     }
     to {
       opacity: 1;
@@ -38,7 +48,7 @@
       transform: translateY(0);
     }
     50% {
-      transform: translateY(-8px);
+      transform: translateY(-6px);
     }
   }
 
@@ -51,23 +61,45 @@
 
 @layer base {
   html {
-    color-scheme: dark;
-    background-color: var(--color-crypt-950);
+    color-scheme: light;
+    background-color: var(--color-paper);
   }
 
+  /* Graph paper: a faint 24px grid over warm parchment, with a soft darker edge like an aged sheet. */
   body {
-    background:
-      radial-gradient(50rem 24rem at 50% -6rem, var(--color-crypt-800), transparent 70%),
-      var(--color-crypt-950);
-    background-attachment: fixed;
-    color: var(--color-bone);
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background-color: var(--color-paper);
+    background-image:
+      linear-gradient(to right, rgb(62 120 124 / 0.16) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(62 120 124 / 0.16) 1px, transparent 1px),
+      radial-gradient(70rem 40rem at 50% 20%, transparent 55%, rgb(122 106 74 / 0.22) 100%);
+    background-size:
+      24px 24px,
+      24px 24px,
+      100% 100%;
   }
 
   /* Visible focus ring on everything that can take focus from the keyboard. */
   :focus-visible {
-    outline: 3px solid var(--color-glow);
+    outline: 3px solid var(--color-ink);
     outline-offset: 3px;
+    box-shadow: 0 0 0 6px var(--color-marker);
   }
+
+  ::selection {
+    background: var(--color-marker);
+    color: var(--color-ink);
+  }
+}
+
+/* The yellow highlighter pen: a marker stroke behind the words that matter most. */
+@utility marked {
+  background-image: linear-gradient(to bottom, transparent 8%, var(--color-marker) 8%, var(--color-marker) 92%, transparent 92%);
+  padding-inline: 0.2em;
+  margin-inline: -0.2em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
 /* Safety net: no animation or transition for people who ask for less motion. */

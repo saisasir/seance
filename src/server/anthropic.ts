@@ -15,14 +15,32 @@ export class AnthropicError extends Error {
   readonly status: number | null;
   /** Anthropic's error type (for example "not_found_error"), never its message. */
   readonly detail: string | null;
+  /** True when the provider's error message was about billing. The message itself is never kept. */
+  readonly billing: boolean;
 
-  constructor(reason: AnthropicFailure, status: number | null = null, detail: string | null = null, options?: { cause?: unknown }) {
+  constructor(
+    reason: AnthropicFailure,
+    status: number | null = null,
+    detail: string | null = null,
+    options?: { cause?: unknown; billing?: boolean },
+  ) {
     super(`Anthropic request failed: ${reason}${status === null ? "" : ` (HTTP ${status})`}`, options);
     this.name = "AnthropicError";
     this.reason = reason;
     this.status = status;
     this.detail = detail;
+    this.billing = options?.billing ?? false;
   }
+}
+
+/**
+ * Billing problems often arrive as a plain 400 ("Your credit balance is too low"). This fixed pattern is the only
+ * thing ever checked against a provider's error message, and only the yes or no answer is kept.
+ */
+export const BILLING_MESSAGE = /credit balance|billing/i;
+
+export function mentionsBilling(message: string | undefined): boolean {
+  return typeof message === "string" && BILLING_MESSAGE.test(message);
 }
 
 export type ChatMessage = { role: "user" | "assistant"; content: string };
@@ -56,7 +74,8 @@ const responseSchema = z.object({
   stop_reason: z.string().nullable(),
 });
 
-const errorBodySchema = z.object({ error: z.object({ type: z.string().max(100) }) });
+/** The message is read only to test it against BILLING_MESSAGE, then dropped. */
+const errorBodySchema = z.object({ error: z.object({ type: z.string().max(100), message: z.string().optional() }) });
 
 export type AnthropicClientOptions = {
   fetch: FetchFn;
@@ -98,7 +117,9 @@ export function createAnthropicClient(options: AnthropicClientOptions): Anthropi
           throw e;
         });
         const parsed = errorBodySchema.safeParse(body);
-        throw new AnthropicError("http", res.status, parsed.success ? parsed.data.error.type : null);
+        throw new AnthropicError("http", res.status, parsed.success ? parsed.data.error.type : null, {
+          billing: parsed.success && mentionsBilling(parsed.data.error.message),
+        });
       }
 
       let body: unknown;

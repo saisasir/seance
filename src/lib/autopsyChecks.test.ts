@@ -54,15 +54,21 @@ describe("checkTimeOfDeath", () => {
 });
 
 describe("applyStatusRules", () => {
+  // applyStatusRules takes the vital signs now, not only the status (deprecated-signal-precision).
+  const v = vitalsFixture();
+
   it("says nothing is broken for a complete project, whatever the analyst wrote", () => {
     const a = validAutopsy({ whatBrokeIt: ["An invented problem", "Another one"] });
-    expect(applyStatusRules(a, "complete").whatBrokeIt).toEqual([NOTHING_BROKEN]);
+    expect(applyStatusRules(a, { ...v, status: "complete" }).whatBrokeIt).toEqual([NOTHING_BROKEN]);
   });
 
-  it("leaves dead and alive projects alone", () => {
+  it("leaves dead projects alone, and alive projects whose problems the vital signs back", () => {
     const a = validAutopsy();
-    expect(applyStatusRules(a, "dead")).toBe(a);
-    expect(applyStatusRules(a, "alive")).toBe(a);
+    expect(applyStatusRules(a, { ...v, status: "dead" })).toBe(a);
+    // Was validAutopsy() as is. Its "Few commits in recent years" cites no number, so an alive report now
+    // replaces it. See autopsyChecks.alive.test.ts for that case.
+    const backed = validAutopsy({ whatBrokeIt: ["6 open issues", "No reply on 25% of the 4 most recent issues"] });
+    expect(applyStatusRules(backed, { ...v, status: "alive" })).toBe(backed);
   });
 });
 

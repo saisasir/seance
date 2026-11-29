@@ -1,7 +1,8 @@
 import type { FetchFn } from "../src/server/github";
 import { commitAt, daysAgo, repoMeta } from "./fixtures";
 
-export type Kind = "repo" | "commits" | "issues" | "pulls" | "forks" | "readme" | "search";
+/** "releases", "mergedPulls" (closed pull requests), and "actions" are the optional signal-depth requests. */
+export type Kind = "repo" | "commits" | "issues" | "pulls" | "forks" | "readme" | "search" | "releases" | "mergedPulls" | "actions";
 export type Reply = () => Response | Promise<Response>;
 
 export const json = (body: unknown, status = 200) => () =>
@@ -27,13 +28,21 @@ export const defaults: Record<Kind, Reply> = {
   ]),
   readme: () => new Response("# Hello", { status: 200 }),
   search: json({ items: [] }),
+  // The optional requests default to "nothing there": no release, no merged pull request, no CI runs.
+  // These defaults change no status, so tests written before signal-depth keep their meaning.
+  releases: () => Response.json({ message: "Not Found" }, { status: 404 }),
+  mergedPulls: json([]),
+  actions: json({ total_count: 0, workflow_runs: [] }),
 };
 
 /** Which endpoint a URL is for: /repos/{o}/{r}/{kind}, /repos/{o}/{r}, or /search/repositories. */
 export function kindOf(url: string): Kind {
-  const parts = new URL(url).pathname.split("/");
+  const u = new URL(url);
+  const parts = u.pathname.split("/");
   if (parts[1] === "search") return "search";
-  return (parts[4] ?? "repo") as Kind;
+  const kind = parts[4] ?? "repo";
+  if (kind === "pulls" && u.searchParams.get("state") === "closed") return "mergedPulls";
+  return kind as Kind;
 }
 
 /** A fake api.github.com. Records every call, including its init, and never touches the network. */

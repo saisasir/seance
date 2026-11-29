@@ -4,7 +4,7 @@
 - [x] 2. Tooling: jsdom, Testing Library, user-event, axe-core. Two Vitest projects (node and jsdom).
 - [x] 3. Theme, layout, skip link, focus ring, reduced-motion safety net. _Requirements: 7, 9_
 - [x] 4. Copy and helpers in `src/lib`: `copy`, `format`, `shareLink`, `examples`, `report`. _Requirements: 4, 6_
-- [x] 5. Home page: `HomeForm`, `HomeScreen`, `Tombstone`. _Requirements: 1_
+- [x] 5. Home page: `HomeForm`, `HomeScreen`, `CaseFile` (was `Tombstone`). _Requirements: 1_
   - [x] 5.1 Component tests for validation, examples, keyboard order, and axe.
 - [x] 6. `LoadingScreen` and `useReducedMotion`. _Requirements: 2_
 - [x] 7. `ErrorScreen` for every code, plus tests. _Requirements: 6_

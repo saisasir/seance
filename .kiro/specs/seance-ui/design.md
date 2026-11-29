@@ -19,7 +19,7 @@ The report page is rendered on demand. Its content comes from the browser callin
 | `reportApi` | `fetchReport(url)`. Calls the API, validates the answer with Zod, and returns `Result<Report, UiErrorCode>`. It never throws. |
 | `LoadingScreen`, `ErrorScreen` | The two non-report states. |
 | `DeathCertificate` | The 11 sections in order. |
-| `Section`, `GhostGuide`, `Tombstone` | Layout pieces. |
+| `Section`, `GhostGuide`, `CaseFile` | Layout pieces. |
 | `Gauge`, `TimelineChart`, `Typewriter`, `VitalSignsList` | Section content. |
 | `ReportActions`, `downloadFile` | Share and download buttons. |
 | `useReducedMotion` | `useSyncExternalStore` on `(prefers-reduced-motion: reduce)`. False on the server and where `matchMedia` is missing. |
@@ -53,7 +53,7 @@ The button says "Try again" in both modes.
 ## Accessibility decisions
 
 - **Landmarks and skip link:** the layout has one `main` and a "Skip to content" link as the first tab stop.
-- **Focus rings:** one global `:focus-visible` rule, a 3px green outline with a 3px offset.
+- **Focus rings:** one global `:focus-visible` rule, a 3px ink outline with a 3px offset and a marker-yellow ring.
 - **Live regions:** the loading screen has a fixed announcement that is filled in after mount, so the region changes and screen readers speak it. The rotating text is `aria-hidden`. Error screens use `role="alert"`. Copy and download status use `role="status"`.
 - **Focus management:** when the certificate or an error replaces the loading screen, focus moves to its `h1`.
 - **SVGs:** the gauge and timeline are `role="img"` with names. The timeline also has a visually hidden table. The ghost is decorative (`aria-hidden`), and a visually hidden "Ghost guide says:" comes before each line.
@@ -69,7 +69,7 @@ The button says "Try again" in both modes.
 
 ## Styling
 
-Tailwind v4 theme tokens in `globals.css`: `crypt-950/900/800/700` (dark purple), `bone` and `bone-dim` (text), and `glow` (the one green accent). System fonts only (Georgia-style serif for headings, monospace for the typed text). No UI, chart, or animation libraries.
+Tailwind v4 theme tokens in `globals.css`: `paper`, `paper-light`, `paper-deep` (parchment surfaces), `ink` and `ink-soft` (text), `line` and `line-strong` (borders), `rust` and `rust-dark` (actions; `rust-dark` for small text), `tab` and `tab-ink` (cyan document tabs), and `marker` (the yellow highlighter). System fonts only (American Typewriter or Courier for headings, system sans-serif for reading). No UI, chart, or animation libraries.
 
 `palette.test.ts` reads these tokens from the stylesheet and checks the contrast ratios, so the numbers cannot drift from what ships.
 
@@ -94,3 +94,25 @@ Tailwind v4 theme tokens in `globals.css`: `crypt-950/900/800/700` (dark purple)
 - `VitalSignsList` uses the `Real` commit fields and the sample notes from `sampleNotes`.
 - `ERROR_COPY` has `DAILY_LIMIT` (retry mode `home`, where the example graves still work).
 - The example graves are `atom/atom`, `ariya/phantomjs`, and `douglascrockford/JSON-js`.
+
+## Changes from signal-depth
+
+- **New section** `signals`, titled "Status evidence", after "Vital signs": `StatusEvidence` lists every signal with its value and its direction in words ("Sign of life", "Sign of decay", "Neutral"), never by color alone, plus the evidence note. The header shows an "Evidence: high | medium | low" badge next to the confidence badge.
+- **Vital signs** gain six rows: last release, last merged pull request, people committing in the last year, commit trend, closed issues, and CI. Null values say "unknown", unavailable ones "unknown (GitHub did not answer)", and known absences "None published" or "None among recently closed".
+- **Score** shows seven parts, the source of the Activity part, and a "What this cannot see" note.
+- **Report without the coroner's notes** (`aiAvailable: false`): a notice "The coroner's notes are unavailable." with the reason's copy from `AI_REASON_COPY`. The cause, purpose, what broke it, steps, alternatives, and evidence sections are hidden, and the confidence badge is gone. The RESURRECT.md button is shown disabled with a reason and a next step. A dead report shows the last GitHub activity date as its date. The repository link moves into the status evidence section.
+- **Errors:** `fetchReport` returns `{ code, aiReason? }`. `ErrorScreen` uses `AI_REASON_COPY` for AI_FAILED with a reason; KEY_MISSING and BILLING send "Try again" home.
+
+## Navigation and visual polish
+
+Added after signal-depth:
+
+- `ReportScreen` is the route shell. A sticky `<nav aria-label="Report navigation">` appears before `ReportView`, so "Back to Séance" is present during loading, errors, and a successful report. It is a normal `Link href="/"`, which is deterministic for direct links and works before hydration. Terminal-error navigation still uses `onHome`, now with `router.replace("/")` to avoid a report/home/report history loop.
+- The route bar shows the current `owner/repo` with truncation and a decorative ghost. The link target is 44px high and remains keyboard-visible through the global focus ring.
+- The root content width is `max-w-4xl` (was `max-w-3xl`), while the home form and report header keep their own narrower maximums. This gives two-column evidence and vital-sign grids room without making prose too wide.
+- `Section` gives cause, score, and next steps a green accent, gradient, and tomb shadow. Supporting sections use a quieter translucent surface. Section spacing increases from 1.5rem to 2rem on mobile and 2.5rem on wider screens.
+- Report actions stack and fill the width on mobile, then return to natural-width controls at `sm`. Tombstones use less top padding on mobile, and ghost guides use a smaller icon and tighter bubble.
+- Long report links use `overflow-wrap:anywhere` rather than `break-all`, preserving ordinary words while still containing raw URLs and long repository names.
+- The home hero now says what the product does, shows three fixed facts, and gives the form a clear "Open a case" heading. The two-page product scope is unchanged.
+- `globals.css` adds a second subtle radial light. `background-attachment: fixed` applies only from 640px upward, avoiding mobile Safari's fixed-background stutter.
+- Tests: `ReportScreen.test.tsx` covers the persistent home link, repository label, terminal-error replace, and axe. Existing home, certificate, action, palette, and accessibility tests cover the class-only polish without brittle full-class assertions.

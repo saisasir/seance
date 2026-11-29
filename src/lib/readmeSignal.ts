@@ -9,12 +9,28 @@ export type ReadmeSignal = (typeof README_SIGNALS)[number];
 /** Words separated by any whitespace, so a phrase still matches when the README wraps a line inside it. */
 const phrase = (words: string) => words.trim().split(/\s+/).join("\\s+");
 
-const DEPRECATED = new RegExp(
-  `\\b(?:${["deprecated", "no longer maintained", "unmaintained", "end of life", "end-of-life", "archived", "not maintained"]
-    .map(phrase)
-    .join("|")})\\b`,
-  "i",
-);
+/**
+ * Phrases about the whole project. The bare words "deprecated" and "archived" are not enough: READMEs of
+ * active projects use them for one part ("Installation via npm is deprecated", "the v1 branch is archived").
+ * See .kiro/specs/deprecated-signal-precision.
+ */
+const DEPRECATED_PHRASES = [
+  "no longer maintained",
+  "not maintained",
+  "unmaintained",
+  "end of life",
+  "end-of-life",
+  ...["project", "repository", "package", "library", "repo"].map((thing) => `this ${thing} is deprecated`),
+  "project is archived",
+  "repository is archived",
+  // Added by signal-depth, Group 4. Still whole-project phrases: the bare word "deprecated" never counts.
+  "this project is now deprecated",
+  "the project is deprecated",
+  ...["crate", "module", "tool", "app"].map((thing) => `this ${thing} is deprecated`),
+  "is fully deprecated",
+];
+
+const DEPRECATED = new RegExp(`\\b(?:${DEPRECATED_PHRASES.map(phrase).join("|")})\\b`, "i");
 
 /** Phrases that almost always mean the project really moved. Always counted. */
 const STRONG_MOVE = `\\b(?:${["moved to", "has moved", "renamed to"].map(phrase).join("|")})\\b`;

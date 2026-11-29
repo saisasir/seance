@@ -18,6 +18,8 @@ Séance treats every quiet repository as dead. This feature classifies a reposit
 These parts of the brief contradict each other. This spec resolves them as follows:
 
 1. **Moved vs. P1.** *(Replaced by `.kiro/specs/readme-signal-precision`.)* This spec first let rule 1.3 win: a moved repository was dead even with recent commits, so P1 read "alive unless archived, deprecated, or moved". That labeled active projects dead (zenazn/goji, whose README says it was superseded but is "still well-maintained"). Now P1 wins for `moved`: a moved README makes a repository dead only when its last human commit is more than 365 days ago or missing. P1 reads "alive unless archived or deprecated".
+1a. **Deprecated vs. P1.** *(Added by `.kiro/specs/deprecated-signal-precision`.)* Rule 1.2.2 first made a deprecated README dead however recent the last commit was, and the bare word "deprecated" was enough. That labeled active projects dead (anthropics/claude-code, whose README says "Installation via npm is deprecated"). Now the deprecated phrases are about the whole project, and a deprecated README makes a repository dead only when its last human commit is more than 365 days ago or missing. P1 reads "alive unless archived".
+1b. **Evidence first.** *(Added by `.kiro/specs/signal-depth`.)* The rules in Requirement 1.2 are replaced by signal-depth Requirement 2.1: archived is dead; activity (a human commit, a published release, or a human-merged pull request) within 365 days is alive; a quiet repository is dead only with two or more decay signals; otherwise complete. README phrases are one weak signal and never decide a status alone, so the "deprecated is dead after a year" rule from 1a is replaced too.
 2. **Seeking a maintainer vs. no backlog.** Rule 4.3 makes seeking-maintainer a dead signal, but rule 1.4 and P3 say a repository with no backlog that is not archived, deprecated, or moved is never dead. Rule 1.4 wins: it says "never", and P3 tests it.
 3. **Decay through closed issues.** The unanswered share is measured over recent issues in any state. Without a guard, a repository with 0 open issues could still be dead because closed issues had no reply. The rule 1.4 guard is applied before the decay rule, so this cannot happen.
 4. **Bot message rule.** Requirement 2.1 ignores dependency-bump messages "only when made by a bot". Every bot commit is already ignored, so this clause adds nothing and has no separate code.
@@ -32,10 +34,12 @@ These parts of the brief contradict each other. This spec resolves them as follo
 
 ### Requirement 1.2: Rules
 
+*(Replaced by `.kiro/specs/signal-depth`, Requirement 2.1. Kept for history. What changed: activity also counts releases and human-merged pull requests; decay (rule 4), a moved README (rule 5), a deprecated README (rule 2), and seeking a maintainer (rule 6) are now decay signals that need a second one for dead; the no-backlog guard (rule 3) no longer has a README exception; failing CI and long silence are new decay signals.)*
+
 THE Engine SHALL apply these rules in order. The first rule that matches decides the status. WHEN the status is dead, `reasons` SHALL list every dead rule that holds.
 
 1. WHEN the repository is archived THEN dead.
-2. WHEN `readmeSignal` is `deprecated` THEN dead.
+2. WHEN `readmeSignal` is `deprecated` AND the repository is stale for more than 365 days THEN dead, with the reason "The README says the project is deprecated or no longer maintained." WHEN `readmeSignal` is `deprecated` and the last human commit is within 365 days, rule 2 does not apply, and the status is alive with the reason "The README says the project is deprecated, but there was a human commit within the last year, so the project is still active." *(Changed by deprecated-signal-precision.)*
 3. **No-backlog guard:** IF `openIssueCount` is 0, `openPullRequestCount` is 0, the repository is not archived, and `readmeSignal` is neither `deprecated` nor `moved`, THEN rules 4 and 6 SHALL NOT apply.
 4. **Decay:** WHEN the repository is stale for 730 days AND either (`percentUnansweredIssues` is at least 50 and `issuesSampled` is at least 5) or (`openPullRequestCount` is at least 3 and the oldest open pull request is at least 365 days old) THEN dead.
 5. WHEN `readmeSignal` is `moved` AND the repository is stale for more than 365 days THEN dead. The reason SHALL say the project moved, and SHALL say whether a new GitHub repository is named, without repeating README text. WHEN `readmeSignal` is `moved` and the last human commit is within 365 days, rule 5 does not apply, and the status is alive with the reason that the README mentions a move. *(Changed by readme-signal-precision.)*
@@ -44,6 +48,8 @@ THE Engine SHALL apply these rules in order. The first rule that matches decides
 8. Otherwise complete.
 
 ### Requirement 1.3: Revival Score
+
+*(Changed by `.kiro/specs/signal-depth`, Group 3: seven parts. Recency became Activity (same steps, from the freshest of commit, release, and merge); issue responsiveness became Issue health (12 for replies plus 8 for the close rate); forks and not archived dropped to 10 each; CI is new (10). Labels and thresholds are unchanged.)*
 
 1. THE Revival Score SHALL be the sum of:
    - **Recency** (max 25): at most 180 days gives 25, at most 365 gives 19, at most 730 gives 13, at most 1460 gives 6, otherwise 0. `null` gives 0.
@@ -60,6 +66,8 @@ THE Engine SHALL apply these rules in order. The first rule that matches decides
 1. THE Engine SHALL add `status`, `statusReasons`, `readmeSignal`, `movedTo`, and `backlog` (open issues, open pull requests, whether the pull request list hit its limit, and the age of the oldest open pull request) to VitalSigns.
 2. THE AI input SHALL include the status and the reasons. THE system prompt SHALL tell the model to explain why the repository is quiet, using the reasons, and never to contradict the status.
 3. WHEN the status is complete THE Engine SHALL replace `whatBrokeIt` with one fixed sentence saying nothing is broken, whatever the model wrote. THE prompt SHALL tell the model not to invent problems.
+4. WHEN the status is alive THE prompt SHALL tell the model not to write a cause of death or invent problems, to explain why the project looks active, and to set `timeOfDeath.date` to "unknown". THE Engine SHALL keep `whatBrokeIt` only WHEN every item is backed by the backlog, unanswered-issue, or license facts in VitalSigns, and SHALL otherwise replace it with a short list built in code from those facts. *(Added by deprecated-signal-precision, Requirements 4 and 5. signal-depth adds the release age, merge age, contributor count, and close rate as backing numbers.)*
+5. *(Added by signal-depth.)* THE AI input SHALL include `statusEvidence`, `evidenceStrength`, `evidenceNote`, and `activitySource`, and the prompt SHALL tell the model to cite them and to name each warning sign of a "complete" repository. WHEN the AI fails and GitHub answered THE report SHALL show the numbers without the coroner's notes (signal-depth Requirement 5.3).
 
 ### Requirement 1.5: Status in the UI
 
@@ -118,7 +126,7 @@ THE Engine SHALL apply these rules in order. The first rule that matches decides
 ## Group 4: README signals
 
 1. THE Engine SHALL provide a pure function `detectReadmeSignal(text)` that returns `deprecated`, `moved`, `seeking-maintainer`, or `none`, case-insensitively, checked in that priority order.
-   - **Deprecated phrases:** "deprecated", "no longer maintained", "unmaintained", "end of life", "archived", "not maintained".
+   - **Deprecated phrases:** "no longer maintained", "not maintained", "unmaintained", "end of life" (or "end-of-life"), "this project is deprecated", "this repository is deprecated", "this package is deprecated", "this library is deprecated", "this repo is deprecated", "project is archived", "repository is archived". The bare words "deprecated" and "archived" do not count on their own. *(Narrowed by deprecated-signal-precision.)* signal-depth added "this project is now deprecated", "the project is deprecated", "this crate is deprecated", "this module is deprecated", "this tool is deprecated", "this app is deprecated", and "is fully deprecated".
    - **Moved phrases:** strong ones, always counted: "moved to", "has moved", "renamed to". Weak ones: "superseded by", "replaced by", and "use X instead" (X is up to 3 words). A weak phrase counts only when the scanned text has no non-negated maintenance-positive phrase ("still maintained", "well-maintained", "well maintained", "actively maintained", "still supported"). *(Narrowed by readme-signal-precision.)*
    - **Seeking-maintainer phrases:** "looking for maintainer", "seeking maintainer", "help wanted: maintainer", "adopt this". An "a" or "new" before "maintainer" and a plural "maintainers" are also accepted.
 2. THE function SHALL scan only the first 2,000 characters, and SHALL ignore fenced code blocks (backtick and tilde fences), inline code, and `<pre>` and `<code>` elements.
@@ -136,7 +144,7 @@ THE Engine SHALL apply these rules in order. The first rule that matches decides
 ### Requirement 5.2: Saved example reports
 
 1. THE repository SHALL hold one JSON file per example in `src/lib/sampleReports/`. A file is either a validated saved report or a "not generated" marker.
-2. WHEN a live autopsy for an example repository fails for any reason inside the service THE Engine SHALL serve its saved report with `savedExample.savedAt`. Requests blocked by the per-IP limit are not served a saved report.
+2. WHEN a live autopsy for an example repository fails for any reason inside the service THE Engine SHALL serve its saved report with `savedExample.savedAt`. *(Changed by signal-depth: an AI failure with good GitHub data no longer fails, it shows the live numbers without the coroner's notes. Saved reports are served for GitHub failures and the daily cap. A saved report must have the coroner's notes.)* Requests blocked by the per-IP limit are not served a saved report.
 3. THE report SHALL show "Saved example report from {date}".
 4. `scripts/generate-samples.ts`, run by hand, SHALL build the files from real GitHub and Anthropic data through the same engine, and SHALL never save a fallback as a new sample.
 
@@ -153,11 +161,11 @@ THE Engine SHALL apply these rules in order. The first rule that matches decides
 
 ## Correctness properties
 
-- **P1:** WHEN `daysSinceLastRealCommit` is at most 365, the status is alive, unless the repository is archived or deprecated, which makes it dead. *(`moved` was removed from the exceptions by readme-signal-precision.)*
-- **P2:** An archived or deprecated repository is never complete or alive.
-- **P3:** A repository with 0 open issues, 0 open pull requests, not archived, and no deprecated or moved signal is never dead.
+- **P1:** WHEN `daysSinceLastRealCommit` is at most 365, the status is alive, unless the repository is archived, which makes it dead. *(`moved` was removed from the exceptions by readme-signal-precision, and `deprecated` by deprecated-signal-precision. signal-depth P2 widens it: any activity within 365 days, including a release or a merge.)*
+- **P2:** An archived repository is never complete or alive. *(The deprecated part added by deprecated-signal-precision was removed by signal-depth, where a quiet deprecated README needs a second decay signal.)*
+- **P3:** A repository with 0 open issues, 0 open pull requests, and not archived is never dead. *(Was also "no deprecated or moved signal". signal-depth Requirement 2.3 dropped that exception.)*
 - **P4:** `classifyStatus` is deterministic and always returns one of the three statuses with at least one reason.
-- **P5:** The Revival Score is an integer from 0 to 100, and the breakdown sums to it.
+- **P5:** The Revival Score is an integer from 0 to 100, and the breakdown sums to it. *(Still holds for signal-depth's seven parts, where it is P6.)*
 - **P6:** Adding bot-only commits never changes `daysSinceLastRealCommit` or `commitsPerYear`.
 - **P7:** For any AI response, a `timeOfDeath.date` that is not an allowed date is replaced with "unknown".
 - **P8:** Alternatives that fail verification never appear in the final report.

@@ -2,13 +2,22 @@ import "server-only";
 import { z } from "zod";
 
 export const DEFAULT_ANTHROPIC_MODEL = "claude-haiku-5-5";
+/** Google lists this model as free of charge on the free tier (aistudio.google.com/docs/pricing). */
+export const DEFAULT_GOOGLE_MODEL = "gemini-3.1-flash-lite";
 export const DEFAULT_DAILY_AI_LIMIT = 200;
+export const AI_PROVIDERS = ["google", "anthropic"] as const;
+export type AiProvider = (typeof AI_PROVIDERS)[number];
 
 // Empty strings (as in .env.example) count as unset.
 const optionalString = z
   .string()
   .optional()
   .transform((v) => (v && v.trim().length > 0 ? v.trim() : undefined));
+
+/** Which AI service writes the autopsy. Google's free tier is the default. */
+const aiProvider = optionalString
+  .refine((v) => v === undefined || (AI_PROVIDERS as readonly string[]).includes(v), "AI_PROVIDER must be google or anthropic")
+  .transform((v): AiProvider => (v as AiProvider | undefined) ?? "google");
 
 /** A whole number of AI calls per UTC day. 0 turns the AI off. Anything else fails at startup. */
 const dailyLimit = optionalString.pipe(
@@ -22,6 +31,9 @@ const dailyLimit = optionalString.pipe(
 
 export const serverEnvSchema = z.object({
   GITHUB_TOKEN: optionalString,
+  AI_PROVIDER: aiProvider,
+  GOOGLE_API_KEY: optionalString,
+  GOOGLE_MODEL: optionalString.transform((v) => v ?? DEFAULT_GOOGLE_MODEL),
   ANTHROPIC_API_KEY: optionalString,
   ANTHROPIC_MODEL: optionalString.transform((v) => v ?? DEFAULT_ANTHROPIC_MODEL),
   DAILY_AI_LIMIT: dailyLimit,

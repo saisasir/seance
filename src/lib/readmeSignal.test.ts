@@ -7,7 +7,8 @@ const self = { owner: "acme", repo: "widget" };
 describe("detectReadmeSignal", () => {
   it.each([
     "This package is deprecated.",
-    "DEPRECATED: do not use.",
+    // Was "DEPRECATED: do not use." The bare word no longer counts (deprecated-signal-precision).
+    "DEPRECATED: this project is deprecated, do not use.",
     "This project is no longer maintained.",
     "Unmaintained. Fork at will.",
     "Python 2 support reached end of life.",
@@ -48,7 +49,8 @@ describe("detectReadmeSignal", () => {
   });
 
   it("ranks deprecated above moved, and moved above seeking a maintainer", () => {
-    expect(detectReadmeSignal("Deprecated. Moved to acme/next. Looking for maintainers.")).toBe("deprecated");
+    // Was "Deprecated. Moved to ...": the bare word no longer counts, so the input names the whole project.
+    expect(detectReadmeSignal("This project is deprecated. Moved to acme/next. Looking for maintainers.")).toBe("deprecated");
     expect(detectReadmeSignal("Moved to acme/next. Looking for maintainers.")).toBe("moved");
   });
 
@@ -106,12 +108,15 @@ describe("P9: detectReadmeSignal ignores phrases past 2,000 characters and insid
   const prose = fc
     .array(fc.constantFrom(...SAFE_WORDS), { minLength: 1, maxLength: 60 })
     .map((words) => `${words.join(" ")}.`);
+  // "deprecated" and "archived" were bare words here. They became whole-project phrases in
+  // deprecated-signal-precision.
   const signalPhrase = fc.constantFrom(
-    "deprecated",
+    "this project is deprecated",
+    "this package is deprecated",
     "no longer maintained",
     "unmaintained",
     "end of life",
-    "archived",
+    "repository is archived",
     "not maintained",
     "moved to",
     "has moved",

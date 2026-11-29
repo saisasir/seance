@@ -36,11 +36,16 @@ describe("a README that says superseded but still well-maintained", () => {
     expect(vitals({ ...quietNoBacklog, readme: { text, truncated: false } }).movedTo).toBeNull();
   });
 
-  it("still calls the project dead when the README says it is no longer actively maintained", () => {
+  it("still reads the move when the README says it is no longer actively maintained, and weighs it as one signal", () => {
+    // Was: dead with no backlog. signal-depth: nothing waiting means never dead, and the move becomes a named
+    // warning. With a backlog, the move plus long silence (no commit in 2,000 days) is dead.
     const text = "This project has been superseded by a new version. It is no longer actively maintained.";
     const v = vitals({ ...quietNoBacklog, readme: { text, truncated: false } });
     expect(v.readmeSignal).toBe("moved");
-    expect(v.status).toBe("dead");
+    expect(v.status).toBe("complete");
+    expect(v.statusReasons).toContain("The README says the project moved, but it names no GitHub repository as the new home.");
+    const withBacklog = vitals({ ...quietNoBacklog, repo: repoMeta({ open_issues_count: 3 }), readme: { text, truncated: false } });
+    expect(withBacklog.status).toBe("dead");
   });
 });
 
@@ -73,15 +78,17 @@ describe("a README that mentions a move", () => {
   });
 });
 
-describe("archived and deprecated repositories stay dead with a recent commit", () => {
+// Was "archived and deprecated repositories stay dead with a recent commit". Since deprecated-signal-precision,
+// a deprecated README needs a year without a human commit. See vitals.deprecated.test.ts for the recent case.
+describe("archived repositories stay dead with a recent commit; deprecated ones when quiet", () => {
   it("archived with a moved README", () => {
     const readme = { text: "This project has moved to https://github.com/acme-labs/widget-next.", truncated: false };
     expect(vitals({ repo: repoMeta({ archived: true }), readme }).status).toBe("dead");
   });
 
-  it("deprecated, even when it also says it is still maintained", () => {
+  it("deprecated, even when it also says it is still maintained, after a year without a human commit", () => {
     const readme = { text: "This package is deprecated, but still maintained for security fixes.", truncated: false };
-    const v = vitals({ readme });
+    const v = vitals({ readme, commits: [commitAt(daysAgo(800))] });
     expect(v.readmeSignal).toBe("deprecated");
     expect(v.status).toBe("dead");
   });

@@ -37,7 +37,8 @@ describe("renamed repositories", () => {
     expect(snap.repo.full_name).toBe("vercel/next.js");
     expect(gh.calls.every((c) => c.init.redirect === "manual")).toBe(true);
     const followed = gh.calls.filter((c) => c.url.includes("/repositories/70107786"));
-    expect(followed).toHaveLength(6);
+    // Was 6. signal-depth added three optional requests, and each follows the redirect the same way.
+    expect(followed).toHaveLength(9);
     expect(followed.every((c) => new Headers(c.init.headers).get("authorization") === "Bearer secret-token")).toBe(true);
 
     const v = computeVitalSigns({ owner: "zeit", repo: "next.js" }, snap, NOW);

@@ -35,7 +35,8 @@ describe("bot commits", () => {
     expect(v.status).toBe("dead");
     expect(v.commitsPerYear).toEqual(vitals({ commits: [commitAt(daysAgo(1000))], issues: unansweredIssues(10) }).commitsPerYear);
     expect(v.commitsPerYear.reduce((a, y) => a + y.commits, 0)).toBe(1);
-    expect(v.revival.breakdown.recency).toBe(6);
+    // Was breakdown.recency (renamed to activity in signal-depth). Same steps, same 6 points.
+    expect(v.revival.breakdown.activity).toBe(6);
   });
 });
 
@@ -60,7 +61,9 @@ describe("status in VitalSigns", () => {
   });
 
   it("reads the README: deprecated is dead, and a moved project names its new home only as a link", () => {
-    const deprecated = vitals({ readme: { text: "# widget\n\nThis package is deprecated.", truncated: false } });
+    // The last human commit is over a year old. With a recent one, a deprecated README is alive
+    // (deprecated-signal-precision).
+    const deprecated = vitals({ commits: [commitAt(daysAgo(800))], readme: { text: "# widget\n\nThis package is deprecated.", truncated: false } });
     expect(deprecated.readmeSignal).toBe("deprecated");
     expect(deprecated.status).toBe("dead");
 

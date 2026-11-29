@@ -52,7 +52,8 @@ describe("POST /api/vitals", () => {
     expect(res.headers.get("cache-control")).toBe("no-store");
     const body = vitalSignsSchema.parse(await res.json());
     expect(body.owner).toBe("acme");
-    expect(body.revival.score).toBe(75);
+    // Was 75. signal-depth's seven-part score gives the same fixture 72 (see vitals.test.ts for the parts).
+    expect(body.revival.score).toBe(72);
   });
 
   it.each([

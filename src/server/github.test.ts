@@ -15,17 +15,22 @@ async function failure(promise: Promise<unknown>): Promise<GitHubError> {
 }
 
 describe("fetchSnapshot: success", () => {
-  it("requests all six endpoints and shapes the snapshot", async () => {
+  // Was "all six endpoints". signal-depth added three optional ones: latest release, closed pull requests
+  // (a second /pulls call), and CI runs. See github.optional.test.ts.
+  it("requests all nine endpoints and shapes the snapshot", async () => {
     const gh = fakeGitHub();
     const snap = await createGitHubClient({ fetch: gh.fetch }).fetchSnapshot(ref);
 
     expect(gh.calls.map((c) => new URL(c.url).pathname).sort()).toEqual([
       "/repos/acme/widget",
+      "/repos/acme/widget/actions/runs",
       "/repos/acme/widget/commits",
       "/repos/acme/widget/forks",
       "/repos/acme/widget/issues",
       "/repos/acme/widget/pulls",
+      "/repos/acme/widget/pulls",
       "/repos/acme/widget/readme",
+      "/repos/acme/widget/releases/latest",
     ]);
     expect(snap.pulls).toEqual([{ created_at: daysAgo(30) }]);
     expect(snap.commits).toHaveLength(2);
@@ -40,7 +45,9 @@ describe("fetchSnapshot: success", () => {
   it("uses the documented query parameters and raw README accept header", async () => {
     const gh = fakeGitHub();
     await createGitHubClient({ fetch: gh.fetch }).fetchSnapshot(ref);
-    const find = (kind: string) => gh.calls.find((c) => new URL(c.url).pathname.endsWith(kind));
+    // The open-pull-request call is the one with state=open. The closed one is checked in github.optional.test.ts.
+    const find = (kind: string) =>
+      gh.calls.find((c) => new URL(c.url).pathname.endsWith(kind) && new URL(c.url).searchParams.get("state") !== "closed");
 
     expect(new URL(find("/commits")!.url).searchParams.get("per_page")).toBe("100");
     expect(Object.fromEntries(new URL(find("/issues")!.url).searchParams)).toEqual({

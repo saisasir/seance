@@ -95,6 +95,10 @@ type VitalSigns = {
   activeForkCount: number;                             // 0-5
   backlog: { openIssues: number; openPullRequests: number; pullRequestLimitReached: boolean; daysSinceOldestOpenPullRequest: number | null };
   readmeSignal: "deprecated" | "moved" | "seeking-maintainer" | "none";
+  // signal-depth: lastReleaseDate, daysSinceLastRelease, lastMergedPullRequestDate, daysSinceLastMergedPullRequest,
+  // ciStatus, distinctContributors12m, commitTrend, issueCloseRate, activitySource, daysSinceLastActivity,
+  // unavailableSignals, statusEvidence, evidenceStrength, evidenceNote, samples.closedPullRequests.
+  // The fetch is now 9 requests: the 6 below plus latest release, closed pull requests, and CI runs (fail-soft).
   movedTo: Link | null;
   status: "alive" | "complete" | "dead";
   statusReasons: string[];                             // 1-8 sentences

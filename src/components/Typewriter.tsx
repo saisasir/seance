@@ -31,7 +31,7 @@ export function Typewriter({ text, className = "" }: { text: string; className?:
       <span className="sr-only">{text}</span>
       <span aria-hidden="true">
         {text.slice(0, shown)}
-        {!done && <span className="text-glow motion-safe:animate-pulse">▍</span>}
+        {!done && <span className="text-rust-dark motion-safe:animate-pulse">▍</span>}
       </span>
     </p>
   );

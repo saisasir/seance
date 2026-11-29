@@ -10,6 +10,7 @@ import type { SavedReports } from "@/lib/sampleReports";
 import type { VitalSigns } from "@/lib/schemas";
 import type { TtlCache } from "@/lib/ttlCache";
 import type { AlternativesVerifier } from "./alternativesVerifier";
+import { aiFailureReason } from "./aiFailure";
 import { AnthropicError, type AnthropicClient, type ChatMessage } from "./anthropic";
 import type { VitalsService } from "./vitalsService";
 
@@ -31,22 +32,28 @@ export function createAutopsyGenerator(deps: { client: AnthropicClient; log?: Lo
           reply = await client.complete({ system: prompt.system, messages });
         } catch (e) {
           if (!(e instanceof AnthropicError)) throw e;
-          log(`autopsy: AI ${e.reason} status=${e.status ?? "none"} type=${e.detail ?? "none"} attempt=${attempt}`);
-          return err(new EngineError(e.reason === "daily_limit" ? "DAILY_LIMIT" : "AI_FAILED"));
+          if (e.reason === "daily_limit") {
+            log(`autopsy: AI daily_limit attempt=${attempt}`);
+            return err(new EngineError("DAILY_LIMIT"));
+          }
+          const aiReason = aiFailureReason(e);
+          // Safe fields only: our reason word, the HTTP status, and the provider's error type. Never its message.
+          log(`autopsy: AI ${e.reason} reason=${aiReason} status=${e.status ?? "none"} type=${e.detail ?? "none"} attempt=${attempt}`);
+          return err(new EngineError("AI_FAILED", undefined, { aiReason }));
         }
 
         const parsed = parseAutopsyText(reply.text);
         if (parsed.ok) return ok(parsed.value);
 
         const problem = reply.stopReason === "max_tokens" ? `The reply was cut off at the token limit. ${parsed.error}` : parsed.error;
-        log(`autopsy: invalid AI output attempt=${attempt} stop=${reply.stopReason ?? "none"}`);
+        log(`autopsy: invalid AI output reason=BAD_ANSWER attempt=${attempt} stop=${reply.stopReason ?? "none"}`);
         // The API rejects empty assistant turns, so send a placeholder if the reply had no text.
         messages.push(
           { role: "assistant", content: reply.text.trim() === "" ? "(empty reply)" : reply.text },
           { role: "user", content: buildRetryMessage(problem) },
         );
       }
-      return err(new EngineError("AI_FAILED"));
+      return err(new EngineError("AI_FAILED", undefined, { aiReason: "BAD_ANSWER" }));
     },
   };
 }
@@ -75,7 +82,7 @@ export function createAutopsyService(deps: AutopsyServiceDeps): AutopsyService {
 
   /** Code checks on the analyst's answer: verified dates, nothing broken when complete, verified alternatives. */
   async function finalize(raw: Autopsy, v: VitalSigns): Promise<ReportAutopsy> {
-    const checked = applyStatusRules(checkTimeOfDeath(raw, allowedDeathDates(v)), v.status);
+    const checked = applyStatusRules(checkTimeOfDeath(raw, allowedDeathDates(v)), v);
     return { ...checked, modernAlternatives: await alternatives.verify(raw.modernAlternatives) };
   }
 
@@ -87,14 +94,27 @@ export function createAutopsyService(deps: AutopsyServiceDeps): AutopsyService {
     if (!v.ok) return v;
 
     const a = await generator.generate(v.value);
-    if (!a.ok) return a.error.code === "DAILY_LIMIT" ? err(dailyLimit()) : a;
+    if (!a.ok && a.error.code === "DAILY_LIMIT") return err(dailyLimit());
 
-    const report = reportSchema.safeParse({ vitals: v.value, autopsy: await finalize(a.value, v.value) });
+    if (!a.ok) {
+      // The numbers never depend on the AI: show the live vital signs, status, score, and evidence without the
+      // coroner's notes. Not cached, so the next request tries the AI again. The VitalSigns cache still saves
+      // GitHub the trip. See .kiro/specs/signal-depth, Requirement 5.3.
+      const reason = a.error.aiReason ?? "BAD_ANSWER";
+      return validated({ vitals: v.value, autopsy: null, aiAvailable: false, aiFailure: { reason } });
+    }
+
+    const report = validated({ vitals: v.value, autopsy: await finalize(a.value, v.value), aiAvailable: true });
+    if (report.ok) cache.set(key, report.value);
+    return report;
+  }
+
+  function validated(candidate: unknown): Result<Report, EngineError> {
+    const report = reportSchema.safeParse(candidate);
     if (!report.success) {
       log(`autopsy: final report failed validation: ${report.error.issues.map((i) => i.path.join(".")).join(", ")}`);
       return err(new EngineError("INTERNAL_ERROR"));
     }
-    cache.set(key, report.data);
     return ok(report.data);
   }
 
@@ -110,8 +130,9 @@ export function createAutopsyService(deps: AutopsyServiceDeps): AutopsyService {
       const result = await live(url, key);
       if (result.ok) return result;
 
-      // Example graves keep working when GitHub, the AI, or the daily budget fails. Saved copies are not cached,
-      // so the next request tries the live path again.
+      // Example graves keep working when GitHub or the daily budget fails. An AI failure no longer reaches here:
+      // live numbers without the coroner's notes beat an old saved copy (signal-depth). Saved copies are not
+      // cached, so the next request tries the live path again.
       const saved = savedReports?.get(key) ?? null;
       if (saved) {
         log(`autopsy: served saved example for ${key} after ${result.error.code}`);

@@ -1,0 +1,24 @@
+{
+  "name": "co-revived",
+  "version": "5.0.0-revived.0",
+  "description": "A typed, dependency-free revival of tj/co. Generator async control flow, with async functions, class instances, and iterables.",
+  "keywords": ["async", "flow", "generator", "coro", "coroutine"],
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "files": ["src", "LICENSE"],
+  "scripts": {
+    "test": "vitest run --root ../.. case-studies/co-revived",
+    "typecheck": "tsc --noEmit -p ../.."
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "vitest": "^4.1.12"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "license": "MIT",
+  "repository": "tj/co",
+  "private": true
+}

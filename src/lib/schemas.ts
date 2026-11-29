@@ -1,6 +1,14 @@
 import { z } from "zod";
 import { README_SIGNALS } from "./readmeSignal";
-import { STATUSES } from "./status";
+import {
+  ACTIVITY_SOURCES,
+  CI_STATUSES,
+  COMMIT_TRENDS,
+  EVIDENCE_DIRECTIONS,
+  EVIDENCE_SIGNALS,
+  EVIDENCE_STRENGTHS,
+  STATUSES,
+} from "./status";
 
 const isoDate = z.iso.datetime({ offset: true });
 const count = z.number().int().nonnegative();
@@ -46,12 +54,51 @@ export const gitHubCommitsSchema = z.array(
 export type GitHubCommit = z.infer<typeof gitHubCommitsSchema>[number];
 
 export const gitHubIssuesSchema = z.array(
-  z.object({ title: z.string(), comments: count, pull_request: z.unknown().optional() }),
+  z.object({
+    title: z.string(),
+    comments: count,
+    pull_request: z.unknown().optional(),
+    /** Always sent by GitHub. Optional so a missing value reads as "unknown", never as open or closed. */
+    state: z.enum(["open", "closed"]).optional(),
+  }),
 );
 export type GitHubIssue = z.infer<typeof gitHubIssuesSchema>[number];
 
 export const gitHubPullsSchema = z.array(z.object({ created_at: isoDate }));
 export type GitHubPull = z.infer<typeof gitHubPullsSchema>[number];
+
+// ---- Optional signals (signal-depth). A failure gives null and never fails the report. ----
+
+/** The optional GitHub requests. A name in VitalSigns.unavailableSignals means GitHub did not answer that one. */
+export const OPTIONAL_SIGNALS = ["release", "mergedPulls", "ci"] as const;
+export type OptionalSignal = (typeof OPTIONAL_SIGNALS)[number];
+
+/**
+ * GET /releases/latest. published_at is when the release was published. GitHub documents created_at as the
+ * date of the commit the release points to, so it is not used.
+ */
+export const gitHubReleaseSchema = z.object({ published_at: isoDate.nullish() });
+export type GitHubRelease = z.infer<typeof gitHubReleaseSchema>;
+
+const gitHubUser = z.object({ login: z.string(), type: z.string() }).nullish();
+
+/** GET /pulls?state=closed. merged_at is null for pull requests closed without merging. */
+export const gitHubClosedPullsSchema = z.array(z.object({ merged_at: isoDate.nullish(), user: gitHubUser }));
+export type GitHubClosedPull = z.infer<typeof gitHubClosedPullsSchema>[number];
+
+/** GET /actions/runs. Only the fields the CI signal reads. */
+export const gitHubWorkflowRunsSchema = z.object({
+  total_count: count,
+  workflow_runs: z.array(
+    z.object({
+      status: z.string().nullish(),
+      conclusion: z.string().nullish(),
+      head_branch: z.string().nullish(),
+      created_at: isoDate,
+    }),
+  ),
+});
+export type GitHubWorkflowRun = z.infer<typeof gitHubWorkflowRunsSchema>["workflow_runs"][number];
 
 export const gitHubForksSchema = z.array(z.object({ full_name: repoFullName, pushed_at: isoDate.nullish() }));
 export type GitHubFork = z.infer<typeof gitHubForksSchema>[number];
@@ -121,26 +168,60 @@ export const vitalSignsSchema = z.object({
   }),
   readmeSignal: z.enum(README_SIGNALS),
   movedTo: repoLink.nullable(),
+  // ---- signal-depth ----
+  /** When the latest full release was published. Null when there is none, or it is unavailable. */
+  lastReleaseDate: isoDate.nullable(),
+  daysSinceLastRelease: count.nullable(),
+  /** The latest merge of a pull request opened by a human, among the 30 most recently updated closed ones. */
+  lastMergedPullRequestDate: isoDate.nullable(),
+  daysSinceLastMergedPullRequest: count.nullable(),
+  /** "failing" only when the two latest finished runs on the default branch both failed. */
+  ciStatus: z.enum(CI_STATUSES),
+  /** Distinct human commit authors in the last 365 days, within the commit sample. */
+  distinctContributors12m: count.nullable(),
+  commitTrend: z.enum(COMMIT_TRENDS),
+  /** Closed sampled issues as a share of sampled issues. Null with fewer than 5 sampled. */
+  issueCloseRate: z.number().min(0).max(100).nullable(),
+  /** Which signal gave the freshest activity, and how long ago. */
+  activitySource: z.enum(ACTIVITY_SOURCES),
+  daysSinceLastActivity: count.nullable(),
+  /** Optional requests GitHub did not answer. Their signals are unknown. */
+  unavailableSignals: z.array(z.enum(OPTIONAL_SIGNALS)).max(OPTIONAL_SIGNALS.length),
   status: z.enum(STATUSES),
   statusReasons: z.array(z.string().min(1)).min(1).max(8),
+  /** Every signal the status rules weighed, in a fixed order, and which way it points. */
+  statusEvidence: z
+    .array(
+      z.object({
+        signal: z.enum(EVIDENCE_SIGNALS),
+        value: z.string().min(1).max(120),
+        direction: z.enum(EVIDENCE_DIRECTIONS),
+      }),
+    )
+    .max(EVIDENCE_SIGNALS.length),
+  evidenceStrength: z.enum(EVIDENCE_STRENGTHS),
+  evidenceNote: z.string().min(1).max(300),
   samples: z.object({
     commits: count.max(100),
     commitLimitReached: z.boolean(),
     botCommits: count.max(100),
     issues: count.max(30),
     forks: count.max(5),
+    /** Closed pull requests checked for merges, at most 30. */
+    closedPullRequests: count.max(30),
   }),
   readme: z.object({ text: z.string().max(6000), truncated: z.boolean() }).nullable(),
   revival: z.object({
     score: points(100),
     label: z.enum(REVIVAL_LABELS),
     breakdown: z.object({
-      recency: points(25),
+      activity: points(25),
       issues: points(20),
-      forks: points(15),
+      forks: points(10),
       license: points(10),
       noBacklog: points(15),
-      notArchived: points(15),
+      notArchived: points(10),
+      ci: points(10),
     }),
   }),
 });

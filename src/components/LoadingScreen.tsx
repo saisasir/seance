@@ -28,8 +28,12 @@ export function LoadingScreen() {
       <div role="status" aria-live="polite" className="sr-only">
         {announced ? LOADING_ANNOUNCEMENT : ""}
       </div>
-      <GhostIcon className="size-24 text-bone motion-safe:animate-float" />
-      <p aria-hidden="true" className="min-h-16 font-serif text-2xl sm:text-3xl" data-testid="loading-message">
+      <GhostIcon className="size-20 text-ink motion-safe:animate-float" />
+      <p
+        aria-hidden="true"
+        className="min-h-16 max-w-md border-y-2 border-dashed border-line-strong py-3 font-typewriter text-xl font-bold sm:text-2xl"
+        data-testid="loading-message"
+      >
         {message}
       </p>
     </div>

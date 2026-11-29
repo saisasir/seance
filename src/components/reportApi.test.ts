@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { reportFixture } from "../../test/fixtures";
+import { reportFixture, vitalsOnlyReportFixture } from "../../test/fixtures";
 import { fetchReport } from "./reportApi";
 
 const json = (body: unknown, status = 200) => () => Response.json(body, { status });
@@ -40,7 +40,7 @@ describe("fetchReport", () => {
     ["AI_FAILED", 502],
     ["INTERNAL_ERROR", 500],
   ])("maps the API error %s", async (code, status) => {
-    expect(await run(apiError(code, status))).toEqual({ ok: false, error: code });
+    expect(await run(apiError(code, status))).toEqual({ ok: false, error: { code } });
   });
 
   it("maps a rejected fetch to OFFLINE", async () => {
@@ -49,7 +49,7 @@ describe("fetchReport", () => {
         throw new TypeError("Failed to fetch");
       },
     });
-    expect(result).toEqual({ ok: false, error: "OFFLINE" });
+    expect(result).toEqual({ ok: false, error: { code: "OFFLINE" } });
   });
 
   it.each([
@@ -60,22 +60,45 @@ describe("fetchReport", () => {
     ["a 504 from a proxy", text("Gateway Timeout", 504)],
     ["an unknown error code", apiError("TEAPOT", 418)],
   ])("maps %s to INTERNAL_ERROR", async (_name, reply) => {
-    expect(await run(reply)).toEqual({ ok: false, error: "INTERNAL_ERROR" });
+    expect(await run(reply)).toEqual({ ok: false, error: { code: "INTERNAL_ERROR" } });
   });
 
   it("falls back to RATE_LIMITED for a bare 429 such as one from a proxy", async () => {
-    expect(await run(text("Too Many Requests", 429))).toEqual({ ok: false, error: "RATE_LIMITED" });
+    expect(await run(text("Too Many Requests", 429))).toEqual({ ok: false, error: { code: "RATE_LIMITED" } });
   });
 
   it("refuses a report that links outside github.com", async () => {
     const report = reportFixture();
     const hostile = { ...report, vitals: { ...report.vitals, url: "javascript:alert(1)" } };
-    expect(await run(json(hostile))).toEqual({ ok: false, error: "INTERNAL_ERROR" });
+    expect(await run(json(hostile))).toEqual({ ok: false, error: { code: "INTERNAL_ERROR" } });
 
     const badFork = {
       ...report,
       vitals: { ...report.vitals, activeForks: [{ fullName: "a/b", url: "https://evil.example/a/b", pushedAt: report.vitals.fetchedAt }] },
     };
-    expect(await run(json(badFork))).toEqual({ ok: false, error: "INTERNAL_ERROR" });
+    expect(await run(json(badFork))).toEqual({ ok: false, error: { code: "INTERNAL_ERROR" } });
+  });
+});
+
+// signal-depth: errors are { code, aiReason? } instead of a bare code (every expectation above was updated).
+describe("fetchReport, signal-depth", () => {
+  it("passes the AI failure reason along with AI_FAILED", async () => {
+    const reply = json({ error: { code: "AI_FAILED", message: "m", reason: "QUOTA" } }, 502);
+    expect(await run(reply)).toEqual({ ok: false, error: { code: "AI_FAILED", aiReason: "QUOTA" } });
+  });
+
+  it("ignores a reason on any other code", async () => {
+    const reply = json({ error: { code: "UPSTREAM_ERROR", message: "m", reason: "QUOTA" } }, 502);
+    expect(await run(reply)).toEqual({ ok: false, error: { code: "UPSTREAM_ERROR" } });
+  });
+
+  it("accepts a report without the coroner's notes", async () => {
+    const report = vitalsOnlyReportFixture();
+    expect(await run(json(report))).toEqual({ ok: true, value: JSON.parse(JSON.stringify(report)) });
+  });
+
+  it("refuses a report that says it has notes but has none", async () => {
+    const report = { ...vitalsOnlyReportFixture(), aiAvailable: true, aiFailure: undefined };
+    expect(await run(json(report))).toEqual({ ok: false, error: { code: "INTERNAL_ERROR" } });
   });
 });

@@ -2,23 +2,43 @@
 
 import { useRouter } from "next/navigation";
 import { reportPath } from "@/lib/shareLink";
+import { CaseFile } from "./CaseFile";
+import { GhostIcon } from "./GhostGuide";
 import { HomeForm } from "./HomeForm";
-import { Tombstone } from "./Tombstone";
+
+const FEATURES = ["Evidence first", "No login", "Public repositories"] as const;
 
 export function HomeScreen() {
   const router = useRouter();
 
   return (
-    <div className="flex flex-col items-center gap-8 text-center">
+    <div className="flex flex-col gap-10 sm:gap-12">
       <header>
-        <h1 className="font-serif text-5xl tracking-tight sm:text-6xl">Séance</h1>
-        <p className="mx-auto mt-3 max-w-md text-lg text-bone-dim">
-          Paste an abandoned GitHub project. Receive its death certificate.
+        <p className="inline-flex items-center gap-2 rounded-sm border-2 border-line-strong bg-tab px-3 py-1 font-typewriter text-xs font-bold uppercase tracking-[0.18em] text-tab-ink">
+          <GhostIcon className="size-4" />
+          Digital forensic autopsy platform
         </p>
+        <h1 className="mt-5 font-typewriter text-6xl font-bold tracking-tight sm:text-8xl">Séance</h1>
+        <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-soft sm:text-xl">
+          Raise a dead repository from its grave. We read the evidence, name the cause of death, and draft a{" "}
+          <span className="marked font-semibold text-ink">resurrection plan</span> you can follow.
+        </p>
+        <ul aria-label="What Séance offers" className="mt-6 flex flex-wrap gap-3">
+          {FEATURES.map((feature) => (
+            <li
+              key={feature}
+              className="-rotate-1 rounded-sm border-2 border-rust px-3 py-1 font-typewriter text-sm font-bold uppercase tracking-wider text-rust-dark even:rotate-1"
+            >
+              {feature}
+            </li>
+          ))}
+        </ul>
       </header>
-      <Tombstone className="w-full max-w-md text-left">
+      <CaseFile tab="Case intake" className="w-full max-w-xl">
+        <h2 className="font-typewriter text-2xl font-bold">Open a case</h2>
+        <p className="mb-6 mt-1 text-ink-soft">Which repository is on the slab?</p>
         <HomeForm onSummon={(ref) => router.push(reportPath(ref))} />
-      </Tombstone>
+      </CaseFile>
     </div>
   );
 }

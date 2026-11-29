@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { NOW, snapshot, validAutopsy } from "../../test/fixtures";
 import { autopsySchema } from "@/lib/autopsy";
+import { aliveProblems } from "@/lib/autopsyChecks";
 import { SlidingWindowRateLimiter } from "@/lib/rateLimit";
 import { vitalSignsSchema, type VitalSigns } from "@/lib/schemas";
 import { TtlCache } from "@/lib/ttlCache";
@@ -62,9 +63,14 @@ describe("POST /api/autopsy", () => {
     const res = await autopsyHandler(post("/api/autopsy", URL_OK));
     expect(res.status).toBe(200);
     const body = (await res.json()) as { vitals: unknown; autopsy: unknown };
-    expect(Object.keys(body).sort()).toEqual(["autopsy", "vitals"]);
-    expect(vitalSignsSchema.parse(body.vitals).owner).toBe("acme");
-    expect(autopsySchema.parse(body.autopsy)).toEqual(validAutopsy());
+    // aiAvailable is new in signal-depth.
+    expect(Object.keys(body).sort()).toEqual(["aiAvailable", "autopsy", "vitals"]);
+    const vitals = vitalSignsSchema.parse(body.vitals);
+    expect(vitals.owner).toBe("acme");
+    // The fixture is alive, and the canned "Few commits in recent years" cites no number from the vital signs,
+    // so code replaces whatBrokeIt with its own list (deprecated-signal-precision). Everything else passes through.
+    expect(vitals.status).toBe("alive");
+    expect(autopsySchema.parse(body.autopsy)).toEqual({ ...validAutopsy(), whatBrokeIt: aliveProblems(vitals) });
   });
 
   it("caches the report for 10 minutes per repo, ignoring case", async () => {
@@ -109,21 +115,29 @@ describe("POST /api/autopsy", () => {
     expect(ai.complete).not.toHaveBeenCalled();
   });
 
-  it("returns AI_FAILED with status 502 and does not cache the failure", async () => {
+  // Was: "returns AI_FAILED with status 502". signal-depth Requirement 5.3: when GitHub answered, the report shows
+  // the numbers without the coroner's notes, with the safe reason. It is still not cached.
+  it("returns the vital signs without the coroner's notes when the AI fails, and does not cache that report", async () => {
     let calls = 0;
-    const { autopsyHandler } = setup({
+    const { autopsyHandler, github } = setup({
       complete: async () => {
         calls += 1;
         if (calls === 1) throw new AnthropicError("http", 529, "overloaded_error");
         return { text: JSON.stringify(validAutopsy()), stopReason: "end_turn" };
       },
     });
-    const failed = await autopsyHandler(post("/api/autopsy", URL_OK));
-    expect(failed.status).toBe(502);
-    expect(await failed.json()).toEqual({
-      error: { code: "AI_FAILED", message: "The coroner's notes came back unreadable. Try again in a minute." },
-    });
-    expect((await autopsyHandler(post("/api/autopsy", URL_OK))).status).toBe(200);
+    const first = await autopsyHandler(post("/api/autopsy", URL_OK));
+    expect(first.status).toBe(200);
+    const body = (await first.json()) as Record<string, unknown>;
+    expect(body.autopsy).toBeNull();
+    expect(body.aiAvailable).toBe(false);
+    expect(body.aiFailure).toEqual({ reason: "QUOTA" });
+    expect(vitalSignsSchema.parse(body.vitals).status).toBe("alive");
+
+    const second = (await (await autopsyHandler(post("/api/autopsy", URL_OK))).json()) as Record<string, unknown>;
+    expect(second.aiAvailable).toBe(true);
+    // The VitalSigns cache saved GitHub the second trip.
+    expect(github.fetchSnapshot).toHaveBeenCalledTimes(1);
   });
 
   it("shares one rate limit with /api/vitals", async () => {

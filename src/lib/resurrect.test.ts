@@ -15,7 +15,8 @@ describe("generateResurrectMd", () => {
         "",
         "Repository: https://github.com/acme/widget",
         "",
-        "Revival Score: 75/100 (Easy to revive)",
+        // Was 75/100. signal-depth's seven-part score gives the fixture 72.
+        "Revival Score: 72/100 (Easy to revive)",
         "",
         "## Resurrection steps",
         "",

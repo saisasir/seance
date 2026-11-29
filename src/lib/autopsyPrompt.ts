@@ -45,10 +45,12 @@ The user message contains:
 
 # Status
 - vital_signs.status is "alive", "complete", or "dead". Code computed it from fixed rules, and statusReasons says why. Never contradict the status.
-- causeOfDeath explains why the repository is quiet, based on statusReasons and the other vital signs.
+- Activity means human commits, published releases, and merged pull requests. activitySource says which one was the most recent.
+- statusEvidence lists every signal code weighed, with the direction it points ("alive", "decay", or "neutral"). evidenceStrength and evidenceNote say how sure code is. Cite these signals, and never contradict them. A value of "unavailable" means GitHub did not answer, so treat it as unknown.
+- causeOfDeath explains the status, based on statusReasons and the other vital signs.
 - "dead": explain what stopped development.
-- "complete": the project looks finished, not abandoned. Say so plainly. Do not invent problems. whatBrokeIt is one item saying nothing is broken.
-- "alive": the project is still maintained. Say what in the data shows it. timeOfDeath.date is "unknown".
+- "complete": the project looks finished, not abandoned. Say so plainly. Do not invent problems. whatBrokeIt is one item saying nothing is broken. If there are warning signs, name each warning sign from statusReasons and say why it is not enough to call the project dead.
+- "alive": the project is still active. Do not write a cause of death and do not invent problems. In causeOfDeath, explain why the project looks active, using statusReasons. Set timeOfDeath.date to "unknown". In whatBrokeIt, list only problems that cite numbers from vital_signs: backlog, percentUnansweredIssues, or a missing license. Release age, merge age, distinctContributors12m, and issueCloseRate also count. Séance replaces the list if any item is not backed by those numbers.
 
 # Tone
 Clear and calm. Plain English with simple words. No jokes, no puns, no drama, no spooky language.
@@ -56,10 +58,10 @@ Clear and calm. Plain English with simple words. No jokes, no puns, no drama, no
 # Output
 Reply with one JSON object and nothing else: no Markdown, no code fences, no commentary. Use exactly these fields:
 {
-  "causeOfDeath": string, 2-3 sentences explaining why development stopped, at most 600 characters,
+  "causeOfDeath": string, 2-3 sentences: for "dead", why development stopped; for "complete", why it is quiet; for "alive", why it looks active. At most 600 characters,
   "timeOfDeath": { "date": one of the dates listed as allowed in the user message, or "unknown", "reason": string saying why that date was chosen, at most 300 characters },
   "whatItWasMeantToDo": string, what the project does, for a non-expert, at most 500 characters,
-  "whatBrokeIt": array of 1-5 short strings, each at most 160 characters. For "dead" and "alive", 2-5 problems the data shows. For "complete", exactly one item saying nothing is broken,
+  "whatBrokeIt": array of 1-5 short strings, each at most 160 characters. For "dead", 2-5 problems the data shows. For "alive", 1-5 problems backed by numbers in vital_signs, or one item saying none show. For "complete", exactly one item saying nothing is broken,
   "resurrectionSteps": array of 3-6 strings, each starting with a verb (for example "Update", "Replace", "Add"), each at most 200 characters,
   "modernAlternatives": array of 0-3 objects { "name": string, "oneLiner": string at most 160 characters, "repo": "owner/name" of its main GitHub repository, or "unknown" }. Séance checks each one on GitHub and removes any it cannot find,
   "confidence": "high" | "medium" | "low",
@@ -137,8 +139,18 @@ function allowedDatesNote(vitals: VitalSigns): string {
   const parts = [
     [isoDay(vitals.lastRealCommitDate), "last human commit"],
     [isoDay(vitals.metadata.pushedAt), "last push"],
+    [isoDay(vitals.lastReleaseDate), "last release"],
+    [isoDay(vitals.lastMergedPullRequestDate), "last merged pull request"],
   ].flatMap(([day, label]) => (day ? [`${day} (${label})`] : []));
   return parts.length > 0 ? parts.join(", ") : 'none, so use "unknown"';
+}
+
+/** The status line in the data notes. An alive repository gets its own rules, repeated from the system prompt. */
+function statusNote(status: VitalSigns["status"]): string {
+  if (status === "alive") {
+    return '- Status: alive. Do not write a cause of death or invent problems. Explain why the project looks active, using statusReasons, and set timeOfDeath.date to "unknown".';
+  }
+  return `- Status: ${status}. Explain why, using statusReasons.`;
 }
 
 export function buildAutopsyPrompt(input: AutopsyInput): AutopsyPrompt {
@@ -173,7 +185,7 @@ export function buildAutopsyPrompt(input: AutopsyInput): AutopsyPrompt {
     "</untrusted_issue_titles>",
     "",
     "Data notes:",
-    `- Status: ${input.vitals.status}. Explain why, using statusReasons.`,
+    statusNote(input.vitals.status),
     `- Allowed dates for timeOfDeath.date: ${allowedDatesNote(input.vitals)}. Any other date will be removed.`,
     `- ${readmeNote}`,
     `- Description: ${description === null || description.trim() === "" ? "none." : "provided."}`,

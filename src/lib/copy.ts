@@ -1,6 +1,6 @@
-import type { ErrorCode } from "./errors";
+import type { AiFailureReason, ErrorCode } from "./errors";
 import type { ScoreBreakdown } from "./score";
-import type { RepoStatus } from "./status";
+import type { ActivitySource, EvidenceDirection, EvidenceSignal, EvidenceStrength, RepoStatus } from "./status";
 
 // All user-facing text in the coroner voice lives here. See .kiro/steering/voice.md.
 
@@ -23,6 +23,7 @@ export const SECTION_IDS = [
   "header",
   "cause",
   "vitals",
+  "signals",
   "timeline",
   "score",
   "purpose",
@@ -39,6 +40,7 @@ export const GHOST_LINES: Record<SectionId, string> = {
   header: "Gather round, mourners, while I read the certificate aloud.",
   cause: "Here is what the evidence says finished it off.",
   vitals: "These numbers cannot lie, though they do enjoy sulking.",
+  signals: "Every clue I weighed, and which way each one points.",
   timeline: "Watch the commits fade like candles in a draft.",
   score: "The stamp is final, unless someone brave objects.",
   purpose: "Before the dust, this project had a dream.",
@@ -112,20 +114,63 @@ export const STATUS_COPY: Record<RepoStatus, StatusCopy> = {
 };
 
 export const SCORE_PART_LABELS: Record<keyof ScoreBreakdown, string> = {
-  recency: "Recent human commits",
-  issues: "Issue responsiveness",
+  activity: "Recent activity",
+  issues: "Issue health",
   forks: "Active forks",
   license: "License",
   noBacklog: "No backlog",
   notArchived: "Not archived",
+  ci: "CI on the default branch",
 };
 
 export const SCORE_EXPLAINER =
-  "How this score works: six checks on the GitHub data add up to 100, using fixed rules and no AI.";
+  "How this score works: seven checks on the GitHub data add up to 100, using fixed rules and no AI.";
+
+/** Shown next to the score. See .kiro/specs/signal-depth, Requirement 6.1. */
+export const SCORE_LIMITS_NOTE =
+  "What this cannot see: private code, code quality, or security flaws. It samples at most 100 commits, 30 issues, and 100 pull requests.";
+
+/** Where the Activity points came from. */
+export const ACTIVITY_SOURCE_TEXT: Record<ActivitySource, string> = {
+  commit: "from last human commit",
+  release: "from last release",
+  "merged-pr": "from last merged pull request",
+  none: "no activity found",
+};
+
+export const EVIDENCE_LABELS: Record<EvidenceSignal, string> = {
+  archived: "Archived on GitHub",
+  lastCommit: "Last human commit",
+  lastRelease: "Last release",
+  lastMergedPullRequest: "Last merged pull request",
+  ci: "CI on the default branch",
+  contributors: "People committing",
+  commitTrend: "Commit trend",
+  unansweredIssues: "Unanswered issues",
+  openPullRequests: "Open pull requests",
+  readme: "README",
+  silence: "Long silence",
+  license: "License",
+  issueCloseRate: "Closed issues",
+};
+
+export const DIRECTION_LABELS: Record<EvidenceDirection, string> = {
+  alive: "Sign of life",
+  decay: "Sign of decay",
+  neutral: "Neutral",
+};
+
+export const evidenceBadge = (strength: EvidenceStrength) => `Evidence: ${strength}`;
+
+/** The notice on a report whose AI step failed. The reason line comes from AI_REASON_COPY. */
+export const AI_NOTES_UNAVAILABLE = "The coroner's notes are unavailable.";
+
+/** Shown in place of the RESURRECT.md download when there are no coroner's notes. */
+export const DOWNLOAD_UNAVAILABLE = "No checklist without the coroner's notes. Try again in a few minutes.";
 
 /** Shown on the home page when the URL field is empty. */
 export const EMPTY_URL_MESSAGE =
-  "The tombstone is blank. Paste a GitHub repository URL, then press Summon.";
+  "The case file is blank. Paste a GitHub repository URL, then press Summon.";
 
 export type ErrorCopy = {
   headline: string;
@@ -202,6 +247,50 @@ export const ERROR_COPY: Record<UiErrorCode, ErrorCopy> = {
     headline: "Something went wrong in the morgue.",
     happened: "An unexpected error happened on our side.",
     nextStep: "Try again. If it keeps happening, report it.",
+    retry: "refetch",
+  },
+};
+
+/**
+ * Why the coroner's notes are missing, per AI failure reason. Used in the notice on a report without notes, and on
+ * the AI_FAILED error screen. "home" means asking again cannot help until the site owner acts.
+ * See .kiro/specs/signal-depth, Requirement 5.2.
+ */
+export const AI_REASON_COPY: Record<AiFailureReason, ErrorCopy> = {
+  KEY_MISSING: {
+    headline: "The coroner has no key to the morgue.",
+    happened: "This site has no working key for its AI service.",
+    nextStep: "The site owner must add the AI key.",
+    retry: "home",
+  },
+  QUOTA: {
+    headline: "The coroner is swamped.",
+    happened: "The AI service is busy or out of quota for now.",
+    nextStep: "Wait a few minutes, then try again.",
+    retry: "refetch",
+  },
+  BILLING: {
+    headline: "The coroner's bill is unpaid.",
+    happened: "The AI service refused because of a billing problem on this site.",
+    nextStep: "The site owner must check the AI billing account.",
+    retry: "home",
+  },
+  TIMEOUT: {
+    headline: "The coroner fell asleep mid-sentence.",
+    happened: "The AI service took too long to answer.",
+    nextStep: "Try again.",
+    retry: "refetch",
+  },
+  BAD_ANSWER: {
+    headline: "The coroner's notes are unreadable.",
+    happened: "The AI gave notes we could not trust, so we threw them out.",
+    nextStep: "Try again, or pick another repository.",
+    retry: "refetch",
+  },
+  REFUSED: {
+    headline: "The coroner refused this case.",
+    happened: "The AI service declined to write notes for this repository.",
+    nextStep: "Try again, or pick another repository.",
     retry: "refetch",
   },
 };

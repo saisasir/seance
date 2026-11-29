@@ -1,4 +1,5 @@
 import type { Autopsy } from "../src/lib/autopsy";
+import type { AiFailureReason } from "../src/lib/errors";
 import type { Report, ReportAutopsy } from "../src/lib/report";
 import type { GitHubCommit, GitHubRepo, VitalSigns } from "../src/lib/schemas";
 import { computeVitalSigns, type RepoSnapshot } from "../src/lib/vitals";
@@ -46,6 +47,11 @@ export const snapshot = (overrides: Partial<RepoSnapshot> = {}): RepoSnapshot =>
     { full_name: "bob/widget", pushed_at: daysAgo(500) },
   ],
   readme: { text: "# Example\nA project.", truncated: false },
+  // signal-depth: no release, no merged pull request, no CI runs, and every optional request answered.
+  release: null,
+  closedPulls: [],
+  ciRuns: [],
+  unavailable: [],
   ...overrides,
 });
 
@@ -77,4 +83,13 @@ export const reportAutopsy = (overrides: Partial<ReportAutopsy> = {}): ReportAut
 export const reportFixture = (vitals: Partial<VitalSigns> = {}, autopsy: Partial<ReportAutopsy> = {}): Report => ({
   vitals: { ...vitalsFixture(), ...vitals },
   autopsy: reportAutopsy(autopsy),
+  aiAvailable: true,
+});
+
+/** A report whose AI step failed: live numbers, no coroner's notes (signal-depth, Requirement 5.3). */
+export const vitalsOnlyReportFixture = (vitals: Partial<VitalSigns> = {}, reason: AiFailureReason = "KEY_MISSING"): Report => ({
+  vitals: { ...vitalsFixture(), ...vitals },
+  autopsy: null,
+  aiAvailable: false,
+  aiFailure: { reason },
 });

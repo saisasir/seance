@@ -56,7 +56,8 @@ movedIsDead = readmeSignal === "moved" && staleFor(daysSinceLastRealCommit, 365,
 | "moved to github.com/a/b" | 3 days ago | any | `moved` | alive, with a link to `a/b` |
 | "moved to github.com/a/b" | 800 days ago | any | `moved` | dead |
 | "moved to github.com/a/b ... still maintained" | 800 days ago | any | `moved` (strong phrase) | dead |
-| "deprecated ... still maintained" | 3 days ago | any | `deprecated` | dead |
+| "this package is deprecated ... still maintained" | 3 days ago | any | `deprecated` | alive (was dead before deprecated-signal-precision) |
+| "this package is deprecated ... still maintained" | 800 days ago | any | `deprecated` | dead |
 
 ## Tests
 

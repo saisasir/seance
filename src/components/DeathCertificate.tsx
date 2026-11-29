@@ -1,43 +1,66 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { STATUS_COPY } from "@/lib/copy";
+import { evidenceBadge, STATUS_COPY } from "@/lib/copy";
 import { formatIsoDate, tombstoneYears, yearOf } from "@/lib/format";
-import type { Report } from "@/lib/report";
+import type { Report, ReportAutopsy } from "@/lib/report";
 import type { RepoStatus } from "@/lib/status";
+import { CaseFile } from "./CaseFile";
 import { Gauge } from "./Gauge";
 import { GhostGuide } from "./GhostGuide";
-import { DownloadButton, ShareButton } from "./ReportActions";
+import { DownloadButton, DownloadUnavailable, ShareButton } from "./ReportActions";
 import { ReportNotices } from "./ReportNotices";
 import { ScoreBreakdown } from "./ScoreBreakdown";
 import { Section } from "./Section";
+import { StatusEvidence } from "./StatusEvidence";
 import { TimelineChart } from "./TimelineChart";
-import { Tombstone } from "./Tombstone";
 import { Typewriter } from "./Typewriter";
 import { VitalSignsList } from "./VitalSignsList";
 
-const LIST = "list-disc space-y-2 pl-6 marker:text-glow [&>li]:break-words";
-const LINK = "break-all font-semibold text-glow underline underline-offset-4 hover:brightness-125";
+const LIST = "list-disc space-y-2 pl-6 marker:text-rust-dark [&>li]:break-words";
+const LINK = "font-semibold text-rust-dark underline underline-offset-4 transition hover:brightness-125 [overflow-wrap:anywhere]";
 
-/** Dead projects get a tombstone. Complete and alive ones get a calm card with the green accent. */
-function HeaderCard({ status, children }: { status: RepoStatus; children: ReactNode }) {
-  if (status === "dead") return <Tombstone className="mx-auto w-full max-w-lg text-center">{children}</Tombstone>;
+/** The stamp color follows the verdict: rust for dead, cyan ink for alive, black ink for complete. */
+const STAMP_STYLE: Record<RepoStatus, string> = {
+  dead: "border-rust text-rust-dark",
+  alive: "border-tab-ink text-tab-ink",
+  complete: "border-ink text-ink",
+};
+
+/** The case file that opens the report. Every status uses it; only the stamp color changes. Non-dead cards stay marked calm. */
+function HeaderCard({ status, tab, children }: { status: RepoStatus; tab: string; children: ReactNode }) {
   return (
-    <div
-      data-card="calm"
-      className="mx-auto w-full max-w-lg rounded-2xl border-4 border-double border-glow bg-crypt-900 px-5 py-10 text-center shadow-glow sm:px-10"
-    >
-      {children}
-    </div>
+    <CaseFile tab={tab} className="mx-auto w-full max-w-2xl">
+      <div data-card={status === "dead" ? undefined : "calm"} className="text-center">
+        {children}
+      </div>
+    </CaseFile>
   );
 }
 
-/** The date shown under the header. Dead uses the analyst's verified date, the others use GitHub's. */
+/** The freshest activity date from GitHub, for a dead report without the coroner's notes. */
+function lastActivityDate(vitals: Report["vitals"]): string | null {
+  if (vitals.activitySource === "release") return vitals.lastReleaseDate;
+  if (vitals.activitySource === "merged-pr") return vitals.lastMergedPullRequestDate;
+  return vitals.lastRealCommitDate;
+}
+
+/**
+ * The date shown under the header. Dead uses the analyst's verified date, or the last activity on GitHub when there
+ * are no coroner's notes. Alive and complete always use the last human commit, never a time of death.
+ */
 function headerDate(report: Report): { date: string; detail: string } {
   const { vitals, autopsy } = report;
-  if (vitals.status === "dead") {
+  if (vitals.status === "dead" && autopsy) {
     const { date, reason } = autopsy.timeOfDeath;
     return { date: date === "unknown" ? "Unknown" : formatIsoDate(date), detail: reason };
+  }
+  if (vitals.status === "dead") {
+    const last = lastActivityDate(vitals);
+    return {
+      date: last ? formatIsoDate(last) : "Unknown",
+      detail: last ? "The date of the last activity GitHub recorded." : "GitHub recorded no activity in the samples.",
+    };
   }
   return {
     date: vitals.lastRealCommitDate ? formatIsoDate(vitals.lastRealCommitDate) : "Unknown",
@@ -57,44 +80,49 @@ export function DeathCertificate({ report }: { report: Report }) {
   }, []);
 
   const when = headerDate(report);
-  const verified = autopsy.modernAlternatives.filter((alt) => alt.verified);
-  const unverified = autopsy.modernAlternatives.filter((alt) => !alt.verified);
   const years =
     status === "alive" ? `Since ${yearOf(vitals.metadata.createdAt) ?? "unknown"}` : tombstoneYears(vitals.metadata.createdAt, vitals.lastRealCommitDate);
 
   return (
-    <div className="flex flex-col gap-6" data-status={status}>
-      <section aria-labelledby="report-title" data-section="header" className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8 sm:gap-10" data-status={status}>
+      <section aria-labelledby="report-title" data-section="header" className="flex flex-col gap-5 sm:gap-6">
         <GhostGuide section="header" status={status} />
         <ReportNotices report={report} />
-        <HeaderCard status={status}>
+        <HeaderCard status={status} tab={`Case file · ${status}`}>
           <h1 id="report-title" ref={headingRef} tabIndex={-1} className="outline-none">
-            <span className="block text-sm uppercase tracking-[0.3em] text-bone-dim">{copy.certificate}</span>
-            <span className="mt-2 block break-words font-serif text-3xl sm:text-4xl">
+            <span className="block text-sm font-bold uppercase tracking-[0.3em] text-ink-soft">{copy.certificate}</span>
+            <span className="mt-2 block break-words font-typewriter text-3xl font-bold sm:text-5xl">
               {vitals.owner}/{vitals.repo}
             </span>
           </h1>
-          <p className="mt-3 text-lg text-bone-dim">{years}</p>
+          <p className="mt-3 text-lg text-ink-soft">{years}</p>
+          <p
+            data-testid="status-badge"
+            className={`mx-auto mt-5 w-fit -rotate-2 rounded-sm border-4 border-double px-5 py-1.5 font-typewriter text-xl font-bold uppercase tracking-[0.15em] ${STAMP_STYLE[status]}`}
+          >
+            {copy.badge}
+          </p>
         </HeaderCard>
-        <div className="grid gap-4 rounded-2xl border border-crypt-700 bg-crypt-900 p-5 sm:grid-cols-[1fr_auto] sm:p-6">
+        <div className="grid gap-5 rounded-sm border-2 border-line-strong bg-paper-light p-5 shadow-card sm:grid-cols-[1fr_auto] sm:p-6">
           <div className="min-w-0">
-            <p className="text-sm text-bone-dim">{copy.timeLabel}</p>
-            <p className="font-serif text-2xl">{when.date}</p>
-            <p className="mt-1 break-words text-bone-dim">{when.detail}</p>
+            <p className="text-sm font-bold uppercase tracking-wider text-ink-soft">{copy.timeLabel}</p>
+            <p className="font-typewriter text-2xl font-bold">
+              <span className="marked px-1">{when.date}</span>
+            </p>
+            <p className="mt-1 break-words text-ink-soft">{when.detail}</p>
           </div>
           <div className="flex flex-wrap gap-2 self-start sm:flex-col sm:items-end">
-            <p
-              data-testid="status-badge"
-              className={`rounded-full border-2 px-4 py-1 text-sm font-bold ${status === "dead" ? "border-bone-dim text-bone" : "border-glow text-glow"}`}
-            >
-              {copy.badge}
+            <p data-testid="evidence-strength" className="rounded-sm border-2 border-ink bg-paper px-3 py-1 text-sm font-bold text-ink">
+              {evidenceBadge(vitals.evidenceStrength)}
             </p>
-            <p className="rounded-full border-2 border-glow px-4 py-1 text-sm font-bold text-glow">
-              Confidence: {autopsy.confidence}
-            </p>
+            {autopsy && (
+              <p className="rounded-sm border-2 border-tab-ink bg-tab px-3 py-1 text-sm font-bold text-tab-ink">
+                Confidence: {autopsy.confidence}
+              </p>
+            )}
           </div>
           <div className="min-w-0 sm:col-span-2">
-            <p className="text-sm text-bone-dim">Why the status is {status}</p>
+            <p className="text-sm font-bold uppercase tracking-wider text-ink-soft">Why the status is {status}</p>
             <ul className={`${LIST} mt-2`} data-testid="status-reasons">
               {vitals.statusReasons.map((reason) => (
                 <li key={reason}>{reason}</li>
@@ -102,15 +130,25 @@ export function DeathCertificate({ report }: { report: Report }) {
             </ul>
           </div>
         </div>
-        <ShareButton owner={vitals.owner} repo={vitals.repo} />
+        <div className="grid grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:gap-4">
+          <ShareButton owner={vitals.owner} repo={vitals.repo} />
+          {!autopsy && <DownloadUnavailable />}
+        </div>
       </section>
 
-      <Section id="cause" title={copy.causeTitle} status={status}>
-        <Typewriter key={autopsy.causeOfDeath} text={autopsy.causeOfDeath} className="font-mono text-base leading-relaxed" />
-      </Section>
+      {autopsy && (
+        <Section id="cause" title={copy.causeTitle} status={status}>
+          <Typewriter key={autopsy.causeOfDeath} text={autopsy.causeOfDeath} className="font-mono text-base leading-relaxed" />
+        </Section>
+      )}
 
       <Section id="vitals" title="Vital signs" status={status}>
         <VitalSignsList vitals={vitals} />
+      </Section>
+
+      <Section id="signals" title="Status evidence" status={status}>
+        <StatusEvidence vitals={vitals} />
+        {!autopsy && <CheckOnGitHub vitals={vitals} />}
       </Section>
 
       <Section id="timeline" title="Commits per year" status={status}>
@@ -123,31 +161,35 @@ export function DeathCertificate({ report }: { report: Report }) {
 
       <Section id="score" title={copy.scoreTitle} status={status}>
         <Gauge score={vitals.revival.score} label={vitals.revival.label} title={copy.scoreTitle} />
-        <ScoreBreakdown breakdown={vitals.revival.breakdown} />
+        <ScoreBreakdown breakdown={vitals.revival.breakdown} activitySource={vitals.activitySource} />
       </Section>
 
-      <Section id="purpose" title="What it was meant to do" status={status}>
-        <p className="break-words">{autopsy.whatItWasMeantToDo}</p>
-      </Section>
+      {autopsy && (
+        <>
+          <Section id="purpose" title="What it was meant to do" status={status}>
+            <p className="break-words">{autopsy.whatItWasMeantToDo}</p>
+          </Section>
 
-      <Section id="broke" title={copy.brokeTitle} status={status}>
-        <ul className={LIST}>
-          {autopsy.whatBrokeIt.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-      </Section>
+          <Section id="broke" title={copy.brokeTitle} status={status}>
+            <ul className={LIST}>
+              {autopsy.whatBrokeIt.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </Section>
 
-      <Section id="steps" title={copy.stepsTitle} status={status}>
-        <ol className="list-decimal space-y-2 pl-6 marker:font-bold marker:text-glow [&>li]:break-words">
-          {autopsy.resurrectionSteps.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ol>
-        <div className="mt-5">
-          <DownloadButton report={report} />
-        </div>
-      </Section>
+          <Section id="steps" title={copy.stepsTitle} status={status}>
+            <ol className="list-decimal space-y-2 pl-6 marker:font-bold marker:text-rust-dark [&>li]:break-words">
+              {autopsy.resurrectionSteps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+            <div className="mt-5">
+              <DownloadButton report={report} autopsy={autopsy} />
+            </div>
+          </Section>
+        </>
+      )}
 
       <Section id="forks" title="Living forks" status={status}>
         {vitals.activeForks.length === 0 ? (
@@ -160,16 +202,40 @@ export function DeathCertificate({ report }: { report: Report }) {
                   {fork.fullName}
                   <span className="sr-only"> (opens in a new tab)</span>
                 </a>
-                <span className="text-bone-dim"> · last push {formatIsoDate(fork.pushedAt)}</span>
+                <span className="text-ink-soft"> · last push {formatIsoDate(fork.pushedAt)}</span>
               </li>
             ))}
           </ul>
         )}
-        <p className="mt-3 text-sm text-bone-dim">
+        <p className="mt-3 text-sm text-ink-soft">
           Checked the 5 most recently pushed forks among the newest 100. Active means pushed within the last year.
         </p>
       </Section>
 
+      {autopsy && <CoronerSections autopsy={autopsy} vitals={vitals} status={status} />}
+    </div>
+  );
+}
+
+/** Repository link, so every claim can be checked on GitHub. */
+function CheckOnGitHub({ vitals }: { vitals: Report["vitals"] }) {
+  return (
+    <p className="mt-4">
+      Check the claims yourself:{" "}
+      <a href={vitals.url} target="_blank" rel="noopener noreferrer" className={LINK}>
+        {vitals.owner}/{vitals.repo} on GitHub
+        <span className="sr-only"> (opens in a new tab)</span>
+      </a>
+    </p>
+  );
+}
+
+/** The alternatives and evidence sections, which come from the coroner's notes. */
+function CoronerSections({ autopsy, vitals, status }: { autopsy: ReportAutopsy; vitals: Report["vitals"]; status: RepoStatus }) {
+  const verified = autopsy.modernAlternatives.filter((alt) => alt.verified);
+  const unverified = autopsy.modernAlternatives.filter((alt) => !alt.verified);
+  return (
+    <>
       <Section id="alternatives" title="Modern alternatives" status={status}>
         {verified.length === 0 ? (
           <p>No verified alternatives found.</p>
@@ -185,8 +251,8 @@ export function DeathCertificate({ report }: { report: Report }) {
                 ) : (
                   <span className="font-semibold">{alt.name}</span>
                 )}
-                <span className="text-bone-dim"> — {alt.oneLiner}</span>
-                <span className="ml-2 rounded-full border border-glow px-2 text-xs font-bold text-glow">verified</span>
+                <span className="text-ink-soft"> — {alt.oneLiner}</span>
+                <span className="ml-2 rounded-sm border border-tab-ink bg-tab px-2 text-xs font-bold text-tab-ink">verified</span>
               </li>
             ))}
           </ul>
@@ -196,13 +262,13 @@ export function DeathCertificate({ report }: { report: Report }) {
             {unverified.map((alt) => (
               <li key={alt.name} className="break-words">
                 <span className="font-semibold">{alt.name}</span>
-                <span className="text-bone-dim"> — {alt.oneLiner}</span>
-                <span className="ml-2 rounded-full border border-bone-dim px-2 text-xs font-bold">unverified</span>
+                <span className="text-ink-soft"> — {alt.oneLiner}</span>
+                <span className="ml-2 rounded-sm border border-line-strong px-2 text-xs font-bold">unverified</span>
               </li>
             ))}
           </ul>
         )}
-        <p className="mt-3 text-sm text-bone-dim">
+        <p className="mt-3 text-sm text-ink-soft">
           The AI suggests these from general knowledge. Séance keeps only those it finds on GitHub as well-known public
           repositories. Unverified means GitHub search was unavailable.
         </p>
@@ -214,14 +280,8 @@ export function DeathCertificate({ report }: { report: Report }) {
             <li key={item}>{item}</li>
           ))}
         </ul>
-        <p className="mt-4">
-          Check the claims yourself:{" "}
-          <a href={vitals.url} target="_blank" rel="noopener noreferrer" className={LINK}>
-            {vitals.owner}/{vitals.repo} on GitHub
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>
-        </p>
+        <CheckOnGitHub vitals={vitals} />
       </Section>
-    </div>
+    </>
   );
 }

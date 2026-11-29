@@ -3,7 +3,7 @@ import type { SectionId } from "@/lib/copy";
 import type { RepoStatus } from "@/lib/status";
 import { GhostGuide } from "./GhostGuide";
 
-/** A report section: a heading, the ghost guide's line, then the content. */
+/** A report section: a heading, the ghost guide's note, then the content. Featured sections get a rust frame. */
 export function Section({
   id,
   title,
@@ -16,16 +16,23 @@ export function Section({
   children: ReactNode;
 }) {
   const headingId = `section-${id}`;
+  const featured = id === "cause" || id === "score" || id === "steps";
   return (
     <section
       aria-labelledby={headingId}
       data-section={id}
-      className="rounded-2xl border border-crypt-700 bg-crypt-900 p-5 sm:p-6"
+      data-emphasis={featured ? "featured" : "standard"}
+      className={`scroll-mt-24 overflow-hidden rounded-sm border-2 bg-paper-light p-5 shadow-card sm:p-6 ${
+        featured ? "border-rust" : "border-line-strong"
+      }`}
     >
-      <h2 id={headingId} className="font-serif text-2xl text-bone">
-        {title}
-      </h2>
-      <div className="mt-3">
+      <div className="flex items-center gap-3 border-b-2 border-dashed border-line pb-3">
+        {featured && <span aria-hidden="true" className="h-7 w-2 bg-rust" />}
+        <h2 id={headingId} className="font-typewriter text-2xl font-bold text-ink sm:text-[1.7rem]">
+          {featured ? <span className="marked px-1">{title}</span> : title}
+        </h2>
+      </div>
+      <div className="mt-4">
         <GhostGuide section={id} status={status} />
       </div>
       <div className="mt-5">{children}</div>

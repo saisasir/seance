@@ -6,7 +6,7 @@ This feature adds the user interface on top of `POST /api/autopsy` (see `.kiro/s
 
 ## Glossary
 
-- **Home page**: `/`. It holds the tombstone-shaped input card.
+- **Home page**: `/`. It holds the case-file input card, a paper sheet with a cyan document tab.
 - **Report page**: `/report/{owner}/{repo}`. The URL holds the repo, so it is also the share link.
 - **Report**: the `{ vitals, autopsy }` object returned by `POST /api/autopsy`.
 - **Ghost guide**: a small ghost character that shows one line per section.
@@ -19,7 +19,7 @@ This feature adds the user interface on top of `POST /api/autopsy` (see `.kiro/s
 
 ### Acceptance criteria
 
-1. THE home page SHALL show a tombstone-shaped card with one labeled URL field and a "Summon" button.
+1. THE home page SHALL show a case-file card with one labeled URL field and a "Summon" button.
 2. THE home page SHALL show 3 "Try a famous grave" buttons that fill the URL field with `atom/atom`, `ariya/phantomjs`, and `douglascrockford/JSON-js`. The first two are archived (dead); the third is complete. (`palantir/tslint` was replaced by status-and-hardening Requirement 1.5.)
 3. WHEN the user submits THE home page SHALL validate the field with `parseRepoUrl`, the same parser the server uses.
 4. IF validation fails THEN THE home page SHALL show an inline error below the field with the same coroner message the server would send, SHALL mark the field `aria-invalid`, and SHALL NOT navigate.
@@ -40,18 +40,19 @@ This feature adds the user interface on top of `POST /api/autopsy` (see `.kiro/s
 ### Acceptance criteria
 
 1. THE report page SHALL show these sections in this order, each as a `section` labeled by its heading:
-   1. **Header:** an `h1` with the repo name, a tombstone (dead) or a calm green card (complete, alive), the date, a status badge, a confidence badge, and the status reasons.
+   1. **Header:** an `h1` with the repo name, a case-file card with a verdict stamp (rust for dead, cyan ink for alive, black ink for complete), the date, an evidence-strength badge, a confidence badge, and the status reasons. Complete and alive cards carry `data-card="calm"`.
    2. **Cause of death** (dead), **Why it is quiet** (complete), or **Why it is still breathing** (alive).
    3. **Vital signs.**
-   4. **Timeline** of commits per year.
-   5. **Revival Score**, or **Health score** for complete projects, with the score breakdown.
-   6. **What it was meant to do.**
-   7. **What broke it.**
-   8. **Resurrection steps.**
-   9. **Living forks.**
-   10. **Modern alternatives.**
-   11. **Evidence.**
-2. THE header SHALL show the tombstone with `owner/repo` and the years from the creation year to the last-commit year, or "unknown" when there is no commit.
+   4. **Status evidence** (added by signal-depth).
+   5. **Timeline** of commits per year.
+   6. **Revival Score**, or **Health score** for complete projects, with the score breakdown.
+   7. **What it was meant to do.**
+   8. **What broke it.**
+   9. **Resurrection steps.**
+   10. **Living forks.**
+   11. **Modern alternatives.**
+   12. **Evidence.**
+2. THE header SHALL show the case file with `owner/repo` and the years from the creation year to the last-commit year, or "unknown" when there is no commit.
 3. THE header SHALL show, for dead projects, the verified time of death as a long date (for example "June 5, 2026") with the model's reason, or "Unknown" when the date is `unknown`. Complete projects show "Resting since" and alive ones "Last pulse", both with the last human commit date from GitHub.
 4. THE confidence badge SHALL show the words "Confidence: high", "Confidence: medium", or "Confidence: low", so meaning never depends on color.
 5. THE cause of death SHALL reveal with a typewriter effect. WHERE reduced motion is on THE text SHALL appear at once. Screen readers SHALL get the full text immediately, not the partial text.
@@ -66,7 +67,7 @@ This feature adds the user interface on top of `POST /api/autopsy` (see `.kiro/s
 
 ## Requirement 4: Ghost guide
 
-1. THE report page SHALL show the ghost guide, an inline SVG, with one line at the top of each of the 11 sections.
+1. THE report page SHALL show the ghost guide, an inline SVG, with one line at the top of each of the 12 sections.
 2. THE lines SHALL come from a static list in the coroner voice. Each line SHALL be one sentence of at most 15 words.
 3. THE ghost SHALL be hidden from assistive technology, and each line SHALL be preceded by visually hidden "Ghost guide says:" text.
 
@@ -109,7 +110,7 @@ This feature adds the user interface on top of `POST /api/autopsy` (see `.kiro/s
 
 ## Requirement 9: Visual style
 
-1. THE UI SHALL use a dark purple background, bone-white text, and one glowing green accent. It SHALL use Tailwind CSS only, with no UI, chart, or animation libraries.
+1. THE UI SHALL look like a haunted forensic case file: a warm parchment graph-paper background, black typewriter headings with clean sans-serif body text, terracotta-rust action buttons, cyan document tabs, and a yellow highlighter for key words. It SHALL use no purple and no glowing neon. It SHALL use Tailwind CSS only, with no UI, chart, or animation libraries.
 2. THE UI SHALL use no web fonts.
 3. WHERE reduced motion is on THE UI SHALL turn off all CSS animations and transitions.
 
@@ -117,3 +118,17 @@ This feature adds the user interface on top of `POST /api/autopsy` (see `.kiro/s
 
 1. THE core engine SHALL add `activeForks` (name, GitHub URL, last push date, at most 5) to VitalSigns, built only from fork names that match GitHub's name rules.
 2. THE AI prompt SHALL NOT include `activeForks`. The model only gets what the AI spec lists.
+
+## Requirement 11: Report navigation and visual hierarchy
+
+**User story:** As a developer reading a long report, I want a clear way back and stronger visual hierarchy, so that I never feel trapped in the graveyard.
+
+### Acceptance criteria
+
+1. THE report route SHALL show a visible navigation bar above loading, error, and successful states, with a native link labeled "Back to Séance" that always goes to `/` and a truncated `owner/repo` label identifying the current report.
+2. WHEN a terminal error sends the user home THE client SHALL replace the report history entry with `/`, so browser Back does not immediately reopen the same terminal error.
+3. THE navigation bar SHALL stay visible while scrolling, SHALL have a touch target of at least 44px, and SHALL have the accessible name "Report navigation".
+4. ON mobile, the report action buttons SHALL fill the available width and stack. ON wider screens they SHALL use their natural width in a row.
+5. THE cause, score, and next-steps sections SHALL have stronger visual emphasis than supporting evidence sections, without changing their content or order.
+6. THE report SHALL keep long repository names and links inside the viewport, and the body background SHALL scroll normally on small screens instead of using a fixed attachment.
+7. THE home page SHALL explain in one short paragraph what Séance does, show the fixed facts "Evidence first", "No login", and "Public repositories", and label the repository form as a case to open.

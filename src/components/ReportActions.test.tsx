@@ -2,7 +2,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { reportFixture } from "../../test/fixtures";
-import { DownloadButton, ShareButton } from "./ReportActions";
+import { DOWNLOAD_UNAVAILABLE } from "@/lib/copy";
+import { DownloadButton, DownloadUnavailable, ShareButton } from "./ReportActions";
 
 function readBlob(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -72,9 +73,15 @@ describe("DownloadButton", () => {
     vi.restoreAllMocks();
   });
 
+  // signal-depth: the button takes the autopsy separately, because a report can have none.
+  const autopsyOf = (report: ReturnType<typeof reportFixture>) => {
+    if (!report.autopsy) throw new Error("fixture has no autopsy");
+    return report.autopsy;
+  };
+
   it("downloads RESURRECT.md with one checklist line per step", async () => {
     const report = reportFixture();
-    render(<DownloadButton report={report} />);
+    render(<DownloadButton report={report} autopsy={autopsyOf(report)} />);
 
     await userEvent.click(screen.getByRole("button", { name: "Download RESURRECT.md" }));
 
@@ -84,16 +91,28 @@ describe("DownloadButton", () => {
     const text = await readBlob(blobs[0]!);
     expect(text).toContain("# Resurrecting acme/widget");
     expect(text).toContain("Repository: https://github.com/acme/widget");
-    expect(text).toContain("Revival Score: 75/100 (Easy to revive)");
+    // Was 75/100. signal-depth's seven-part score gives the fixture 72.
+    expect(text).toContain("Revival Score: 72/100 (Easy to revive)");
     expect(text.split("\n").filter((l) => l.startsWith("- [ ] "))).toEqual(
-      report.autopsy.resurrectionSteps.map((s) => `- [ ] ${s}`),
+      autopsyOf(report).resurrectionSteps.map((s) => `- [ ] ${s}`),
     );
     expect(screen.getByRole("status").textContent).toContain("Download started");
   });
 
   it("leaves no stray link in the page", async () => {
-    render(<DownloadButton report={reportFixture()} />);
+    const report = reportFixture();
+    render(<DownloadButton report={report} autopsy={autopsyOf(report)} />);
     await userEvent.click(screen.getByRole("button", { name: "Download RESURRECT.md" }));
     expect(document.querySelectorAll("a[download]")).toHaveLength(0);
+  });
+});
+
+describe("DownloadUnavailable (signal-depth)", () => {
+  it("shows a disabled button that says why and what to do", async () => {
+    render(<DownloadUnavailable />);
+    const button = screen.getByRole("button", { name: "Download RESURRECT.md" });
+    expect(button).toHaveProperty("disabled", true);
+    expect(button.getAttribute("aria-describedby")).toBe("download-unavailable");
+    expect(document.getElementById("download-unavailable")?.textContent).toBe(DOWNLOAD_UNAVAILABLE);
   });
 });

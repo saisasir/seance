@@ -128,3 +128,58 @@ describe("helpers", () => {
     expect(msg).toContain("<validation_errors>\n- confidence: bad &lt;value&gt;\n</validation_errors>");
   });
 });
+
+describe("status notes (deprecated-signal-precision)", () => {
+  const ALIVE_NOTE =
+    '- Status: alive. Do not write a cause of death or invent problems. Explain why the project looks active, using statusReasons, and set timeOfDeath.date to "unknown".';
+
+  it("tells the model the truth about an alive repository", () => {
+    const vitals = vitalsFixture();
+    expect(vitals.status).toBe("alive");
+    expect(buildAutopsyPrompt(autopsyInputFrom(vitals)).user).toContain(ALIVE_NOTE);
+  });
+
+  it("keeps the plain note for dead and complete repositories", () => {
+    const vitals = vitalsFixture();
+    for (const status of ["dead", "complete"] as const) {
+      const user = buildAutopsyPrompt(autopsyInputFrom({ ...vitals, status })).user;
+      expect(user).toContain(`- Status: ${status}. Explain why, using statusReasons.`);
+      expect(user).not.toContain(ALIVE_NOTE);
+    }
+  });
+
+  it("says the same in the system prompt, including which alive problems are allowed", () => {
+    expect(SYSTEM_PROMPT).toContain(
+      '"alive": the project is still active. Do not write a cause of death and do not invent problems. In causeOfDeath, explain why the project looks active, using statusReasons. Set timeOfDeath.date to "unknown".',
+    );
+    expect(SYSTEM_PROMPT).toContain("backlog, percentUnansweredIssues, or a missing license");
+    expect(SYSTEM_PROMPT).not.toContain("explaining why development stopped, at most");
+  });
+});
+
+describe("signal-depth: the model sees the same evidence as the page", () => {
+  const vitals = vitalsFixture();
+  const user = buildAutopsyPrompt(autopsyInputFrom(vitals)).user;
+  const trusted = JSON.parse(section(user, "vital_signs")) as Record<string, unknown>;
+
+  it("sends the evidence list, its strength, and the activity source as trusted data", () => {
+    expect(trusted.statusEvidence).toEqual(vitals.statusEvidence);
+    expect(trusted.evidenceStrength).toBe(vitals.evidenceStrength);
+    expect(trusted.evidenceNote).toBe(vitals.evidenceNote);
+    expect(trusted.activitySource).toBe("commit");
+    expect(trusted.ciStatus).toBe(vitals.ciStatus);
+  });
+
+  it("tells the model to cite the evidence and to name a lone warning sign", () => {
+    expect(SYSTEM_PROMPT).toContain("statusEvidence lists every signal code weighed");
+    expect(SYSTEM_PROMPT).toContain("name each warning sign from statusReasons and say why it is not enough to call the project dead");
+    expect(SYSTEM_PROMPT).toContain("human commits, published releases, and merged pull requests");
+  });
+
+  it("lists the release and merge dates as allowed dates when they exist", () => {
+    const withDates = { ...vitals, lastReleaseDate: "2024-02-01T10:00:00Z", lastMergedPullRequestDate: "2024-03-05T23:00:00Z" };
+    expect(buildAutopsyPrompt(autopsyInputFrom(withDates)).user).toContain(
+      "2024-02-01 (last release), 2024-03-05 (last merged pull request)",
+    );
+  });
+});

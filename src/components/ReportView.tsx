@@ -1,18 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { UiErrorCode } from "@/lib/copy";
 import { formatRepoUrl, parseRepoUrl } from "@/lib/repoUrl";
 import type { Report } from "@/lib/report";
 import { DeathCertificate } from "./DeathCertificate";
 import { ErrorScreen } from "./ErrorScreen";
 import { LoadingScreen } from "./LoadingScreen";
-import { fetchReport } from "./reportApi";
+import { fetchReport, type UiError } from "./reportApi";
 
-type LoadState =
-  | { status: "loading" }
-  | { status: "error"; code: UiErrorCode }
-  | { status: "ready"; report: Report };
+type LoadState = { status: "loading" } | { status: "error"; error: UiError } | { status: "ready"; report: Report };
 
 /** Loads the report for a repo and shows the loading screen, an error screen, or the certificate. */
 export function ReportView({ owner, repo, onHome }: { owner: string; repo: string; onHome: () => void }) {
@@ -30,7 +26,7 @@ function ReportLoader({ url, onHome }: { url: string; onHome: () => void }) {
     const controller = new AbortController();
     void fetchReport(url, { signal: controller.signal }).then((result) => {
       if (controller.signal.aborted) return;
-      setState(result.ok ? { status: "ready", report: result.value } : { status: "error", code: result.error });
+      setState(result.ok ? { status: "ready", report: result.value } : { status: "error", error: result.error });
     });
     return () => controller.abort();
   }, [url, attempt]);
@@ -41,6 +37,8 @@ function ReportLoader({ url, onHome }: { url: string; onHome: () => void }) {
   }, []);
 
   if (state.status === "loading") return <LoadingScreen />;
-  if (state.status === "error") return <ErrorScreen code={state.code} onRetry={retry} onHome={onHome} />;
+  if (state.status === "error") {
+    return <ErrorScreen code={state.error.code} aiReason={state.error.aiReason} onRetry={retry} onHome={onHome} />;
+  }
   return <DeathCertificate report={state.report} />;
 }

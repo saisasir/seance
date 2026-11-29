@@ -8,21 +8,21 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#120a1f",
-  colorScheme: "dark",
+  themeColor: "#efe4cb",
+  colorScheme: "light",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-crypt-950 text-bone antialiased">
+      <body className="min-h-screen bg-paper text-ink antialiased">
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-glow focus:px-4 focus:py-3 focus:font-bold focus:text-crypt-950"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-rust focus:px-4 focus:py-3 focus:font-bold focus:text-paper-light"
         >
           Skip to content
         </a>
-        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-3xl px-4 py-8 outline-none sm:px-6 sm:py-12">
+        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-4xl px-4 py-6 outline-none sm:px-6 sm:py-10 lg:py-12">
           {children}
         </main>
       </body>

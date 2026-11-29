@@ -8,9 +8,10 @@ POST /api/autopsy
   -> parse URL -> autopsy cache
   -> daily cap exhausted?  -> DAILY_LIMIT (no GitHub calls)
   -> vitals service: 6 GitHub requests, redirects followed by hand
+       (+ 3 fail-soft requests since signal-depth: latest release, closed pulls, CI runs)
        computeVitalSigns: bot filter, README signal, backlog, classifyStatus, score
   -> AI generator (each call goes through withDailyCap)
-  -> checks: checkTimeOfDeath -> applyStatusRules -> AlternativesVerifier (<= 3 searches)
+  -> checks: checkTimeOfDeath -> applyStatusRules(autopsy, vitals) -> AlternativesVerifier (<= 3 searches)
   -> reportSchema -> cache
   any failure for an example repo -> saved example report
 ```
@@ -21,7 +22,7 @@ POST /api/autopsy
 | --- | --- | --- |
 | `src/lib/status.ts` | pure | `classifyStatus(signals)`, the rules in Requirement 1.2. |
 | `src/lib/readmeSignal.ts` | pure | `detectReadmeSignal`, `readmeMovedTo`, `readmeProse` (first 2,000 characters, code removed). |
-| `src/lib/autopsyChecks.ts` | pure | `allowedDeathDates`, `checkTimeOfDeath`, `applyStatusRules`. |
+| `src/lib/autopsyChecks.ts` | pure | `allowedDeathDates`, `checkTimeOfDeath`, `applyStatusRules`. After deprecated-signal-precision, `applyStatusRules` takes the VitalSigns, and also `isBackedItem` and `aliveProblems` check an alive report's `whatBrokeIt`. |
 | `src/lib/alternatives.ts` | pure | `searchQueryFor`, `pickMatch`, `finalizeAlternatives`. |
 | `src/lib/dailyCap.ts` | pure | `DailyCounter` with an injected clock. |
 | `src/lib/sampleReports/` | data | One JSON file per example, plus `index.ts` that validates them. |
@@ -41,8 +42,10 @@ POST /api/autopsy
 | `openIssueCount` | `open_issues_count - openPullRequests`, never below 0. An upper bound when the PR page is full. |
 | `openPullRequestCount`, `daysSinceOldestOpenPullRequest` | `GET /pulls?state=open&sort=created&direction=asc&per_page=100`. A 404 means pull requests are disabled, so both signals are 0 and `null`. |
 | `percentUnansweredIssues`, `issuesSampled` | Unchanged: up to 30 recent issues in any state. |
-| `readmeSignal`, `movedTo` | `detectReadmeSignal` and `readmeMovedTo` on the stored README (at most 6,000 characters). Weak move phrases ("superseded by", "replaced by", "use X instead") are cancelled by a non-negated maintenance-positive phrase, and a moved README alone does not make a repository with a human commit in the last 365 days dead. See `.kiro/specs/readme-signal-precision`. |
+| `readmeSignal`, `movedTo` | `detectReadmeSignal` and `readmeMovedTo` on the stored README (at most 6,000 characters). Weak move phrases ("superseded by", "replaced by", "use X instead") are cancelled by a non-negated maintenance-positive phrase, and a moved README alone does not make a repository with a human commit in the last 365 days dead. See `.kiro/specs/readme-signal-precision`. Deprecated phrases name the whole project ("this project is deprecated", "no longer maintained"), so "Installation via npm is deprecated" gives `none`, and a deprecated README alone does not make a repository with a human commit in the last 365 days dead. See `.kiro/specs/deprecated-signal-precision`. |
 | `archived`, `stars`, `forks` | Repo metadata. |
+
+*(Changed by signal-depth.)* `classifyStatus` is now evidence first: archived, then activity within 365 days (commit, release, or human merge), then two or more decay signals (README, backlog, failing CI, long silence) for dead. New signals: `daysSinceLastRelease`, `daysSinceLastMergedPullRequest`, `ciStatus`, `commitTrend`, `distinctContributors12m`, `issueCloseRate`, `sampleLimitHit`, `unavailableSignals`. It also returns `statusEvidence`, `evidenceStrength`, and `evidenceNote`. See `.kiro/specs/signal-depth/design.md`. The text below describes the rules before that change.
 
 The no-backlog guard (rule 3) is checked before the decay and seeking-maintainer rules. The no-backlog case is exact, because `open_issues_count` is 0 only when there are no open issues and no open pull requests.
 
@@ -50,7 +53,7 @@ Reasons are fixed sentences built from numbers. They never contain README text, 
 
 ## Score
 
-`revivalScore(inputs, status?)`, with recency at 25/19/13/6/0 and no backlog at 15/10/5/0 on GitHub's `open_issues_count`. The recency steps scale the old 40/30/20/10 by 25/40 and round, so the shape of the curve doesn't change. The label is `revivalLabel(score, status)`.
+*(Changed by signal-depth: seven parts. `recency` became `activity` (same steps, from the freshest activity), issues are 12 plus 8 for the close rate, forks and not archived are 10, and CI adds 10.)* `revivalScore(inputs, status?)`, with recency at 25/19/13/6/0 and no backlog at 15/10/5/0 on GitHub's `open_issues_count`. The recency steps scale the old 40/30/20/10 by 25/40 and round, so the shape of the curve doesn't change. The label is `revivalLabel(score, status)`.
 
 ## Bot commits
 
@@ -107,7 +110,7 @@ Each property was checked once by breaking the code on purpose (guard removed, b
 
 ## Limits
 
-- **Loose README phrases:** "moved to", "archived", and "deprecated" are common in healthy READMEs ("the docs moved to the wiki"). The 2,000-character limit and the code stripping reduce this but don't remove it. After readme-signal-precision, "superseded by", "replaced by" and "use X instead" are cancelled by a maintenance-positive phrase, and a moved README can no longer make a repository with a recent human commit dead. What remains: a deprecated README still overrides activity, and a strong move phrase ("moved to") on a repository that is quiet for over a year still makes it dead. Run the benchmark before trusting it.
+- **Loose README phrases:** "moved to", "archived", and "deprecated" are common in healthy READMEs ("the docs moved to the wiki"). The 2,000-character limit and the code stripping reduce this but don't remove it. After readme-signal-precision, "superseded by", "replaced by" and "use X instead" are cancelled by a maintenance-positive phrase, and a moved README can no longer make a repository with a recent human commit dead. After deprecated-signal-precision, "deprecated" and "archived" count only in whole-project phrases, and a deprecated README can no longer override a human commit from the last 365 days. After signal-depth, no README phrase decides a status alone: a quiet repository needs a second decay signal, and "The project is deprecated" and "This crate is deprecated" are now on the list. What remains: whole-project phrases outside the list are still missed, and a README phrase plus long silence (two quiet years) is enough for dead when something is waiting. Run the benchmark before trusting it.
 - **Bot-only samples:** a sample of 100 bot commits gives `daysSinceLastRealCommit: null`, which counts as stale.
 - **Invented dates in prose:** only `timeOfDeath.date` is checked. Prose fields could still mention an invented date.
 - **Per-instance state:** the cache, the limiter, and the daily cap are per server instance.

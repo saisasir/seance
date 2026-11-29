@@ -21,10 +21,11 @@ describe("benchmark/repos.json", () => {
 });
 
 describe("formatBenchmarkTable", () => {
+  // evidence and source are new in signal-depth.
   const rows: BenchmarkRow[] = [
-    { repo: "a/alive", expected: "alive", actual: "alive", score: 80, label: "Easy to revive", reason: "Recent commit." },
-    { repo: "b/wrong", expected: "complete", actual: "dead", score: 20, label: "Let it rest", reason: "Archived." },
-    { repo: "c/todo", expected: "TODO", actual: "complete", score: 56, label: "Complete, resting peacefully", reason: "Quiet." },
+    { repo: "a/alive", expected: "alive", actual: "alive", evidence: "high", source: "release", score: 80, label: "Easy to revive", reason: "Recent commit." },
+    { repo: "b/wrong", expected: "complete", actual: "dead", evidence: "medium", source: "commit", score: 20, label: "Let it rest", reason: "Archived." },
+    { repo: "c/todo", expected: "TODO", actual: "complete", evidence: "low", source: "none", score: 56, label: "Complete, resting peacefully", reason: "Quiet." },
     { repo: "d/err", expected: "dead", error: "GITHUB_RATE_LIMITED" },
   ];
 
@@ -34,7 +35,9 @@ describe("formatBenchmarkTable", () => {
 
   it("prints one line per repository and a summary", () => {
     const table = formatBenchmarkTable(rows).split("\n");
-    expect(table[0]).toMatch(/^repo\s+\| expected \| actual\s+\| match \| score \| label/);
+    // Was "... match | score | label". signal-depth added the evidence and source columns.
+    expect(table[0]).toMatch(/^repo\s+\| expected \| actual\s+\| match \| evidence \| source\s+\| score \| label/);
+    expect(table.find((l) => l.startsWith("a/alive"))).toMatch(/\| high\s+\| release\s+\|/);
     expect(table).toHaveLength(2 + rows.length + 2);
     expect(table.find((l) => l.startsWith("d/err"))).toContain("error: GITHUB_RATE_LIMITED");
     expect(table.at(-1)).toBe("Labeled: 2, correct: 1 (50%), TODO: 1, errors: 1");

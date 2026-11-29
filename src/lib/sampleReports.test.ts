@@ -36,11 +36,17 @@ describe("saved example reports", () => {
   });
 
   it("marks a valid file with the time it was saved", () => {
-    const report = { vitals: vitalsFixture(), autopsy: reportAutopsy() };
+    // aiAvailable is new in signal-depth. A saved example must have the coroner's notes.
+    const report = { vitals: vitalsFixture(), autopsy: reportAutopsy(), aiAvailable: true };
     expect(parseSavedReport({ savedAt: "2026-11-28T10:00:00Z", report })).toEqual({
       ...report,
       savedExample: { savedAt: "2026-11-28T10:00:00Z" },
     });
+  });
+
+  it("refuses a saved report without the coroner's notes", () => {
+    const report = { vitals: vitalsFixture(), autopsy: null, aiAvailable: false };
+    expect(parseSavedReport({ savedAt: "2026-11-28T10:00:00Z", report })).toBeNull();
   });
 
   it("refuses an invalid file instead of serving it", () => {

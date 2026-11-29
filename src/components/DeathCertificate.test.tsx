@@ -5,9 +5,11 @@ import { reportFixture } from "../../test/fixtures";
 import { GHOST_LINES, SECTION_IDS } from "@/lib/copy";
 import { DeathCertificate } from "./DeathCertificate";
 
+// "Status evidence" is new in signal-depth.
 const EXPECTED_HEADINGS = [
   "Cause of death",
   "Vital signs",
+  "Status evidence",
   "Commits per year",
   "Revival Score",
   "What it was meant to do",
@@ -63,6 +65,8 @@ describe("DeathCertificate", () => {
     expect(header.textContent).toContain("June 5, 2026");
     expect(header.textContent).toContain("This is the date of the last commit in the sample.");
     expect(within(header).getByText("Confidence: medium")).toBeTruthy();
+    // signal-depth: code's own rating of the evidence sits next to the analyst's confidence.
+    expect(within(header).getByTestId("evidence-strength").textContent).toMatch(/^Evidence: (high|medium|low)$/);
   });
 
   it("shows Unknown instead of a date the analyst could not give", () => {
@@ -79,6 +83,7 @@ describe("DeathCertificate", () => {
         .getAllByRole("term")
         .map((dt) => [dt.textContent, dt.nextElementSibling?.textContent]),
     );
+    // The last six rows are new in signal-depth.
     expect(rows).toEqual({
       "Last human commit": "June 5, 2026",
       "Years since last human commit": "Less than 1 year (10 days)",
@@ -86,7 +91,26 @@ describe("DeathCertificate", () => {
       Archived: "No",
       License: "MIT License",
       "Open backlog": "6 issues, 1 pull request",
+      "Last release": "None published",
+      "Last merged pull request": "None among recently closed",
+      "People committing in the last year": "1",
+      "Commit trend": "Growing",
+      "Closed issues": "unknown",
+      "CI on the default branch": "unknown",
     });
+  });
+
+  it("says unknown, not none, for a signal GitHub did not answer", () => {
+    renderReport({ unavailableSignals: ["release", "ci"] });
+    const vitals = section("vitals");
+    const rows = Object.fromEntries(
+      within(vitals)
+        .getAllByRole("term")
+        .map((dt) => [dt.textContent, dt.nextElementSibling?.textContent]),
+    );
+    expect(rows["Last release"]).toBe("unknown (GitHub did not answer)");
+    expect(rows["CI on the default branch"]).toBe("unknown (GitHub did not answer)");
+    expect(vitals.textContent).toContain("GitHub did not answer for releases and CI, so those signals are unknown.");
   });
 
   it("says unknown, never a guess, when data is missing", () => {
@@ -96,18 +120,35 @@ describe("DeathCertificate", () => {
       percentUnansweredIssues: null,
       archived: true,
       metadata: { ...reportFixture().vitals.metadata, license: null },
-      samples: { commits: 0, commitLimitReached: false, botCommits: 0, issues: 0, forks: 0 },
+      samples: { commits: 0, commitLimitReached: false, botCommits: 0, issues: 0, forks: 0, closedPullRequests: 0 },
+      distinctContributors12m: null,
+      commitTrend: "unknown",
+      issueCloseRate: null,
     });
     const vitals = section("vitals");
     const values = within(vitals).getAllByRole("definition").map((d) => d.textContent);
-    expect(values).toEqual(["unknown", "unknown", "unknown", "Yes", "None detected", "6 issues, 1 pull request"]);
+    // The last six values are new in signal-depth.
+    expect(values).toEqual([
+      "unknown",
+      "unknown",
+      "unknown",
+      "Yes",
+      "None detected",
+      "6 issues, 1 pull request",
+      "None published",
+      "None among recently closed",
+      "unknown",
+      "unknown",
+      "unknown",
+      "unknown",
+    ]);
     expect(vitals.textContent).toContain("Based on the last 0 commits and 0 issues.");
     expect(vitals.textContent).toContain("No issues were sampled");
     expect(section("header").textContent).toContain("2015 – unknown");
   });
 
   it("explains the samples behind the vital signs", () => {
-    renderReport({ samples: { commits: 100, commitLimitReached: true, botCommits: 12, issues: 26, forks: 5 } });
+    renderReport({ samples: { commits: 100, commitLimitReached: true, botCommits: 12, issues: 26, forks: 5, closedPullRequests: 0 } });
     const notes = within(section("vitals")).getAllByRole("listitem").map((li) => li.textContent);
     expect(notes).toEqual([
       "Based on the last 100 commits and 26 issues.",
@@ -118,7 +159,8 @@ describe("DeathCertificate", () => {
 
   it("shows the Revival Score gauge as text with its label", () => {
     renderReport();
-    expect(within(section("score")).getByTestId("gauge-value").textContent).toBe("75");
+    // Was 75. signal-depth's seven-part score gives the fixture 72.
+    expect(within(section("score")).getByTestId("gauge-value").textContent).toBe("72");
     expect(within(section("score")).getByTestId("gauge-label").textContent).toBe("Easy to revive");
   });
 
@@ -192,7 +234,8 @@ describe("DeathCertificate", () => {
   it("shows one ghost line per section, each from the static list", () => {
     renderReport();
     const ghosts = [...document.querySelectorAll("[data-ghost]")];
-    expect(ghosts).toHaveLength(11);
+    // Was 11. signal-depth added the status evidence section.
+    expect(ghosts).toHaveLength(12);
     for (const ghost of ghosts) {
       const id = ghost.getAttribute("data-ghost") as keyof typeof GHOST_LINES;
       expect(ghost.textContent).toBe(`Ghost guide says: ${GHOST_LINES[id]}`);

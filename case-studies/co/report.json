@@ -1,0 +1,233 @@
+{
+  "vitals": {
+    "owner": "tj",
+    "repo": "co",
+    "url": "https://github.com/tj/co",
+    "fetchedAt": "2026-11-29T19:09:54.495Z",
+    "renamedFrom": null,
+    "forkOf": null,
+    "metadata": {
+      "stars": 11823,
+      "forks": 777,
+      "openIssuesAndPullRequests": 44,
+      "defaultBranch": "master",
+      "createdAt": "2013-06-06T04:06:16Z",
+      "pushedAt": "2020-12-15T07:22:26Z",
+      "license": {
+        "spdxId": "MIT",
+        "name": "MIT License"
+      },
+      "description": "The ultimate generator based flow-control goodness for nodejs (supports thunks, promises, etc)"
+    },
+    "recentIssueTitles": [
+      "pavi1206",
+      "Why not support 'import'?",
+      ".",
+      "who can answer me ? what the 'co''s full name? thks!",
+      "Added type for `co`",
+      "why the objectToPromise  function so complex ?",
+      "Add streams into yieldable list",
+      ".catch and .then are both called when an exception is thrown",
+      "Promises still in the event Loop",
+      "Does it make sense to use control flow in the project's description?",
+      "Confused about the doc on yield generator",
+      "isGeneratorFunction will return true when the obj is a generator",
+      "Yielding to array of promises behavior ",
+      "Add `.finally`",
+      "there is something unsuitable  about isGenerator and isObject function"
+    ],
+    "lastRealCommitDate": "2016-10-17T04:06:25.000Z",
+    "daysSinceLastRealCommit": 3695,
+    "commitsPerYear": [
+      {
+        "year": 2022,
+        "commits": 0
+      },
+      {
+        "year": 2023,
+        "commits": 0
+      },
+      {
+        "year": 2024,
+        "commits": 0
+      },
+      {
+        "year": 2025,
+        "commits": 0
+      },
+      {
+        "year": 2026,
+        "commits": 0
+      }
+    ],
+    "percentUnansweredIssues": 36.666666666666664,
+    "archived": false,
+    "hasLicense": true,
+    "activeForkCount": 3,
+    "activeForks": [
+      {
+        "fullName": "Zahgon/-co",
+        "url": "https://github.com/Zahgon/-co",
+        "pushedAt": "2026-09-11T13:23:29Z"
+      },
+      {
+        "fullName": "Zahgon/co_",
+        "url": "https://github.com/Zahgon/co_",
+        "pushedAt": "2026-09-09T13:45:12Z"
+      },
+      {
+        "fullName": "Zahgon/co-",
+        "url": "https://github.com/Zahgon/co-",
+        "pushedAt": "2026-09-01T12:41:31Z"
+      }
+    ],
+    "backlog": {
+      "openIssues": 30,
+      "openPullRequests": 14,
+      "pullRequestLimitReached": false,
+      "daysSinceOldestOpenPullRequest": 4060
+    },
+    "readmeSignal": "none",
+    "movedTo": null,
+    "lastReleaseDate": null,
+    "daysSinceLastRelease": null,
+    "lastMergedPullRequestDate": "2016-10-17T04:06:25.000Z",
+    "daysSinceLastMergedPullRequest": 3695,
+    "ciStatus": "unknown",
+    "distinctContributors12m": 0,
+    "commitTrend": "unknown",
+    "issueCloseRate": 36.666666666666664,
+    "activitySource": "commit",
+    "daysSinceLastActivity": 3695,
+    "unavailableSignals": [],
+    "status": "dead",
+    "statusReasons": [
+      "The last human commit was 3,695 days ago.",
+      "14 pull requests are waiting, the oldest for 4,060 days.",
+      "No activity of any kind for 3,695 days, the commit trend is unknown, and nobody committed in the last year."
+    ],
+    "statusEvidence": [
+      {
+        "signal": "archived",
+        "value": "no",
+        "direction": "neutral"
+      },
+      {
+        "signal": "lastCommit",
+        "value": "3,695 days ago",
+        "direction": "neutral"
+      },
+      {
+        "signal": "lastRelease",
+        "value": "none published",
+        "direction": "neutral"
+      },
+      {
+        "signal": "lastMergedPullRequest",
+        "value": "3,695 days ago",
+        "direction": "neutral"
+      },
+      {
+        "signal": "ci",
+        "value": "unknown",
+        "direction": "neutral"
+      },
+      {
+        "signal": "contributors",
+        "value": "0 in the last year",
+        "direction": "neutral"
+      },
+      {
+        "signal": "commitTrend",
+        "value": "unknown",
+        "direction": "neutral"
+      },
+      {
+        "signal": "unansweredIssues",
+        "value": "37% of 30 recent issues",
+        "direction": "neutral"
+      },
+      {
+        "signal": "openPullRequests",
+        "value": "14 open, the oldest 4,060 days old",
+        "direction": "decay"
+      },
+      {
+        "signal": "readme",
+        "value": "no warning phrase",
+        "direction": "neutral"
+      },
+      {
+        "signal": "silence",
+        "value": "no activity for 3,695 days",
+        "direction": "decay"
+      },
+      {
+        "signal": "license",
+        "value": "present",
+        "direction": "neutral"
+      },
+      {
+        "signal": "issueCloseRate",
+        "value": "37% closed",
+        "direction": "neutral"
+      }
+    ],
+    "evidenceStrength": "medium",
+    "evidenceNote": "2 signals support this status.",
+    "samples": {
+      "commits": 100,
+      "commitLimitReached": true,
+      "botCommits": 0,
+      "issues": 30,
+      "forks": 5,
+      "closedPullRequests": 30
+    },
+    "readme": {
+      "text": "# co\n\n[![Gitter][gitter-image]][gitter-url]\n[![NPM version][npm-image]][npm-url]\n[![Build status][travis-image]][travis-url]\n[![Test coverage][coveralls-image]][coveralls-url]\n[![Downloads][downloads-image]][downloads-url]\n\n  Generator based control flow goodness for nodejs and the browser,\n  using promises, letting you write non-blocking code in a nice-ish way.\n\n## Co v4\n\n  `co@4.0.0` has been released, which now relies on promises.\n  It is a stepping stone towards the [async/await proposal](https://github.com/lukehoban/ecmascript-asyncawait).\n  The primary API change is how `co()` is invoked.\n  Before, `co` returned a \"thunk\", which you then called with a callback and optional arguments.\n  Now, `co()` returns a promise.\n\n```js\nco(function* () {\n  var result = yield Promise.resolve(true);\n  return result;\n}).then(function (value) {\n  console.log(value);\n}, function (err) {\n  console.error(err.stack);\n});\n```\n\n  If you want to convert a `co`-generator-function into a regular function that returns a promise,\n  you now use `co.wrap(fn*)`.\n\n```js\nvar fn = co.wrap(function* (val) {\n  return yield Promise.resolve(val);\n});\n\nfn(true).then(function (val) {\n\n});\n```\n\n## Platform Compatibility\n\n  `co@4+` requires a `Promise` implementation.\n  For versions of node `< 0.11` and for many older browsers,\n  you should/must include your own `Promise` polyfill.\n\n  When using node 0.10.x and lower or browsers without generator support,\n  you must use [gnode](https://github.com/TooTallNate/gnode) and/or [regenerator](http://facebook.github.io/regenerator/).\n\n  When using node 0.11.x, you must use the `--harmony-generators`\n  flag or just `--harmony` to get access to generators.\n\n  Node v4+ is supported out of the box, you can use `co` without flags or polyfills.\n\n## Installation\n\n```\n$ npm install co\n```\n\n## Associated libraries\n\nAny library that returns promises work well with `co`.\n\n- [mz](https://github.com/normalize/mz) - wrap all of node's code libraries as promises.\n\nView the [wiki](https://github.com/visionmedia/co/wiki) for more libraries.\n\n## Examples\n\n```js\nvar co = require('co');\n\nco(function *(){\n  // yield any promise\n  var result = yield Promise.resolve(true);\n}).catch(onerror);\n\nco(function *(){\n  // resolve multiple promises in parallel\n  var a = Promise.resolve(1);\n  var b = Promise.resolve(2);\n  var c = Promise.resolve(3);\n  var res = yield [a, b, c];\n  console.log(res);\n  // => [1, 2, 3]\n}).catch(onerror);\n\n// errors can be try/catched\nco(function *(){\n  try {\n    yield Promise.reject(new Error('boom'));\n  } catch (err) {\n    console.error(err.message); // \"boom\"\n }\n}).catch(onerror);\n\nfunction onerror(err) {\n  // log any uncaught errors\n  // co will not throw any errors you do not handle!!!\n  // HANDLE ALL YOUR ERRORS!!!\n  console.error(err.stack);\n}\n```\n\n## Yieldables\n\n  The `yieldable` objects currently supported are:\n\n  - promises\n  - thunks (functions)\n  - array (parallel execution)\n  - objects (parallel execution)\n  - generators (delegation)\n  - generator functions (delegation)\n\nNested `yieldable` objects are supported, meaning you can nest\npromises within objects within arrays, and so on!\n\n### Promises\n\n[Read more on promises!](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise)\n\n### Thunks\n\nThunks are functions that only have a single argument, a callback.\nThunk support only remains for backwards compatibility and may\nbe removed in future versions of `co`.\n\n### Arrays\n\n`yield`ing an array will resolve all the `yieldables` in parallel.\n\n```js\nco(function* () {\n  var res = yield [\n    Promise.resolve(1),\n    Promise.resolve(2),\n    Promise.resolve(3),\n  ];\n  console.log(res); // => [1, 2, 3]\n}).catch(onerror);\n```\n\n### Objects\n\nJust like arrays, objects resolve all `yieldable`s in parallel.\n\n```js\nco(function* () {\n  var res = yield {\n    1: Promise.resolve(1),\n    2: Promise.resolve(2),\n  };\n  console.log(res); // => { 1: 1, 2: 2 }\n}).catch(onerror);\n```\n\n### Generators and Generator Functions\n\nAny generator or generator function you can pass into `co`\ncan be yielded as well. This should generally be avoided\nas we should be moving towards spec-compliant `Promise`s instead.\n\n## API\n\n### co(fn*).then( val => )\n\nReturns a promise that resolves a generator, generator function,\nor any function that returns a generator.\n\n```js\nco(function* () {\n  return yield Promise.resolve(true);\n}).then(function (val) {\n  console.log(val);\n}, function (err) {\n  console.error(err.stack);\n});\n```\n\n### var fn = co.wrap(fn*)\n\nConvert a generator into a regular function that returns a `Promise`.\n\n```js\nvar fn = co.wrap(function* (val) {\n  return yield Promise.resolve(val);\n});\n\nfn(true).then(function (val) {\n\n});\n```\n\n## License\n\n  MIT\n\n[npm-image]: https://img.shields.io/npm/v/co.svg?style=flat-square\n[npm-url]: https://npmjs.org/package/co\n[travis-image]: https://img.shields.io/travis/tj/co.svg?style=flat-square\n[travis-url]: https://travis-ci.org/tj/co\n[coveralls-image]: https://img.shields.io/coveralls/tj/co.svg?style=flat-square\n[coveralls-url]: https://coveralls.io/r/tj/co\n[downloads-image]: http://img.shields.io/npm/dm/co.svg?style=flat-square\n[downloads-url]: https://npmjs.org/package/co\n[gitter-image]: https://badges.gitter.im/Join%20Chat.svg\n[gitter-url]: https://gitter.im/tj/co?utm_source=badge&utm_medium=badge&utm_campaign=pr-badge&utm_content=badge\n",
+      "truncated": false
+    },
+    "revival": {
+      "score": 46,
+      "label": "Hard but possible",
+      "breakdown": {
+        "activity": 0,
+        "issues": 11,
+        "forks": 10,
+        "license": 10,
+        "noBacklog": 0,
+        "notArchived": 10,
+        "ci": 5
+      }
+    }
+  },
+  "autopsy": {
+    "causeOfDeath": "Development of this project ceased in 2016, as the library was intended as a stepping stone toward native JavaScript async/await functionality. With the widespread adoption of native async/await in modern Node.js and browser environments, the library is no longer maintained.",
+    "timeOfDeath": {
+      "date": "2016-10-17",
+      "reason": "The last human commit and the last merged pull request both occurred on this date, marking the end of active maintenance."
+    },
+    "whatItWasMeantToDo": "Co is a generator-based control flow library for Node.js and browsers. It allows developers to write asynchronous code that looks synchronous by yielding promises, thunks, or other yieldable objects within generator functions.",
+    "whatBrokeIt": [
+      "No human commits or merged pull requests for 3,695 days.",
+      "14 open pull requests, with the oldest pending for 4,060 days.",
+      "30 open issues with a low resolution rate of approximately 37%."
+    ],
+    "resurrectionSteps": [
+      "Replace usage of this library with native async/await syntax.",
+      "Migrate existing generator-based code to standard Promise-based patterns.",
+      "Audit dependencies to ensure compatibility with modern Node.js versions.",
+      "Fork the repository if legacy support for specific generator patterns is strictly required."
+    ],
+    "modernAlternatives": [],
+    "confidence": "high",
+    "evidence": [
+      "Last human commit was 3,695 days ago on 2016-10-17.",
+      "Last merged pull request was 3,695 days ago on 2016-10-17.",
+      "30 open issues and 14 open pull requests remain in the backlog.",
+      "0 distinct contributors in the last 12 months.",
+      "36.67% of issues remain unanswered."
+    ]
+  },
+  "aiAvailable": true
+}

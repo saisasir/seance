@@ -49,6 +49,8 @@ This feature narrows the `moved` signal. It extends `.kiro/specs/status-and-hard
 
 ## Requirement 4: A moved README alone does not make an active repository dead
 
+*(Changed by `.kiro/specs/signal-depth`: criterion 3 is replaced. A moved README on a quiet repository is one decay signal and needs a second one for dead. "Recent" now means any activity: a human commit, a published release, or a human-merged pull request.)*
+
 **User story:** As a developer, I want a repository with a commit last month to be shown as alive, even if its README mentions a move.
 
 ### Acceptance criteria
@@ -59,6 +61,8 @@ This feature narrows the `moved` signal. It extends `.kiro/specs/status-and-hard
 4. THE reasons SHALL NOT contain README text or the new location. The report page shows the location as a link.
 
 ## Requirement 5: Archived and deprecated still always give dead
+
+*(Changed by `.kiro/specs/deprecated-signal-precision`: only archived still always gives dead. A deprecated README is dead only when the last human commit is more than 365 days ago or missing. Requirement 3.2's "deprecated phrases" are now whole-project phrases. Changed again by `.kiro/specs/signal-depth`: a quiet deprecated README needs a second decay signal for dead.)*
 
 1. WHEN the repository is archived, or `readmeSignal` is `deprecated`, THEN `classifyStatus` SHALL return `dead`, however recent the last commit is.
 2. Rules 1.2.1 to 1.2.4 and 1.2.6 of status-and-hardening (archived, deprecated, the no-backlog guard, decay, seeking-maintainer) SHALL NOT change.
@@ -78,7 +82,7 @@ After this feature, `npm run benchmark -- zenazn/goji` no longer says dead becau
 ## Correctness properties
 
 - **P1:** WHEN a non-negated maintenance-positive phrase is present, "superseded by", "replaced by", and "use X instead" never produce a signal.
-- **P2:** A repository with a human commit within 365 days is dead only if it is archived or deprecated.
-- **P3:** An archived or deprecated repository is never complete or alive.
+- **P2:** A repository with a human commit within 365 days is dead only if it is archived. *(Was "archived or deprecated" before deprecated-signal-precision. signal-depth widens "human commit" to any activity.)*
+- **P3:** An archived repository is never complete or alive. *(Was "archived or deprecated" before deprecated-signal-precision, then "or a deprecated one with no human commit in 365 days". signal-depth removed the deprecated part.)*
 - **P4:** A negated maintenance-positive phrase never suppresses a weak move phrase.
 - **P5:** A strong move phrase gives `moved` whatever else the scanned text contains, unless it is deprecated.

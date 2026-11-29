@@ -2,16 +2,29 @@ import "server-only";
 import type { z } from "zod";
 import type { RepoRef } from "@/lib/repoUrl";
 import {
+  gitHubClosedPullsSchema,
   gitHubCommitsSchema,
   gitHubForksSchema,
   gitHubIssuesSchema,
   gitHubPullsSchema,
   gitHubReadmeSchema,
+  gitHubReleaseSchema,
   gitHubRepoSchema,
   gitHubSearchSchema,
+  gitHubWorkflowRunsSchema,
   type GitHubSearchItem,
+  type OptionalSignal,
 } from "@/lib/schemas";
-import { COMMIT_LIMIT, PULL_LIMIT, selectForks, selectIssues, truncateReadme, type RepoSnapshot } from "@/lib/vitals";
+import {
+  CI_RUN_LIMIT,
+  CLOSED_PULL_LIMIT,
+  COMMIT_LIMIT,
+  PULL_LIMIT,
+  selectForks,
+  selectIssues,
+  truncateReadme,
+  type RepoSnapshot,
+} from "@/lib/vitals";
 
 export type GitHubErrorCode = "REPO_NOT_FOUND" | "GITHUB_RATE_LIMITED" | "NETWORK_ERROR" | "UPSTREAM_ERROR";
 
@@ -35,7 +48,12 @@ export type GitHubClientOptions = {
   token?: string | undefined;
   timeoutMs?: number;
   baseUrl?: string;
+  /** Gets one safe line when an optional request fails. Never the token or a response body. */
+  log?: (message: string) => void;
 };
+
+/** An optional request's answer, or null when GitHub did not answer usably. */
+type Optional<T> = { value: T } | null;
 
 export type GitHubClient = {
   fetchSnapshot(ref: RepoRef): Promise<RepoSnapshot>;
@@ -49,7 +67,7 @@ const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 const MAX_REDIRECTS = 3;
 
 export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
-  const { fetch: fetchFn, token, timeoutMs = 10_000, baseUrl = "https://api.github.com" } = options;
+  const { fetch: fetchFn, token, timeoutMs = 10_000, baseUrl = "https://api.github.com", log = console.warn } = options;
   const apiOrigin = new URL(baseUrl).origin;
 
   /**
@@ -103,6 +121,20 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
     return parsed.data;
   }
 
+  /**
+   * Fail-soft: any GitHub error (4xx, 5xx, network, timeout, bad redirect, malformed body) gives null and one
+   * safe log line, and never fails the report. Other errors are bugs and are thrown.
+   */
+  async function optional<T>(signal: OptionalSignal, path: string, read: (res: Response) => Promise<T>): Promise<Optional<T>> {
+    try {
+      return { value: await read(await get(path, JSON_ACCEPT)) };
+    } catch (e) {
+      if (!(e instanceof GitHubError)) throw e;
+      log(`github: ${signal} unavailable code=${e.code} status=${e.status ?? "none"}`);
+      return null;
+    }
+  }
+
   return {
     async fetchSnapshot({ owner, repo }) {
       const base = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
@@ -149,6 +181,41 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
         return truncateReadme(parsed.data);
       });
 
+      // ---- Optional requests (signal-depth). They never reject for GitHub problems. ----
+
+      // 404 means the repository has no published full release. That is a fact, not a missing signal.
+      const releaseP = optional("release", `${base}/releases/latest`, async (res) => {
+        if (res.status === 404) return null;
+        if (!res.ok) fail(res);
+        return parseJson(res, gitHubReleaseSchema);
+      });
+
+      const closedParams = new URLSearchParams({ state: "closed", sort: "updated", direction: "desc", per_page: String(CLOSED_PULL_LIMIT) });
+      const closedPullsP = optional("mergedPulls", `${base}/pulls?${closedParams.toString()}`, async (res) => {
+        if (res.status === 404) return []; // Pull requests are disabled.
+        if (!res.ok) fail(res);
+        return (await parseJson(res, gitHubClosedPullsSchema)).slice(0, CLOSED_PULL_LIMIT);
+      });
+
+      // Needs the default branch, so it starts as soon as the repository answers, while the others are in flight.
+      // When the repository request fails the whole snapshot fails, so CI is not asked at all.
+      const ciP = repoP.then(
+        (repo) => {
+          const params = new URLSearchParams({ branch: repo.default_branch, status: "completed", per_page: String(CI_RUN_LIMIT) });
+          return optional("ci", `${base}/actions/runs?${params.toString()}`, async (res) => {
+            if (res.status === 404) return []; // GitHub Actions is turned off.
+            if (!res.ok) fail(res);
+            const runs = (await parseJson(res, gitHubWorkflowRunsSchema)).workflow_runs;
+            // Defensive: keep the filter even though the query asked for it.
+            return runs
+              .filter((run) => run.head_branch === repo.default_branch && (run.status ?? "completed") === "completed")
+              .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+              .slice(0, CI_RUN_LIMIT);
+          });
+        },
+        (): Optional<never> => null,
+      );
+
       // allSettled + fixed order: the reported error never depends on which request finished first.
       const [r, c, i, p, f, m] = await Promise.allSettled([repoP, commitsP, issuesP, pullsP, forksP, readmeP]);
       if (r.status === "rejected") throw r.reason;
@@ -158,7 +225,24 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
       if (f.status === "rejected") throw f.reason;
       if (m.status === "rejected") throw m.reason;
 
-      return { repo: r.value, commits: c.value, issues: i.value, pulls: p.value, forks: f.value, readme: m.value };
+      const [release, closedPulls, ciRuns] = await Promise.all([releaseP, closedPullsP, ciP]);
+      const unavailable: OptionalSignal[] = [];
+      if (release === null) unavailable.push("release");
+      if (closedPulls === null) unavailable.push("mergedPulls");
+      if (ciRuns === null) unavailable.push("ci");
+
+      return {
+        repo: r.value,
+        commits: c.value,
+        issues: i.value,
+        pulls: p.value,
+        forks: f.value,
+        readme: m.value,
+        release: release?.value ?? null,
+        closedPulls: closedPulls?.value ?? [],
+        ciRuns: ciRuns?.value ?? [],
+        unavailable,
+      };
     },
 
     async searchRepositories(query, { sortByStars = false } = {}) {
