@@ -84,7 +84,7 @@ describe("DownloadButton", () => {
     const text = await readBlob(blobs[0]!);
     expect(text).toContain("# Resurrecting acme/widget");
     expect(text).toContain("Repository: https://github.com/acme/widget");
-    expect(text).toContain("Revival Score: 85/100 (Easy to revive)");
+    expect(text).toContain("Revival Score: 75/100 (Easy to revive)");
     expect(text.split("\n").filter((l) => l.startsWith("- [ ] "))).toEqual(
       report.autopsy.resurrectionSteps.map((s) => `- [ ] ${s}`),
     );

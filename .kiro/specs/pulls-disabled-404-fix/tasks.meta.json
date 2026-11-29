@@ -1,0 +1,166 @@
+{
+  "pbtResults": {
+    "1. Write bug condition exploration tests": {
+      "status": "passed",
+      "failingExample": "fast-check counterexample [open_issues_count=0, issuesDisabled=false] (seed -1638253243, shrunk 2 times): fetchSnapshot rejects GitHubError { code: \"UPSTREAM_ERROR\", status: 404 } thrown by fail() at github.ts:91 from the pulls handler (github.ts:133). Pell-like fixture: fetchSnapshot rejects the same error; POST /api/vitals and POST /api/autopsy answer 502 {\"error\":{\"code\":\"UPSTREAM_ERROR\",\"message\":\"GitHub sent back a garbled message from beyond. Try again in a few minutes.\"}}.",
+      "lastRunTimestamp": 1795934429169
+    },
+    "2. Write preservation property tests (BEFORE implementing fix)": {
+      "status": "passed",
+      "lastRunTimestamp": 1795934590675
+    },
+    "3.3 Verify bug condition exploration tests now pass": {
+      "status": "passed",
+      "lastRunTimestamp": 1795934926420
+    },
+    "3.4 Verify preservation tests still pass": {
+      "status": "passed",
+      "lastRunTimestamp": 1795935034916
+    }
+  },
+  "executionHistory": {
+    "1. Write bug condition exploration tests": [
+      {
+        "executionId": "9c7d223e-125e-4502-b29a-6678e6814698",
+        "chatSessionId": "sess_b90dbda6-c38e-4777-8a76-7d10e9189017",
+        "timestamp": 1795934165448
+      },
+      {
+        "executionId": "9c7d223e-125e-4502-b29a-6678e6814698",
+        "chatSessionId": "sess_b90dbda6-c38e-4777-8a76-7d10e9189017",
+        "timestamp": 1795934181627
+      },
+      {
+        "executionId": "9c7d223e-125e-4502-b29a-6678e6814698",
+        "chatSessionId": "sess_b90dbda6-c38e-4777-8a76-7d10e9189017",
+        "timestamp": 1795934463999
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing fix)": [
+      {
+        "executionId": "9c7d223e-125e-4502-b29a-6678e6814698",
+        "chatSessionId": "sess_b90dbda6-c38e-4777-8a76-7d10e9189017",
+        "timestamp": 1795934165534
+      },
+      {
+        "executionId": "9c7d223e-125e-4502-b29a-6678e6814698",
+        "chatSessionId": "sess_b90dbda6-c38e-4777-8a76-7d10e9189017",
+        "timestamp": 1795934471605
+      },
+      {
+        "executionId": "9c7d223e-125e-4502-b29a-6678e6814698",
+        "chatSessionId": "sess_b90dbda6-c38e-4777-8a76-7d10e9189017",
+        "timestamp": 1795934629948
+      }
+    ],
+    "3.1 Implement the fix in `src/server/github.ts`": [
+      {
+        "executionId": "9c7d223e-125e-4502-b29a-6678e6814698",
+        "chatSessionId": "sess_b90dbda6-c38e-4777-8a76-7d10e9189017",
+        "timestamp": 1795934165625
+      },
+      {
+        "executionId": "9c7d223e-125e-4502-b29a-6678e6814698",
+        "chatSessionId": "sess_b90dbda6-c38e-4777-8a76-7d10e9189017",
+        "timestamp": 1795934638382
+      },
+      {
+        "executionId": "9c7d223e-125e-4502-b29a-6678e6814698",
+        "chatSessionId": "sess_b90dbda6-c38e-4777-8a76-7d10e9189017",
+        "timestamp": 1795934728059
+      }
+    ],
+    "3.2 Add the new pulls-404 priority-order case to the new test file": [
+      {
+        "executionId": "9c7d223e-125e-4502-b29a-6678e6814698",
+        "chatSessionId": "sess_b90dbda6-c38e-4777-8a76-7d10e9189017",
+        "timestamp": 1795934165694
+      },
+      {
+        "executionId": "9c7d223e-125e-4502-b29a-6678e6814698",
+        "chatSessionId": "sess_b90dbda6-c38e-4777-8a76-7d10e9189017",
+        "timestamp": 1795934736390
+      },
+      {
+        "executionId": "9c7d223e-125e-4502-b29a-6678e6814698",
+        "chatSessionId": "sess_b90dbda6-c38e-4777-8a76-7d10e9189017",
+        "timestamp": 1795934861239
+      }
+    ],
+    "3.3 Verify bug condition exploration tests now pass": [
+      {
+        "executionId": "9c7d223e-125e-4502-b29a-6678e6814698",
+        "chatSessionId": "sess_b90dbda6-c38e-4777-8a76-7d10e9189017",
+        "timestamp": 1795934165767
+      },
+      {
+        "executionId": "9c7d223e-125e-4502-b29a-6678e6814698",
+        "chatSessionId": "sess_b90dbda6-c38e-4777-8a76-7d10e9189017",
+        "timestamp": 1795934869206
+      },
+      {
+        "executionId": "9c7d223e-125e-4502-b29a-6678e6814698",
+        "chatSessionId": "sess_b90dbda6-c38e-4777-8a76-7d10e9189017",
+        "timestamp": 1795935000643
+      }
+    ],
+    "3.4 Verify preservation tests still pass": [
+      {
+        "executionId": "9c7d223e-125e-4502-b29a-6678e6814698",
+        "chatSessionId": "sess_b90dbda6-c38e-4777-8a76-7d10e9189017",
+        "timestamp": 1795934165833
+      },
+      {
+        "executionId": "9c7d223e-125e-4502-b29a-6678e6814698",
+        "chatSessionId": "sess_b90dbda6-c38e-4777-8a76-7d10e9189017",
+        "timestamp": 1795935001068
+      },
+      {
+        "executionId": "9c7d223e-125e-4502-b29a-6678e6814698",
+        "chatSessionId": "sess_b90dbda6-c38e-4777-8a76-7d10e9189017",
+        "timestamp": 1795935053027
+      }
+    ],
+    "4. Update the spec docs for the new pulls 404 rule": [
+      {
+        "executionId": "9c7d223e-125e-4502-b29a-6678e6814698",
+        "chatSessionId": "sess_b90dbda6-c38e-4777-8a76-7d10e9189017",
+        "timestamp": 1795934165913
+      },
+      {
+        "executionId": "9c7d223e-125e-4502-b29a-6678e6814698",
+        "chatSessionId": "sess_b90dbda6-c38e-4777-8a76-7d10e9189017",
+        "timestamp": 1795935061647
+      },
+      {
+        "executionId": "9c7d223e-125e-4502-b29a-6678e6814698",
+        "chatSessionId": "sess_b90dbda6-c38e-4777-8a76-7d10e9189017",
+        "timestamp": 1795935178565
+      }
+    ],
+    "5. Checkpoint - Ensure all tests and builds pass": [
+      {
+        "executionId": "9c7d223e-125e-4502-b29a-6678e6814698",
+        "chatSessionId": "sess_b90dbda6-c38e-4777-8a76-7d10e9189017",
+        "timestamp": 1795934166000
+      },
+      {
+        "executionId": "9c7d223e-125e-4502-b29a-6678e6814698",
+        "chatSessionId": "sess_b90dbda6-c38e-4777-8a76-7d10e9189017",
+        "timestamp": 1795935179287
+      },
+      {
+        "executionId": "9c7d223e-125e-4502-b29a-6678e6814698",
+        "chatSessionId": "sess_b90dbda6-c38e-4777-8a76-7d10e9189017",
+        "timestamp": 1795935335044
+      }
+    ],
+    "3. Fix the pulls 404 handling for repositories with pull requests disabled": [
+      {
+        "executionId": "9c7d223e-125e-4502-b29a-6678e6814698",
+        "chatSessionId": "sess_b90dbda6-c38e-4777-8a76-7d10e9189017",
+        "timestamp": 1795935053131
+      }
+    ]
+  }
+}

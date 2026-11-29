@@ -75,7 +75,7 @@ describe("ErrorScreen", () => {
 
   it("only sends the unfixable codes home", () => {
     const home = ALL_CODES.filter((c) => ERROR_COPY[c].retry === "home").sort();
-    expect(home).toEqual(["INVALID_REQUEST", "INVALID_URL", "REPO_NOT_FOUND"]);
+    expect(home).toEqual(["DAILY_LIMIT", "INVALID_REQUEST", "INVALID_URL", "REPO_NOT_FOUND"]);
   });
 
   it("can press Try again with the keyboard", async () => {

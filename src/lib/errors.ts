@@ -7,6 +7,7 @@ export const ERROR_CODES = [
   "NETWORK_ERROR",
   "UPSTREAM_ERROR",
   "AI_FAILED",
+  "DAILY_LIMIT",
   "INTERNAL_ERROR",
 ] as const;
 
@@ -23,6 +24,7 @@ export const HTTP_STATUS: Record<ErrorCode, number> = {
   NETWORK_ERROR: 502,
   UPSTREAM_ERROR: 502,
   AI_FAILED: 502,
+  DAILY_LIMIT: 503,
   INTERNAL_ERROR: 500,
 };
 
@@ -35,6 +37,7 @@ const MESSAGES: Record<Exclude<ErrorCode, "INVALID_URL">, string> = {
   NETWORK_ERROR: "The line to GitHub's graveyard went dead. Try again in a moment.",
   UPSTREAM_ERROR: "GitHub sent back a garbled message from beyond. Try again in a few minutes.",
   AI_FAILED: "The coroner's notes came back unreadable. Try again in a minute.",
+  DAILY_LIMIT: "The coroner has gone home for the night. Come back tomorrow.",
   INTERNAL_ERROR: "Something went wrong in the morgue. Try again, and report it if it keeps happening.",
 };
 
@@ -54,13 +57,16 @@ export class EngineError extends Error {
   readonly code: ErrorCode;
   readonly status: number;
   readonly reason: UrlRejectReason | undefined;
+  /** Sent as the Retry-After header, when the client should wait before asking again. */
+  readonly retryAfterSeconds: number | undefined;
 
-  constructor(code: ErrorCode, reason?: UrlRejectReason) {
+  constructor(code: ErrorCode, reason?: UrlRejectReason, options: { retryAfterSeconds?: number } = {}) {
     super(messageFor(code, reason));
     this.name = "EngineError";
     this.code = code;
     this.status = HTTP_STATUS[code];
     this.reason = reason;
+    this.retryAfterSeconds = options.retryAfterSeconds;
   }
 
   toJSON(): { error: { code: ErrorCode; message: string } } {

@@ -10,19 +10,26 @@ function Item({ label, value }: { label: string; value: string }) {
   );
 }
 
-function sampleNote(v: VitalSigns): string {
-  const parts: string[] = [];
-  parts.push(
-    v.samples.commits === 0
-      ? "GitHub returned no commits."
-      : `Dates come from the latest ${v.samples.commits} commits${v.samples.commitLimitReached ? " (GitHub's limit for one request)" : ""}.`,
-  );
-  parts.push(
-    v.samples.issues === 0
-      ? "No issues were sampled, so the unanswered share is unknown."
-      : `The unanswered share covers the ${v.samples.issues} most recent issues, not every issue.`,
-  );
-  return parts.join(" ");
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+/** Exactly what was sampled, and where a limit means numbers may be undercounted. */
+export function sampleNotes(v: VitalSigns): string[] {
+  const s = v.samples;
+  const notes = [`Based on the last ${plural(s.commits, "commit")} and ${plural(s.issues, "issue")}.`];
+  if (s.botCommits > 0) {
+    notes.push(`${plural(s.botCommits, "bot commit")} ignored, so dates and counts reflect human work only.`);
+  }
+  if (s.commitLimitReached) notes.push("100 commits is GitHub's limit for one request, so older years may be undercounted.");
+  if (s.issues >= 30) notes.push("30 issues is the sample limit, so the unanswered share covers only the most recent ones.");
+  if (s.issues === 0) notes.push("No issues were sampled, so the unanswered share is unknown.");
+  if (v.backlog.pullRequestLimitReached) notes.push("At least 100 pull requests are open. The real number may be higher.");
+  return notes;
+}
+
+function backlogText(v: VitalSigns): string {
+  const { openIssues, openPullRequests, pullRequestLimitReached } = v.backlog;
+  const prs = pullRequestLimitReached ? `${openPullRequests}+ pull requests` : plural(openPullRequests, "pull request");
+  return `${plural(openIssues, "issue")}, ${prs}`;
 }
 
 export function VitalSignsList({ vitals }: { vitals: VitalSigns }) {
@@ -30,13 +37,18 @@ export function VitalSignsList({ vitals }: { vitals: VitalSigns }) {
   return (
     <div>
       <dl className="grid gap-3 sm:grid-cols-2">
-        <Item label="Last commit" value={formatIsoDate(vitals.lastCommitDate)} />
-        <Item label="Years since last commit" value={formatYearsSince(vitals.daysSinceLastCommit)} />
+        <Item label="Last human commit" value={formatIsoDate(vitals.lastRealCommitDate)} />
+        <Item label="Years since last human commit" value={formatYearsSince(vitals.daysSinceLastRealCommit)} />
         <Item label="Unanswered issues" value={formatPercent(vitals.percentUnansweredIssues)} />
         <Item label="Archived" value={vitals.archived ? "Yes" : "No"} />
         <Item label="License" value={license ? license.name : "None detected"} />
+        <Item label="Open backlog" value={backlogText(vitals)} />
       </dl>
-      <p className="mt-3 text-sm text-bone-dim">{sampleNote(vitals)}</p>
+      <ul className="mt-3 space-y-1 text-sm text-bone-dim" data-testid="sample-notes">
+        {sampleNotes(vitals).map((note) => (
+          <li key={note}>{note}</li>
+        ))}
+      </ul>
     </div>
   );
 }

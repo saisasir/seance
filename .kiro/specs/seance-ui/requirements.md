@@ -20,7 +20,7 @@ This feature adds the user interface on top of `POST /api/autopsy` (see `.kiro/s
 ### Acceptance criteria
 
 1. THE home page SHALL show a tombstone-shaped card with one labeled URL field and a "Summon" button.
-2. THE home page SHALL show 3 "Try a famous grave" buttons that fill the URL field with `atom/atom`, `ariya/phantomjs`, and `palantir/tslint`. All three are archived public repositories.
+2. THE home page SHALL show 3 "Try a famous grave" buttons that fill the URL field with `atom/atom`, `ariya/phantomjs`, and `douglascrockford/JSON-js`. The first two are archived (dead); the third is complete. (`palantir/tslint` was replaced by status-and-hardening Requirement 1.5.)
 3. WHEN the user submits THE home page SHALL validate the field with `parseRepoUrl`, the same parser the server uses.
 4. IF validation fails THEN THE home page SHALL show an inline error below the field with the same coroner message the server would send, SHALL mark the field `aria-invalid`, and SHALL NOT navigate.
 5. WHEN validation succeeds THE home page SHALL navigate to `/report/{owner}/{repo}`.
@@ -40,11 +40,11 @@ This feature adds the user interface on top of `POST /api/autopsy` (see `.kiro/s
 ### Acceptance criteria
 
 1. THE report page SHALL show these sections in this order, each as a `section` labeled by its heading:
-   1. **Header:** an `h1` with the repo name, a tombstone, time of death, and a confidence badge.
-   2. **Cause of death.**
+   1. **Header:** an `h1` with the repo name, a tombstone (dead) or a calm green card (complete, alive), the date, a status badge, a confidence badge, and the status reasons.
+   2. **Cause of death** (dead), **Why it is quiet** (complete), or **Why it is still breathing** (alive).
    3. **Vital signs.**
    4. **Timeline** of commits per year.
-   5. **Revival Score.**
+   5. **Revival Score**, or **Health score** for complete projects, with the score breakdown.
    6. **What it was meant to do.**
    7. **What broke it.**
    8. **Resurrection steps.**
@@ -52,15 +52,15 @@ This feature adds the user interface on top of `POST /api/autopsy` (see `.kiro/s
    10. **Modern alternatives.**
    11. **Evidence.**
 2. THE header SHALL show the tombstone with `owner/repo` and the years from the creation year to the last-commit year, or "unknown" when there is no commit.
-3. THE header SHALL show the time of death as a long date (for example "June 5, 2026") with the model's reason, or "Unknown" when the date is `unknown`.
+3. THE header SHALL show, for dead projects, the verified time of death as a long date (for example "June 5, 2026") with the model's reason, or "Unknown" when the date is `unknown`. Complete projects show "Resting since" and alive ones "Last pulse", both with the last human commit date from GitHub.
 4. THE confidence badge SHALL show the words "Confidence: high", "Confidence: medium", or "Confidence: low", so meaning never depends on color.
 5. THE cause of death SHALL reveal with a typewriter effect. WHERE reduced motion is on THE text SHALL appear at once. Screen readers SHALL get the full text immediately, not the partial text.
-6. THE vital signs section SHALL list last commit date, years since last commit, percent of unanswered issues, archived, and license. WHERE a value is unknown THE section SHALL show "unknown". It SHALL NOT guess.
-7. THE vital signs section SHALL state the sample sizes it relies on (commits and issues), and SHALL say so when the commit sample hit its 100-commit limit.
+6. THE vital signs section SHALL list last human commit date, years since last human commit, percent of unanswered issues, archived, license, and the open backlog. WHERE a value is unknown THE section SHALL show "unknown". It SHALL NOT guess.
+7. THE vital signs section SHALL state exactly what was sampled ("Based on the last 100 commits and 26 issues."), how many bot commits were ignored, and which limits were hit (status-and-hardening Requirement 2.3).
 8. THE timeline SHALL be an inline SVG bar chart with one bar per year for the 5 years in `commitsPerYear`, including years with zero commits. THE chart SHALL include a text alternative.
 9. THE Revival Score section SHALL show a gauge, the score as text, the label, and a "stamped" animation on the label. WHERE reduced motion is on THE label SHALL appear without animation.
 10. THE forks section SHALL list the active forks as links to GitHub. WHEN there are none THE section SHALL say none were found in the sample.
-11. THE modern alternatives section SHALL list name and one-liner, with a note that the model suggests them from general knowledge. WHEN there are none THE section SHALL say none were suggested.
+11. THE modern alternatives section SHALL list verified alternatives with a GitHub link and unverified ones with an "unverified" label, with a note on how they are checked. WHEN none is verified THE section SHALL say "No verified alternatives found."
 12. THE evidence section SHALL list every evidence string and link to the repository on GitHub so users can verify the claims.
 13. WHEN the report appears THE report page SHALL move focus to the `h1`.
 

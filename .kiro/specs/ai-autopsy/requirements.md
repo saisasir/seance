@@ -32,9 +32,9 @@ This feature builds on the core engine (`.kiro/specs/core-engine`). It sends Vit
    - `causeOfDeath`: non-blank string, at most 600 characters. The prompt asks for 2-3 sentences.
    - `timeOfDeath`: `{ date, reason }`. `date` is a real calendar date in `YYYY-MM-DD` form, or `"unknown"`. `reason` is a non-blank string of at most 300 characters.
    - `whatItWasMeantToDo`: non-blank string of at most 500 characters, in plain English with simple words.
-   - `whatBrokeIt`: 2-5 non-blank strings of at most 160 characters each.
+   - `whatBrokeIt`: 1-5 non-blank strings of at most 160 characters each. (Was 2-5. One item lets a complete project say nothing is broken; see status-and-hardening Requirement 1.4.)
    - `resurrectionSteps`: 3-6 non-blank strings of at most 200 characters each, each starting with a letter. The prompt asks that each starts with a verb.
-   - `modernAlternatives`: 0-3 objects `{ name, oneLiner }`. `name` is at most 80 characters and `oneLiner` at most 160.
+   - `modernAlternatives`: 0-3 objects `{ name, oneLiner, repo? }`. `name` is at most 80 characters, `oneLiner` at most 160, and `repo` is the model's guess at `owner/name`. The final report replaces these with verified alternatives (status-and-hardening Requirement 3.2).
    - `confidence`: `"high"`, `"medium"`, or `"low"`.
    - `evidence`: 1-10 non-blank strings of at most 200 characters, each citing a data point from the input.
 2. THE Engine SHALL drop unknown fields from AI output.
@@ -50,6 +50,7 @@ This feature builds on the core engine (`.kiro/specs/core-engine`). It sends Vit
 3. THE system prompt SHALL tell the model never to invent version numbers, people, or dates, never to name individual people, and to take every date from the vital signs.
 4. THE system prompt SHALL tell the model to list only well-known projects as modern alternatives, and to set `confidence` to `"low"` when unsure.
 5. THE system prompt SHALL ask for a clear, calm tone with simple words and no jokes. The coroner voice is added later by the UI.
+6. AFTER validation THE Engine SHALL check the answer in code: `timeOfDeath.date` must be an allowed date, a complete project's `whatBrokeIt` is replaced, and alternatives are verified on GitHub. See status-and-hardening Group 3.
 
 ## Requirement 4: Prompt-injection safety
 
@@ -72,7 +73,7 @@ This feature builds on the core engine (`.kiro/specs/core-engine`). It sends Vit
 1. WHEN the model replies THE Engine SHALL join the text content blocks, ignore other block types (such as thinking), strip one surrounding Markdown code fence, parse the JSON, and validate it with Zod.
 2. IF parsing or validation fails on the first attempt THEN THE Engine SHALL retry once. The retry includes the previous reply and the validation errors.
 3. IF the retry also fails THEN THE Engine SHALL return code `AI_FAILED` with a coroner message.
-4. IF the request fails with an HTTP error, a network error, a timeout, a refusal (`stop_reason: "refusal"`), or a missing API key, THEN THE Engine SHALL return `AI_FAILED` without retrying.
+4. IF the request fails with an HTTP error, a network error, a timeout, a refusal (`stop_reason: "refusal"`), or a missing API key, THEN THE Engine SHALL return `AI_FAILED` without retrying. IF the daily AI cap is used up THEN THE Engine SHALL return `DAILY_LIMIT` instead (status-and-hardening Requirement 5.1).
 5. THE Engine SHALL log the failure reason and HTTP status, never the API key, prompt, or reply.
 
 ## Requirement 6: Model settings

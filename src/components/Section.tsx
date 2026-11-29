@@ -1,9 +1,20 @@
 import type { ReactNode } from "react";
 import type { SectionId } from "@/lib/copy";
+import type { RepoStatus } from "@/lib/status";
 import { GhostGuide } from "./GhostGuide";
 
 /** A report section: a heading, the ghost guide's line, then the content. */
-export function Section({ id, title, children }: { id: SectionId; title: string; children: ReactNode }) {
+export function Section({
+  id,
+  title,
+  status = "dead",
+  children,
+}: {
+  id: SectionId;
+  title: string;
+  status?: RepoStatus;
+  children: ReactNode;
+}) {
   const headingId = `section-${id}`;
   return (
     <section
@@ -15,7 +26,7 @@ export function Section({ id, title, children }: { id: SectionId; title: string;
         {title}
       </h2>
       <div className="mt-3">
-        <GhostGuide section={id} />
+        <GhostGuide section={id} status={status} />
       </div>
       <div className="mt-5">{children}</div>
     </section>

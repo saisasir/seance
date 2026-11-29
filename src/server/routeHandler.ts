@@ -15,7 +15,9 @@ export type UrlRouteDeps<T> = {
 const BASE_HEADERS = { "Cache-Control": "no-store" };
 
 function errorResponse(e: EngineError, extraHeaders: Record<string, string> = {}): Response {
-  return Response.json(e.toJSON(), { status: e.status, headers: { ...BASE_HEADERS, ...extraHeaders } });
+  const headers: Record<string, string> = { ...BASE_HEADERS };
+  if (e.retryAfterSeconds !== undefined) headers["Retry-After"] = String(e.retryAfterSeconds);
+  return Response.json(e.toJSON(), { status: e.status, headers: { ...headers, ...extraHeaders } });
 }
 
 /** First x-forwarded-for entry, then x-real-ip. Trust these only behind a proxy that sets them. */

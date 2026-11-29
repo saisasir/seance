@@ -85,3 +85,12 @@ Tailwind v4 theme tokens in `globals.css`: `crypt-950/900/800/700` (dark purple)
 - **Node project** (`*.test.ts`): `fetchReport` status mapping, ghost line limits, error copy coverage, formatting, share link round trip, and palette contrast.
 - Vitest uses two projects so pure code runs without a DOM.
 - **Checked by hand in headless Edge:** layout at a true 360px width (no horizontal overflow on the home page, the report with a very long repo name, the error screens, or the loading screen) and the real `/report/atom/atom` flow. Contrast on rendered pixels is covered by the palette test, not a browser run.
+
+## Changes from status-and-hardening
+
+- `DeathCertificate` reads `vitals.status`. `STATUS_COPY` in `src/lib/copy.ts` holds the per-status certificate name, badge, date label, and section titles, and `GHOST_LINES_BY_STATUS` overrides some ghost lines. Section ids and order do not change.
+- New components: `ScoreBreakdown` (points out of max, with the explainer) and `ReportNotices` (saved example, rename, fork, moved, in one `role=""note""` box). Notice links go to `/report/{owner}/{repo}`, the only links that do not start with `https://github.com/`.
+- `Gauge` takes a `title`, so its accessible name is ""Health score gauge"" for complete projects.
+- `VitalSignsList` uses the `Real` commit fields and the sample notes from `sampleNotes`.
+- `ERROR_COPY` has `DAILY_LIMIT` (retry mode `home`, where the example graves still work).
+- The example graves are `atom/atom`, `ariya/phantomjs`, and `douglascrockford/JSON-js`.

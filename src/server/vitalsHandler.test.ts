@@ -52,7 +52,7 @@ describe("POST /api/vitals", () => {
     expect(res.headers.get("cache-control")).toBe("no-store");
     const body = vitalSignsSchema.parse(await res.json());
     expect(body.owner).toBe("acme");
-    expect(body.revival.score).toBe(85);
+    expect(body.revival.score).toBe(75);
   });
 
   it.each([

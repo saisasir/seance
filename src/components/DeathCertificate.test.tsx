@@ -18,9 +18,12 @@ const EXPECTED_HEADINGS = [
   "Evidence",
 ];
 
-function renderReport(...args: Parameters<typeof reportFixture>) {
+/** These tests cover the dead layout. Status-specific layouts are in DeathCertificate.status.test.tsx. */
+const DEAD = { status: "dead" as const, statusReasons: ["GitHub marks the repository as archived, so it is read-only."] };
+
+function renderReport(vitals: Parameters<typeof reportFixture>[0] = {}, autopsy: Parameters<typeof reportFixture>[1] = {}) {
   mockReducedMotion(true); // Show the typed text at once.
-  return render(<DeathCertificate report={reportFixture(...args)} />);
+  return render(<DeathCertificate report={reportFixture({ ...DEAD, ...vitals }, autopsy)} />);
 }
 
 const section = (id: string) => {
@@ -68,7 +71,7 @@ describe("DeathCertificate", () => {
     expect(section("header").textContent).not.toContain("Invalid");
   });
 
-  it("lists the five vital signs", () => {
+  it("lists the vital signs", () => {
     renderReport();
     const vitals = section("vitals");
     const rows = Object.fromEntries(
@@ -77,41 +80,45 @@ describe("DeathCertificate", () => {
         .map((dt) => [dt.textContent, dt.nextElementSibling?.textContent]),
     );
     expect(rows).toEqual({
-      "Last commit": "June 5, 2026",
-      "Years since last commit": "Less than 1 year (10 days)",
+      "Last human commit": "June 5, 2026",
+      "Years since last human commit": "Less than 1 year (10 days)",
       "Unanswered issues": "25%",
       Archived: "No",
       License: "MIT License",
+      "Open backlog": "6 issues, 1 pull request",
     });
   });
 
   it("says unknown, never a guess, when data is missing", () => {
     renderReport({
-      lastCommitDate: null,
-      daysSinceLastCommit: null,
+      lastRealCommitDate: null,
+      daysSinceLastRealCommit: null,
       percentUnansweredIssues: null,
       archived: true,
       metadata: { ...reportFixture().vitals.metadata, license: null },
-      samples: { commits: 0, commitLimitReached: false, issues: 0, forks: 0 },
+      samples: { commits: 0, commitLimitReached: false, botCommits: 0, issues: 0, forks: 0 },
     });
     const vitals = section("vitals");
     const values = within(vitals).getAllByRole("definition").map((d) => d.textContent);
-    expect(values).toEqual(["unknown", "unknown", "unknown", "Yes", "None detected"]);
-    expect(vitals.textContent).toContain("GitHub returned no commits.");
+    expect(values).toEqual(["unknown", "unknown", "unknown", "Yes", "None detected", "6 issues, 1 pull request"]);
+    expect(vitals.textContent).toContain("Based on the last 0 commits and 0 issues.");
     expect(vitals.textContent).toContain("No issues were sampled");
     expect(section("header").textContent).toContain("2015 – unknown");
   });
 
   it("explains the samples behind the vital signs", () => {
-    renderReport({ samples: { commits: 100, commitLimitReached: true, issues: 26, forks: 5 } });
-    const text = section("vitals").textContent ?? "";
-    expect(text).toContain("latest 100 commits (GitHub's limit for one request)");
-    expect(text).toContain("26 most recent issues");
+    renderReport({ samples: { commits: 100, commitLimitReached: true, botCommits: 12, issues: 26, forks: 5 } });
+    const notes = within(section("vitals")).getAllByRole("listitem").map((li) => li.textContent);
+    expect(notes).toEqual([
+      "Based on the last 100 commits and 26 issues.",
+      "12 bot commits ignored, so dates and counts reflect human work only.",
+      "100 commits is GitHub's limit for one request, so older years may be undercounted.",
+    ]);
   });
 
   it("shows the Revival Score gauge as text with its label", () => {
     renderReport();
-    expect(within(section("score")).getByTestId("gauge-value").textContent).toBe("85");
+    expect(within(section("score")).getByTestId("gauge-value").textContent).toBe("75");
     expect(within(section("score")).getByTestId("gauge-label").textContent).toBe("Easy to revive");
   });
 
@@ -152,16 +159,22 @@ describe("DeathCertificate", () => {
     expect(section("forks").textContent).toContain("No fork pushed in the last year");
   });
 
-  it("handles no modern alternatives, and flags suggestions as unverified", () => {
+  it("says no verified alternatives were found when there are none", () => {
     renderReport();
-    expect(section("alternatives").textContent).toContain("suggested no alternatives");
-    expect(section("alternatives").textContent).toContain("general knowledge, not from the repository data");
+    expect(section("alternatives").textContent).toContain("No verified alternatives found.");
+    expect(section("alternatives").textContent).toContain("general knowledge");
   });
 
-  it("lists alternatives with their one-liners", () => {
-    renderReport({}, { modernAlternatives: [{ name: "VS Code", oneLiner: "A popular extensible editor." }] });
-    expect(within(section("alternatives")).getByText("VS Code")).toBeTruthy();
+  it("lists verified alternatives with their one-liners and GitHub links", () => {
+    renderReport(
+      {},
+      { modernAlternatives: [{ name: "VS Code", oneLiner: "A popular extensible editor.", verified: true, url: "https://github.com/microsoft/vscode" }] },
+    );
+    const link = within(section("alternatives")).getByRole("link", { name: /VS Code/ });
+    expect(link.getAttribute("href")).toBe("https://github.com/microsoft/vscode");
     expect(section("alternatives").textContent).toContain("A popular extensible editor.");
+    expect(section("alternatives").textContent).toContain("verified");
+    expect(section("alternatives").textContent).not.toContain("No verified alternatives found.");
   });
 
   it("lists every evidence string and links to the repository", () => {

@@ -4,6 +4,7 @@ import { autopsySchema } from "@/lib/autopsy";
 import { SlidingWindowRateLimiter } from "@/lib/rateLimit";
 import { vitalSignsSchema, type VitalSigns } from "@/lib/schemas";
 import { TtlCache } from "@/lib/ttlCache";
+import { createAlternativesVerifier } from "./alternativesVerifier";
 import { AnthropicError, type AnthropicClient } from "./anthropic";
 import { createAutopsyGenerator, createAutopsyService, type AutopsyReport } from "./autopsyService";
 import { GitHubError, type GitHubClient } from "./github";
@@ -31,7 +32,9 @@ function setup(opts: { fetchSnapshot?: GitHubClient["fetchSnapshot"]; complete?:
   const autopsy = createAutopsyService({
     vitals,
     generator: createAutopsyGenerator({ client: ai, log }),
+    alternatives: createAlternativesVerifier({ github: { searchRepositories: async () => [] }, log }),
     cache: new TtlCache<AutopsyReport>(TEN_MINUTES, 500, clock.now),
+    log,
   });
   const limiter = new SlidingWindowRateLimiter(10, 60_000, clock.now);
 

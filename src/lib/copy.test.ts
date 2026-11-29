@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { ERROR_COPY, GHOST_LINES, LOADING_MESSAGES, SECTION_IDS } from "./copy";
-import { ERROR_CODES } from "./errors";
+import { ERROR_COPY, GHOST_LINES, ghostLine, LOADING_MESSAGES, SECTION_IDS, STATUS_COPY } from "./copy";
+import { ERROR_CODES, messageFor } from "./errors";
+import { STATUSES } from "./status";
 
 const words = (s: string) => s.trim().split(/\s+/);
 
@@ -19,6 +20,28 @@ describe("ghost guide lines", () => {
 
   it("has no repeated lines", () => {
     expect(new Set(Object.values(GHOST_LINES)).size).toBe(SECTION_IDS.length);
+  });
+
+  it.each(STATUSES.flatMap((status) => SECTION_IDS.map((id) => [status, id, ghostLine(id, status)] as const)))(
+    "%s/%s: still one short sentence",
+    (_status, _id, line) => {
+      expect(words(line).length).toBeLessThanOrEqual(15);
+      expect(line).toMatch(/^[^.!?]+[.!?]$/);
+    },
+  );
+});
+
+describe("status copy", () => {
+  it("uses the required wording for complete projects", () => {
+    expect(STATUS_COPY.complete.causeTitle).toBe("Why it is quiet");
+    expect(STATUS_COPY.complete.badge).toBe("Status: Complete");
+    expect(STATUS_COPY.dead.badge).toBe("Status: Dead");
+    expect(STATUS_COPY.alive.badge).toBe("Status: Alive");
+  });
+
+  it("keeps the DAILY_LIMIT wording from the brief", () => {
+    expect(ERROR_COPY.DAILY_LIMIT.headline).toBe("The coroner has gone home for the night.");
+    expect(messageFor("DAILY_LIMIT")).toBe("The coroner has gone home for the night. Come back tomorrow.");
   });
 });
 

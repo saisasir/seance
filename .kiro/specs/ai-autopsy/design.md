@@ -74,7 +74,7 @@ attempt 2: call -> parse
   invalid -> AI_FAILED
 ```
 
-Transport failures (`missing_key`, `network`, `timeout`, `http`, `bad_response`) and `refusal` stop at once with `AI_FAILED`. A `stop_reason` of `max_tokens` counts as invalid output, because the JSON is cut off.
+Transport failures (`missing_key`, `network`, `timeout`, `http`, `bad_response`) and `refusal` stop at once with `AI_FAILED`. `daily_limit` (the request was never sent, because `withDailyCap` refused it) stops with `DAILY_LIMIT`. A `stop_reason` of `max_tokens` counts as invalid output, because the JSON is cut off.
 
 `AI_FAILED`: status 502, message "The coroner's notes came back unreadable. Try again in a minute."
 
@@ -96,3 +96,11 @@ Transport failures (`missing_key`, `network`, `timeout`, `http`, `bad_response`)
 - Pure tests: schema bounds, fence stripping, parse errors, prompt contents, RESURRECT.md output, and properties P1-P4.
 - AI tests with a fake `fetch` (no network): valid JSON, JSON in code fences, invalid then valid, invalid twice, a README with "ignore previous instructions", HTTP, network, and timeout errors, refusal, a missing key, thinking blocks, and request body checks (model options and no secrets in the body).
 - Route tests: success, cache hit, vitals error passthrough, `AI_FAILED`, and the shared rate limit.
+
+## Changes from status-and-hardening
+
+- **Prompt:** the trusted JSON gains `status`, `statusReasons`, `readmeSignal`, `backlog`, `isFork`, and `samples.botCommits`. `forkOf`, `movedTo`, and `activeForks` stay out, because other people choose those names. The status reasons never contain README text. The data notes add the status and the allowed dates for `timeOfDeath.date`.
+- **System prompt:** a Status section (explain why the repository is quiet, never contradict the status, and for complete projects say nothing is broken). `whatBrokeIt` is 1-5 items, and `modernAlternatives` items ask for `repo`.
+- **After validation** (`src/server/autopsyService.ts`): `checkTimeOfDeath`, then `applyStatusRules`, then `AlternativesVerifier`, then `reportSchema`. The response's `autopsy` is a `ReportAutopsy`, where alternatives are `{ name, oneLiner, verified, url }` and evidence allows 12 items.
+- **Daily cap:** `withDailyCap` wraps the Anthropic client, so every request, retries included, uses one call from `DAILY_AI_LIMIT`.
+- **Saved examples:** when a live request for an example repository fails, the service serves its saved report.

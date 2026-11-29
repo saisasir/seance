@@ -57,7 +57,9 @@ describe("buildAutopsyPrompt", () => {
     expect(trusted).toHaveProperty("activeForkCount", 1);
     expect(trusted.metadata).not.toHaveProperty("description");
     expect(trusted.revival).toEqual(vitals.revival);
-    expect(trusted.lastCommitDate).toBe(vitals.lastCommitDate);
+    expect(trusted.lastRealCommitDate).toBe(vitals.lastRealCommitDate);
+    expect(trusted.status).toBe(vitals.status);
+    expect(trusted.statusReasons).toEqual(vitals.statusReasons);
   });
 
   it("says when the README is missing or cut", () => {

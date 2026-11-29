@@ -36,7 +36,7 @@ describe("ReportView", () => {
     setup();
 
     expect(screen.getByTestId("loading-message").textContent).toBe("Summoning the spirit...");
-    expect((await headline()).textContent).toBe("Death Certificateacme/widget");
+    expect((await headline()).textContent).toBe("Proof of Lifeacme/widget");
     expect(screen.queryByTestId("loading-message")).toBeNull();
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -81,7 +81,7 @@ describe("ReportView", () => {
     expect((await headline()).textContent).toBe(ERROR_COPY.AI_FAILED.headline);
     await user.click(screen.getByRole("button", { name: "Try again" }));
 
-    expect((await headline()).textContent).toBe("Death Certificateacme/widget");
+    expect((await headline()).textContent).toBe("Proof of Lifeacme/widget");
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 

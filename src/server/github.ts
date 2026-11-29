@@ -5,10 +5,13 @@ import {
   gitHubCommitsSchema,
   gitHubForksSchema,
   gitHubIssuesSchema,
+  gitHubPullsSchema,
   gitHubReadmeSchema,
   gitHubRepoSchema,
+  gitHubSearchSchema,
+  type GitHubSearchItem,
 } from "@/lib/schemas";
-import { COMMIT_LIMIT, selectForks, selectIssues, truncateReadme, type RepoSnapshot } from "@/lib/vitals";
+import { COMMIT_LIMIT, PULL_LIMIT, selectForks, selectIssues, truncateReadme, type RepoSnapshot } from "@/lib/vitals";
 
 export type GitHubErrorCode = "REPO_NOT_FOUND" | "GITHUB_RATE_LIMITED" | "NETWORK_ERROR" | "UPSTREAM_ERROR";
 
@@ -34,14 +37,25 @@ export type GitHubClientOptions = {
   baseUrl?: string;
 };
 
-export type GitHubClient = { fetchSnapshot(ref: RepoRef): Promise<RepoSnapshot> };
+export type GitHubClient = {
+  fetchSnapshot(ref: RepoRef): Promise<RepoSnapshot>;
+  /** Repository search. Returns no items (not an error) when GitHub says the query names no repository. */
+  searchRepositories(query: string, options?: { sortByStars?: boolean }): Promise<GitHubSearchItem[]>;
+};
 
 const JSON_ACCEPT = "application/vnd.github+json";
 const RAW_ACCEPT = "application/vnd.github.raw+json";
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
+const MAX_REDIRECTS = 3;
 
 export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
   const { fetch: fetchFn, token, timeoutMs = 10_000, baseUrl = "https://api.github.com" } = options;
+  const apiOrigin = new URL(baseUrl).origin;
 
+  /**
+   * GET with redirects followed by hand: renamed and transferred repositories answer 301.
+   * Only redirects to the API host are followed, so the token is never sent anywhere else.
+   */
   async function get(path: string, accept: string): Promise<Response> {
     const headers: Record<string, string> = {
       Accept: accept,
@@ -49,15 +63,26 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
       "User-Agent": "seance",
     };
     if (token) headers.Authorization = `Bearer ${token}`;
-    try {
-      return await fetchFn(`${baseUrl}${path}`, {
-        headers,
-        signal: AbortSignal.timeout(timeoutMs),
-        cache: "no-store",
-      });
-    } catch (cause) {
-      // fetch only throws for network failures and timeouts.
-      throw new GitHubError("NETWORK_ERROR", null, { cause });
+    const signal = AbortSignal.timeout(timeoutMs);
+
+    let url = `${baseUrl}${path}`;
+    for (let hop = 0; ; hop++) {
+      let res: Response;
+      try {
+        res = await fetchFn(url, { headers, signal, cache: "no-store", redirect: "manual" });
+      } catch (cause) {
+        // fetch only throws for network failures and timeouts.
+        throw new GitHubError("NETWORK_ERROR", null, { cause });
+      }
+      if (!REDIRECT_STATUSES.has(res.status)) return res;
+
+      await res.body?.cancel();
+      const location = res.headers.get("location");
+      const next = location ? new URL(location, url) : null;
+      if (!next || next.origin !== apiOrigin || hop >= MAX_REDIRECTS) {
+        throw new GitHubError("UPSTREAM_ERROR", res.status);
+      }
+      url = next.toString();
     }
   }
 
@@ -102,6 +127,15 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
         },
       );
 
+      // Oldest first, so the first page holds the longest-waiting pull requests.
+      const pullsP = get(`${base}/pulls?state=open&sort=created&direction=asc&per_page=${PULL_LIMIT}`, JSON_ACCEPT).then(
+        async (res) => {
+          if (res.status === 404) return []; // Pull requests are disabled.
+          if (!res.ok) fail(res);
+          return parseJson(res, gitHubPullsSchema);
+        },
+      );
+
       const forksP = get(`${base}/forks?sort=newest&per_page=100`, JSON_ACCEPT).then(async (res) => {
         if (!res.ok) fail(res);
         return selectForks(await parseJson(res, gitHubForksSchema));
@@ -116,14 +150,31 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
       });
 
       // allSettled + fixed order: the reported error never depends on which request finished first.
-      const [r, c, i, f, m] = await Promise.allSettled([repoP, commitsP, issuesP, forksP, readmeP]);
+      const [r, c, i, p, f, m] = await Promise.allSettled([repoP, commitsP, issuesP, pullsP, forksP, readmeP]);
       if (r.status === "rejected") throw r.reason;
       if (c.status === "rejected") throw c.reason;
       if (i.status === "rejected") throw i.reason;
+      if (p.status === "rejected") throw p.reason;
       if (f.status === "rejected") throw f.reason;
       if (m.status === "rejected") throw m.reason;
 
-      return { repo: r.value, commits: c.value, issues: i.value, forks: f.value, readme: m.value };
+      return { repo: r.value, commits: c.value, issues: i.value, pulls: p.value, forks: f.value, readme: m.value };
+    },
+
+    async searchRepositories(query, { sortByStars = false } = {}) {
+      const params = new URLSearchParams({ q: query, per_page: "10" });
+      if (sortByStars) {
+        params.set("sort", "stars");
+        params.set("order", "desc");
+      }
+      const res = await get(`/search/repositories?${params.toString()}`, JSON_ACCEPT);
+      // GitHub answers 422 "Validation Failed" when a repo: qualifier names a repository that does not exist.
+      if (res.status === 422) {
+        await res.body?.cancel();
+        return [];
+      }
+      if (!res.ok) fail(res);
+      return (await parseJson(res, gitHubSearchSchema)).items;
     },
   };
 }

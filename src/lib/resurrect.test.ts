@@ -15,7 +15,7 @@ describe("generateResurrectMd", () => {
         "",
         "Repository: https://github.com/acme/widget",
         "",
-        "Revival Score: 85/100 (Easy to revive)",
+        "Revival Score: 75/100 (Easy to revive)",
         "",
         "## Resurrection steps",
         "",

@@ -1,4 +1,5 @@
 import type { Autopsy } from "../src/lib/autopsy";
+import type { Report, ReportAutopsy } from "../src/lib/report";
 import type { GitHubCommit, GitHubRepo, VitalSigns } from "../src/lib/schemas";
 import { computeVitalSigns, type RepoSnapshot } from "../src/lib/vitals";
 
@@ -8,10 +9,12 @@ const DAY_MS = 86_400_000;
 export const daysAgo = (days: number, now: Date = NOW): string => new Date(now.getTime() - days * DAY_MS).toISOString();
 
 export const repoMeta = (overrides: Partial<GitHubRepo> = {}): GitHubRepo => ({
+  full_name: "acme/widget",
   stargazers_count: 120,
   forks_count: 14,
   open_issues_count: 7,
   archived: false,
+  fork: false,
   license: { spdx_id: "MIT", name: "MIT License" },
   default_branch: "main",
   created_at: "2015-03-01T00:00:00Z",
@@ -20,7 +23,13 @@ export const repoMeta = (overrides: Partial<GitHubRepo> = {}): GitHubRepo => ({
   ...overrides,
 });
 
-export const commitAt = (date: string): GitHubCommit => ({ commit: { author: { date }, committer: { date } } });
+/** A commit by a human, unless `author` says otherwise. */
+export const commitAt = (date: string, author: GitHubCommit["author"] = { login: "alice", type: "User" }): GitHubCommit => ({
+  author,
+  commit: { author: { date, name: author?.login ?? "Alice" }, committer: { date } },
+});
+
+export const botCommitAt = (date: string, login = "dependabot[bot]"): GitHubCommit => commitAt(date, { login, type: "Bot" });
 
 export const snapshot = (overrides: Partial<RepoSnapshot> = {}): RepoSnapshot => ({
   repo: repoMeta(),
@@ -31,6 +40,7 @@ export const snapshot = (overrides: Partial<RepoSnapshot> = {}): RepoSnapshot =>
     { title: "Support Node 22", comments: 1 },
     { title: "Memory leak in parser", comments: 2 },
   ],
+  pulls: [{ created_at: daysAgo(20) }],
   forks: [
     { full_name: "alice/widget", pushed_at: daysAgo(30) },
     { full_name: "bob/widget", pushed_at: daysAgo(500) },
@@ -39,16 +49,12 @@ export const snapshot = (overrides: Partial<RepoSnapshot> = {}): RepoSnapshot =>
   ...overrides,
 });
 
-export const reportFixture = (
-  vitals: Partial<VitalSigns> = {},
-  autopsy: Partial<Autopsy> = {},
-): { vitals: VitalSigns; autopsy: Autopsy } => ({
-  vitals: { ...vitalsFixture(), ...vitals },
-  autopsy: validAutopsy(autopsy),
-});
-
 export const vitalsFixture = (overrides: Partial<RepoSnapshot> = {}): VitalSigns =>
   computeVitalSigns({ owner: "acme", repo: "widget" }, snapshot(overrides), NOW);
+
+/** VitalSigns for a dead repository: archived, so dead by the first rule. */
+export const deadVitalsFixture = (overrides: Partial<RepoSnapshot> = {}): VitalSigns =>
+  vitalsFixture({ repo: repoMeta({ archived: true }), ...overrides });
 
 export const validAutopsy = (overrides: Partial<Autopsy> = {}): Autopsy => ({
   causeOfDeath: "Development slowed after 2025. Most recent issues have replies, but commits are rare.",
@@ -60,4 +66,15 @@ export const validAutopsy = (overrides: Partial<Autopsy> = {}): Autopsy => ({
   confidence: "medium",
   evidence: ["lastCommitDate 2026-06-05", "percentUnansweredIssues 25"],
   ...overrides,
+});
+
+/** The autopsy after Séance's checks, as the API returns it. */
+export const reportAutopsy = (overrides: Partial<ReportAutopsy> = {}): ReportAutopsy => {
+  const { modernAlternatives: _proposed, ...rest } = validAutopsy();
+  return { ...rest, modernAlternatives: [], ...overrides };
+};
+
+export const reportFixture = (vitals: Partial<VitalSigns> = {}, autopsy: Partial<ReportAutopsy> = {}): Report => ({
+  vitals: { ...vitalsFixture(), ...vitals },
+  autopsy: reportAutopsy(autopsy),
 });

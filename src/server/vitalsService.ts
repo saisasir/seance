@@ -10,7 +10,7 @@ import { GitHubError, type GitHubClient } from "./github";
 export type VitalsService = { getVitals(url: string): Promise<Result<VitalSigns, EngineError>> };
 
 export type VitalsServiceDeps = {
-  github: GitHubClient;
+  github: Pick<GitHubClient, "fetchSnapshot">;
   cache: TtlCache<VitalSigns>;
   now?: () => Date;
   log?: (message: string) => void;

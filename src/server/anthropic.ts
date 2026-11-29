@@ -6,7 +6,8 @@ export const MAX_TOKENS = 1200;
 export const TEMPERATURE = 0.3;
 export const AI_TIMEOUT_MS = 30_000;
 
-export type AnthropicFailure = "missing_key" | "network" | "timeout" | "http" | "bad_response" | "refusal";
+/** "daily_limit" means Séance refused to send the request, because today's AI budget is used up. */
+export type AnthropicFailure = "missing_key" | "network" | "timeout" | "http" | "bad_response" | "refusal" | "daily_limit";
 
 export class AnthropicError extends Error {
   readonly reason: AnthropicFailure;
@@ -27,6 +28,16 @@ export class AnthropicError extends Error {
 export type ChatMessage = { role: "user" | "assistant"; content: string };
 export type Completion = { text: string; stopReason: string | null };
 export type AnthropicClient = { complete(req: { system: string; messages: ChatMessage[] }): Promise<Completion> };
+
+/** Every Anthropic request, retries included, first takes one use from the daily budget. */
+export function withDailyCap(client: AnthropicClient, cap: { tryConsume(): boolean }): AnthropicClient {
+  return {
+    complete(req) {
+      if (!cap.tryConsume()) return Promise.reject(new AnthropicError("daily_limit"));
+      return client.complete(req);
+    },
+  };
+}
 
 const SAMPLING_MODELS = /^claude-(?:3|instant|(?:opus|sonnet|haiku)-4(?:-[0-6])?(?:-\d{8})?$)/;
 

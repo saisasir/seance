@@ -19,12 +19,16 @@ export const autopsySchema = z.object({
   causeOfDeath: text(600),
   timeOfDeath: z.object({ date: deathDate, reason: text(300) }),
   whatItWasMeantToDo: text(500),
-  whatBrokeIt: z.array(text(160)).min(2).max(5),
+  /** One item is allowed so a complete project can say nothing is broken without inventing a second problem. */
+  whatBrokeIt: z.array(text(160)).min(1).max(5),
   resurrectionSteps: z
     .array(text(200).refine((s) => /^\p{L}/u.test(s), "must start with a verb"))
     .min(3)
     .max(6),
-  modernAlternatives: z.array(z.object({ name: text(80), oneLiner: text(160) })).max(3),
+  /** `repo` is the model's guess at the GitHub repository. Séance checks it before showing anything. */
+  modernAlternatives: z
+    .array(z.object({ name: text(80), oneLiner: text(160), repo: z.string().max(201).optional() }))
+    .max(3),
   confidence: z.enum(["high", "medium", "low"]),
   evidence: z.array(text(200)).min(1).max(10),
 });

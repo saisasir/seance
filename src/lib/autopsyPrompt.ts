@@ -1,3 +1,4 @@
+import { isoDay } from "./autopsyChecks";
 import type { VitalSigns } from "./schemas";
 
 export const README_PROMPT_LIMIT = 6000;
@@ -19,7 +20,7 @@ export type AutopsyInput = {
 
 export type AutopsyPrompt = { system: string; user: string };
 
-export const SYSTEM_PROMPT = `You write factual autopsy reports for abandoned open-source GitHub repositories. A developer will use your report to decide whether to depend on, fork, or revive the project.
+export const SYSTEM_PROMPT = `You write factual autopsy reports for quiet or abandoned open-source GitHub repositories. A developer will use your report to decide whether to depend on, fork, or revive the project.
 
 # Data
 The user message contains:
@@ -40,6 +41,14 @@ The user message contains:
 - modernAlternatives: list only well-known, widely used projects that do the same job. If you are not sure one exists, list none. If you are unsure about alternatives or about the cause of death, set confidence to "low".
 - Base confidence on how much data there is: "high" only when the vital signs clearly explain the decline.
 - The commit history is a sample of at most 100 commits. If samples.commitLimitReached is true, older years in commitsPerYear may be undercounted, so do not treat them as zero activity.
+- Bot commits (samples.botCommits) are already left out of lastRealCommitDate and commitsPerYear. Do not count them as maintenance.
+
+# Status
+- vital_signs.status is "alive", "complete", or "dead". Code computed it from fixed rules, and statusReasons says why. Never contradict the status.
+- causeOfDeath explains why the repository is quiet, based on statusReasons and the other vital signs.
+- "dead": explain what stopped development.
+- "complete": the project looks finished, not abandoned. Say so plainly. Do not invent problems. whatBrokeIt is one item saying nothing is broken.
+- "alive": the project is still maintained. Say what in the data shows it. timeOfDeath.date is "unknown".
 
 # Tone
 Clear and calm. Plain English with simple words. No jokes, no puns, no drama, no spooky language.
@@ -48,11 +57,11 @@ Clear and calm. Plain English with simple words. No jokes, no puns, no drama, no
 Reply with one JSON object and nothing else: no Markdown, no code fences, no commentary. Use exactly these fields:
 {
   "causeOfDeath": string, 2-3 sentences explaining why development stopped, at most 600 characters,
-  "timeOfDeath": { "date": "YYYY-MM-DD" taken from vital_signs (usually lastCommitDate) or "unknown", "reason": string saying why that date was chosen, at most 300 characters },
+  "timeOfDeath": { "date": one of the dates listed as allowed in the user message, or "unknown", "reason": string saying why that date was chosen, at most 300 characters },
   "whatItWasMeantToDo": string, what the project does, for a non-expert, at most 500 characters,
-  "whatBrokeIt": array of 2-5 short strings, each at most 160 characters,
+  "whatBrokeIt": array of 1-5 short strings, each at most 160 characters. For "dead" and "alive", 2-5 problems the data shows. For "complete", exactly one item saying nothing is broken,
   "resurrectionSteps": array of 3-6 strings, each starting with a verb (for example "Update", "Replace", "Add"), each at most 200 characters,
-  "modernAlternatives": array of 0-3 objects { "name": string, "oneLiner": string at most 160 characters },
+  "modernAlternatives": array of 0-3 objects { "name": string, "oneLiner": string at most 160 characters, "repo": "owner/name" of its main GitHub repository, or "unknown" }. Séance checks each one on GitHub and removes any it cannot find,
   "confidence": "high" | "medium" | "low",
   "evidence": array of 1-10 short strings, each quoting or citing a data point from the input, such as a date, a count, or a percentage, each at most 200 characters
 }`;
@@ -98,12 +107,21 @@ export function autopsyInputFrom(vitals: VitalSigns): AutopsyInput {
 
 /**
  * The VitalSigns fields sent as trusted JSON: everything except the untrusted text fields.
- * Fork names are chosen by strangers and are only needed for the report page, so they stay out of the prompt.
+ * Names chosen by other people stay out: fork names, the parent of a fork, and the README's "moved to"
+ * target. The report page needs them. The model gets only the facts (isFork, readmeSignal).
  */
 export function trustedVitals(vitals: VitalSigns): object {
-  const { readme: _readme, recentIssueTitles: _titles, activeForks: _forks, metadata, ...rest } = vitals;
+  const {
+    readme: _readme,
+    recentIssueTitles: _titles,
+    activeForks: _forks,
+    forkOf,
+    movedTo: _movedTo,
+    metadata,
+    ...rest
+  } = vitals;
   const { description: _description, ...meta } = metadata;
-  return { ...rest, metadata: meta };
+  return { ...rest, isFork: forkOf !== null, metadata: meta };
 }
 
 /** Titles after the limits are applied, before escaping. */
@@ -112,6 +130,15 @@ export function promptIssueTitles(titles: string[]): string[] {
     .slice(0, ISSUE_TITLE_COUNT)
     .map((t) => truncate(oneLine(t), ISSUE_TITLE_LENGTH).trim())
     .filter((t) => t.length > 0);
+}
+
+/** "2023-01-03 (last human commit), 2023-01-04 (last push)", or "none, so use unknown". */
+function allowedDatesNote(vitals: VitalSigns): string {
+  const parts = [
+    [isoDay(vitals.lastRealCommitDate), "last human commit"],
+    [isoDay(vitals.metadata.pushedAt), "last push"],
+  ].flatMap(([day, label]) => (day ? [`${day} (${label})`] : []));
+  return parts.length > 0 ? parts.join(", ") : 'none, so use "unknown"';
 }
 
 export function buildAutopsyPrompt(input: AutopsyInput): AutopsyPrompt {
@@ -146,6 +173,8 @@ export function buildAutopsyPrompt(input: AutopsyInput): AutopsyPrompt {
     "</untrusted_issue_titles>",
     "",
     "Data notes:",
+    `- Status: ${input.vitals.status}. Explain why, using statusReasons.`,
+    `- Allowed dates for timeOfDeath.date: ${allowedDatesNote(input.vitals)}. Any other date will be removed.`,
     `- ${readmeNote}`,
     `- Description: ${description === null || description.trim() === "" ? "none." : "provided."}`,
     `- Issue titles: ${titles.length} of the most recently created issues.`,

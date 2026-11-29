@@ -10,13 +10,13 @@ describe("computeVitalSigns", () => {
     const v = computeVitalSigns(ref, snapshot(), NOW);
     expect(vitalSignsSchema.safeParse(v).success).toBe(true);
     expect(v.url).toBe("https://github.com/acme/widget");
-    expect(v.lastCommitDate).toBe(daysAgo(10));
-    expect(v.daysSinceLastCommit).toBe(10);
+    expect(v.lastRealCommitDate).toBe(daysAgo(10));
+    expect(v.daysSinceLastRealCommit).toBe(10);
     expect(v.percentUnansweredIssues).toBe(25);
     expect(v.activeForkCount).toBe(1);
     expect(v.hasLicense).toBe(true);
     expect(v.archived).toBe(false);
-    expect(v.samples).toEqual({ commits: 3, commitLimitReached: false, issues: 4, forks: 2 });
+    expect(v.samples).toEqual({ commits: 3, commitLimitReached: false, botCommits: 0, issues: 4, forks: 2 });
     expect(v.metadata.description).toBe("A tiny widget toolkit.");
     expect(v.recentIssueTitles).toEqual([
       "Crash on startup",
@@ -31,18 +31,23 @@ describe("computeVitalSigns", () => {
       { year: 2025, commits: 1 },
       { year: 2026, commits: 2 },
     ]);
-    // recency 40 + issues round(75 * 0.2) = 15 + forks 5 + license 10 + not archived 15
+    // recency 25 + issues round(75 * 0.2) = 15 + forks 5 + license 10 + backlog of 7 = 5 + not archived 15
     expect(v.revival).toEqual({
-      score: 85,
+      score: 75,
       label: "Easy to revive",
-      breakdown: { recency: 40, issues: 15, forks: 5, license: 10, notArchived: 15 },
+      breakdown: { recency: 25, issues: 15, forks: 5, license: 10, noBacklog: 5, notArchived: 15 },
     });
+    expect(v.status).toBe("alive");
+    expect(v.backlog).toEqual({ openIssues: 6, openPullRequests: 1, pullRequestLimitReached: false, daysSinceOldestOpenPullRequest: 20 });
+    expect(v.readmeSignal).toBe("none");
+    expect(v.renamedFrom).toBeNull();
+    expect(v.forkOf).toBeNull();
   });
 
   it("returns null instead of guessing when there are no commits", () => {
     const v = computeVitalSigns(ref, snapshot({ commits: [] }), NOW);
-    expect(v.lastCommitDate).toBeNull();
-    expect(v.daysSinceLastCommit).toBeNull();
+    expect(v.lastRealCommitDate).toBeNull();
+    expect(v.daysSinceLastRealCommit).toBeNull();
     expect(v.commitsPerYear.every((y) => y.commits === 0)).toBe(true);
     expect(v.revival.breakdown.recency).toBe(0);
   });
@@ -60,12 +65,12 @@ describe("computeVitalSigns", () => {
       { commit: { author: null, committer: null } },
     ];
     const v = computeVitalSigns(ref, snapshot({ commits }), NOW);
-    expect(v.daysSinceLastCommit).toBe(5);
+    expect(v.daysSinceLastRealCommit).toBe(5);
   });
 
   it("clamps future commit dates to 0 days", () => {
     const v = computeVitalSigns(ref, snapshot({ commits: [commitAt(daysAgo(-3))] }), NOW);
-    expect(v.daysSinceLastCommit).toBe(0);
+    expect(v.daysSinceLastRealCommit).toBe(0);
   });
 
   it("counts forks pushed exactly 365 days ago as active, older or unknown as inactive", () => {

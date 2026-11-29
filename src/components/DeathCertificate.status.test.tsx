@@ -1,0 +1,165 @@
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { expectNoA11yViolations, mockReducedMotion } from "../../test/dom";
+import { reportFixture } from "../../test/fixtures";
+import { NOTHING_BROKEN } from "@/lib/autopsyChecks";
+import { ghostLine, SCORE_EXPLAINER } from "@/lib/copy";
+import type { Report } from "@/lib/report";
+import { DeathCertificate } from "./DeathCertificate";
+
+const complete = (): Report =>
+  reportFixture(
+    {
+      status: "complete",
+      statusReasons: [
+        "The last human commit was 1,300 days ago, but nothing in the data points to decay.",
+        "There are no open issues or pull requests waiting for an answer.",
+      ],
+      lastRealCommitDate: "2023-01-03T10:00:00.000Z",
+      revival: {
+        score: 56,
+        label: "Complete, resting peacefully",
+        breakdown: { recency: 6, issues: 10, forks: 0, license: 10, noBacklog: 15, notArchived: 15 },
+      },
+    },
+    { whatBrokeIt: [NOTHING_BROKEN], causeOfDeath: "The project does one small job and does it well. Nothing is waiting for a fix." },
+  );
+
+function renderReport(report: Report) {
+  mockReducedMotion(true);
+  return render(<DeathCertificate report={report} />);
+}
+
+const section = (id: string) => document.querySelector<HTMLElement>(`[data-section="${id}"]`)!;
+const h2s = () => screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+
+describe("status badge", () => {
+  it.each([
+    ["dead", "Status: Dead"],
+    ["complete", "Status: Complete"],
+    ["alive", "Status: Alive"],
+  ] as const)("shows %s as %s, in words", (status, text) => {
+    renderReport(reportFixture({ status }));
+    expect(screen.getByTestId("status-badge").textContent).toBe(text);
+  });
+
+  it("lists the status reasons under the header", () => {
+    renderReport(complete());
+    expect(within(screen.getByTestId("status-reasons")).getAllByRole("listitem")).toHaveLength(2);
+  });
+});
+
+describe("complete layout", () => {
+  it("uses a calm card instead of the tombstone, and calm titles", () => {
+    renderReport(complete());
+    expect(document.querySelector('[data-card="calm"]')).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Certificate of Completionacme/widget");
+    expect(h2s()).toEqual([
+      "Why it is quiet",
+      "Vital signs",
+      "Commits per year",
+      "Health score",
+      "What it was meant to do",
+      "What is broken",
+      "Next steps",
+      "Living forks",
+      "Modern alternatives",
+      "Evidence",
+    ]);
+    expect(section("header").textContent).toContain("Resting since");
+    expect(section("header").textContent).toContain("January 3, 2023");
+    expect(section("header").textContent).not.toContain("Time of death");
+  });
+
+  it("shows the health score with the resting label, and nothing broken", () => {
+    renderReport(complete());
+    expect(within(section("score")).getByRole("img", { name: "Health score gauge" })).toBeTruthy();
+    expect(within(section("score")).getByTestId("gauge-label").textContent).toBe("Complete, resting peacefully");
+    expect(within(section("broke")).getAllByRole("listitem").map((li) => li.textContent)).toEqual([NOTHING_BROKEN]);
+  });
+
+  it("uses the calm ghost lines", () => {
+    renderReport(complete());
+    expect(section("cause").querySelector("[data-ghost]")?.textContent).toBe(`Ghost guide says: ${ghostLine("cause", "complete")}`);
+  });
+
+  it("has no automated accessibility violations", async () => {
+    const { container } = renderReport(complete());
+    await expectNoA11yViolations(container);
+  });
+});
+
+describe("alive layout", () => {
+  it("shows proof of life and the last pulse", () => {
+    renderReport(reportFixture({ status: "alive" }));
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Proof of Lifeacme/widget");
+    expect(h2s()[0]).toBe("Why it is still breathing");
+    expect(section("header").textContent).toContain("Last pulse");
+    expect(section("header").textContent).toContain("Since 2015");
+  });
+});
+
+describe("score breakdown", () => {
+  it("shows each part as points out of max, with the explainer", () => {
+    renderReport(reportFixture({ status: "dead" }));
+    const breakdown = screen.getByTestId("score-breakdown");
+    const rows = Object.fromEntries(
+      within(breakdown)
+        .getAllByRole("term")
+        .map((dt) => [dt.textContent, dt.nextElementSibling?.textContent]),
+    );
+    expect(rows).toEqual({
+      "Recent human commits": "25/25 points",
+      "Issue responsiveness": "15/20 points",
+      "Active forks": "5/15 points",
+      License: "10/10 points",
+      "No backlog": "5/15 points",
+      "Not archived": "15/15 points",
+    });
+    expect(section("score").textContent).toContain(SCORE_EXPLAINER);
+  });
+});
+
+describe("notices", () => {
+  it("offers to analyze the original when the repository is a fork", () => {
+    const parent = { fullName: "jekyll/jekyll", url: "https://github.com/jekyll/jekyll" };
+    renderReport(reportFixture({ forkOf: { parent, source: parent } }));
+    const note = screen.getByRole("note");
+    expect(note.textContent).toContain("This is a fork of jekyll/jekyll.");
+    expect(within(note).getByRole("link", { name: "Analyze the original?" }).getAttribute("href")).toBe("/report/jekyll/jekyll");
+  });
+
+  it("names the canonical repository after a rename", () => {
+    renderReport(reportFixture({ renamedFrom: "zeit/widget" }));
+    expect(screen.getByRole("note").textContent).toContain("GitHub now calls this repository acme/widget. You asked for zeit/widget.");
+  });
+
+  it("links to the new home a moved README names", () => {
+    renderReport(reportFixture({ status: "dead", movedTo: { fullName: "acme/widget-next", url: "https://github.com/acme/widget-next" } }));
+    expect(within(screen.getByRole("note")).getByRole("link", { name: "Analyze the new home?" }).getAttribute("href")).toBe(
+      "/report/acme/widget-next",
+    );
+  });
+
+  it("says when the report is a saved example", () => {
+    renderReport({ ...reportFixture(), savedExample: { savedAt: "2026-11-28T10:00:00Z" } });
+    expect(screen.getByRole("note").textContent).toContain("Saved example report from November 28, 2026.");
+  });
+
+  it("shows no notes box when there is nothing to say", () => {
+    renderReport(reportFixture());
+    expect(screen.queryByRole("note")).toBeNull();
+  });
+});
+
+describe("alternatives", () => {
+  it("labels unverified alternatives and links nothing for them", () => {
+    renderReport(
+      reportFixture({}, { modernAlternatives: [{ name: "Some Editor", oneLiner: "Search was down.", verified: false, url: null }] }),
+    );
+    const alts = section("alternatives");
+    expect(alts.textContent).toContain("No verified alternatives found.");
+    expect(within(screen.getByTestId("unverified-alternatives")).getByText("unverified")).toBeTruthy();
+    expect(within(alts).queryAllByRole("link")).toHaveLength(0);
+  });
+});

@@ -1,4 +1,5 @@
-import { GHOST_LINES, type SectionId } from "@/lib/copy";
+import { ghostLine, type SectionId } from "@/lib/copy";
+import type { RepoStatus } from "@/lib/status";
 
 /** Decorative: the words next to it carry the meaning, so assistive technology skips it. */
 export function GhostIcon({ className = "" }: { className?: string }) {
@@ -16,13 +17,13 @@ export function GhostIcon({ className = "" }: { className?: string }) {
 }
 
 /** The ghost guide and its one line for a section. */
-export function GhostGuide({ section }: { section: SectionId }) {
+export function GhostGuide({ section, status = "dead" }: { section: SectionId; status?: RepoStatus }) {
   return (
     <div className="flex items-start gap-3" data-ghost={section}>
       <GhostIcon className="mt-0.5 size-10 shrink-0 text-bone" />
       <p className="min-w-0 rounded-2xl rounded-tl-sm border border-crypt-700 bg-crypt-800 px-4 py-2 text-sm italic text-bone-dim">
         <span className="sr-only">Ghost guide says: </span>
-        {GHOST_LINES[section]}
+        {ghostLine(section, status)}
       </p>
     </div>
   );

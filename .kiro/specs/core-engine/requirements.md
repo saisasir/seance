@@ -40,6 +40,7 @@ The core engine turns a public GitHub repository URL into a validated `VitalSign
    - repo metadata: stars, forks, open issues, archived, license, default branch, `created_at`, `pushed_at`;
    - the last 100 commits on the default branch;
    - the 30 most recently created issues in any state, excluding pull requests, with comment counts;
+   - up to 100 open pull requests, oldest first (added by status-and-hardening);
    - the 5 most recently pushed forks;
    - the README text, truncated to 6000 characters.
 4. THE Engine SHALL validate every GitHub response with Zod before use.
@@ -50,7 +51,9 @@ The core engine turns a public GitHub repository URL into a validated `VitalSign
 9. WHEN the README request returns 404 THE Engine SHALL record the README as missing and SHALL NOT fail.
 10. WHEN the commits request returns 409 (empty repository) THE Engine SHALL record zero commits and SHALL NOT fail.
 11. WHEN the issues request returns 410 (issues disabled) THE Engine SHALL record zero issues and SHALL NOT fail.
-12. WHEN more than one request fails THE Engine SHALL report the metadata failure first, then the first failure in this order: commits, issues, forks, README.
+12. WHEN more than one request fails THE Engine SHALL report the metadata failure first, then the first failure in this order: commits, issues, pull requests, forks, README.
+13. THE Engine SHALL follow GitHub's redirects for renamed repositories itself, only to the API host. See status-and-hardening Requirement 2.4.
+14. WHEN the pull requests request returns 404 (pull requests disabled) THE Engine SHALL record zero open pull requests and SHALL NOT fail.
 
 ## Requirement 3: Vital signs
 
@@ -59,9 +62,9 @@ The core engine turns a public GitHub repository URL into a validated `VitalSign
 ### Acceptance criteria
 
 1. THE Engine SHALL compute vital signs in pure code, with no network calls and no AI, from a Snapshot and a given current time.
-2. THE Engine SHALL set `lastCommitDate` to the latest commit date in the sample, or `null` if there are no commits.
-3. THE Engine SHALL set `daysSinceLastCommit` to the whole number of days between `lastCommitDate` and now, never below 0, or `null` if there are no commits.
-4. THE Engine SHALL set `commitsPerYear` to exactly 5 entries, one per UTC calendar year from 4 years before the current year through the current year, in ascending order, including years with zero commits.
+2. THE Engine SHALL set `lastRealCommitDate` to the latest commit date by a human in the sample, or `null` if there is none. Bot commits are ignored (status-and-hardening Requirement 2.1). This replaces `lastCommitDate`.
+3. THE Engine SHALL set `daysSinceLastRealCommit` to the whole number of days between `lastRealCommitDate` and now, never below 0, or `null` if there is none. This replaces `daysSinceLastCommit`.
+4. THE Engine SHALL set `commitsPerYear` to exactly 5 entries, one per UTC calendar year from 4 years before the current year through the current year, in ascending order, including years with zero commits. Only human commits count.
 5. THE Engine SHALL set `percentUnansweredIssues` to the percentage of sampled issues with 0 comments, or `null` if no issues were sampled.
 6. THE Engine SHALL set `archived` from the repo metadata and `hasLicense` to true when GitHub reports any license.
 7. THE Engine SHALL set `activeForkCount` to the number of sampled forks pushed within the last 365 days.
@@ -74,13 +77,14 @@ The core engine turns a public GitHub repository URL into a validated `VitalSign
 ### Acceptance criteria
 
 1. THE Engine SHALL compute the Revival Score as the sum of:
-   - Recency (max 40): `daysSinceLastCommit` <= 180 gives 40, <= 365 gives 30, <= 730 gives 20, <= 1460 gives 10, otherwise 0. `null` gives 0.
+   - Recency (max 25): `daysSinceLastRealCommit` <= 180 gives 25, <= 365 gives 19, <= 730 gives 13, <= 1460 gives 6, otherwise 0. `null` gives 0. (Was max 40 before status-and-hardening.)
    - Issue responsiveness (max 20): `round((100 - percentUnansweredIssues) * 0.2)`, or 10 if `null`.
    - Active forks (max 15): `min(activeForkCount, 3) * 5`.
    - License (max 10): 10 if `hasLicense`, otherwise 0.
+   - No backlog (max 15): open issues plus open pull requests of 0 gives 15, 1-3 gives 10, 4-10 gives 5, more gives 0. (Added by status-and-hardening.)
    - Not archived (max 15): 15 if not archived, otherwise 0.
 2. THE Engine SHALL return the score as an integer from 0 to 100, with the points from each part.
-3. THE Engine SHALL label scores 70-100 "Easy to revive", 40-69 "Hard but possible", and 0-39 "Let it rest".
+3. THE Engine SHALL label scores 70-100 "Easy to revive", 40-69 "Hard but possible", and 0-39 "Let it rest", except that a repository with status complete is labeled "Complete, resting peacefully" (status-and-hardening Requirement 1.3).
 
 ## Requirement 5: Caching
 
@@ -112,7 +116,7 @@ The core engine turns a public GitHub repository URL into a validated `VitalSign
 1. WHEN `POST /api/vitals` receives `{ "url": string }` with a valid GitHub URL THE Engine SHALL respond with status 200 and the VitalSigns JSON.
 2. IF the body is not JSON or does not match `{ url: string }` THEN THE Engine SHALL respond with status 400 and code `INVALID_REQUEST`.
 3. WHEN any request fails THE Engine SHALL respond with `{ "error": { "code", "message" } }`, where `message` is a coroner message that says what happened and what to do next.
-4. THE Engine SHALL use these statuses: `INVALID_REQUEST` 400, `INVALID_URL` 400, `REPO_NOT_FOUND` 404, `RATE_LIMITED` 429, `NETWORK_ERROR` 502, `UPSTREAM_ERROR` 502, `GITHUB_RATE_LIMITED` 503, `INTERNAL_ERROR` 500.
+4. THE Engine SHALL use these statuses: `INVALID_REQUEST` 400, `INVALID_URL` 400, `REPO_NOT_FOUND` 404, `RATE_LIMITED` 429, `NETWORK_ERROR` 502, `UPSTREAM_ERROR` 502, `GITHUB_RATE_LIMITED` 503, `AI_FAILED` 502, `DAILY_LIMIT` 503, `INTERNAL_ERROR` 500.
 5. THE Engine SHALL NOT include stack traces, tokens, or upstream response bodies in any response.
 
 ## Requirement 8: Home page
@@ -121,4 +125,4 @@ The core engine turns a public GitHub repository URL into a validated `VitalSign
 
 ## Honesty
 
-1. WHERE a value is unknown THE Engine SHALL return `null`. It SHALL NOT substitute a guess. For example, `lastCommitDate` does not fall back to `pushed_at`.
+1. WHERE a value is unknown THE Engine SHALL return `null`. It SHALL NOT substitute a guess. For example, `lastRealCommitDate` does not fall back to `pushed_at`.

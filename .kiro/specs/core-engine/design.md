@@ -49,17 +49,18 @@ Only `https` is accepted, as the requirement states. URLs without a scheme or wi
 
 ## GitHub requests
 
-All requests go to `https://api.github.com`. Headers: `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2022-11-28`, `User-Agent: seance`, and `Authorization: Bearer <token>` when a token is set. Each request has a 10-second `AbortSignal.timeout`.
+All requests go to `https://api.github.com`. Headers: `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2022-11-28`, `User-Agent: seance`, and `Authorization: Bearer <token>` when a token is set. Each request has a 10-second `AbortSignal.timeout`, shared across its redirects. Redirects (301, 302, 303, 307, 308) are followed by hand with `redirect: "manual"`, at most 3 hops, and only to `https://api.github.com`; anything else is `UPSTREAM_ERROR`. Renamed and transferred repositories answer 301 to `/repositories/{id}`. (Added by status-and-hardening.)
 
 | Data | Endpoint | Notes |
 | --- | --- | --- |
 | Metadata | `GET /repos/{o}/{r}` | 404 gives `REPO_NOT_FOUND`. |
 | Commits | `GET /repos/{o}/{r}/commits?per_page=100` | Default branch. 409 means empty repo, so the result is `[]`. |
 | Issues | `GET /repos/{o}/{r}/issues?state=all&sort=created&direction=desc&per_page=100` | Drop items with `pull_request`, keep the first 30. 410 means issues are disabled, so the result is `[]`. Only one page is fetched, so a repo with many PRs can yield fewer than 30 issues. `samples.issues` reports the real count. |
+| Open pull requests | `GET /repos/{o}/{r}/pulls?state=open&sort=created&direction=asc&per_page=100` | Oldest first, so the oldest open PR is always in the page. 100 results means the count is a lower bound. (Added by status-and-hardening.) 404 means pull requests are disabled, so the result is `[]`. |
 | Forks | `GET /repos/{o}/{r}/forks?sort=newest&per_page=100` | GitHub can't sort forks by push date, so the engine sorts these 100 by `pushed_at` and keeps 5. For repos with more than 100 forks this is the 5 most recently pushed among the 100 newest. |
 | README | `GET /repos/{o}/{r}/readme` with `Accept: application/vnd.github.raw+json` | Raw text. 404 means no README, so the result is `null`. Truncated to 6000 characters. |
 
-The five requests run with `Promise.allSettled`. Errors are chosen in a fixed priority order (Requirement 2.12), so the result doesn't depend on which request finished first.
+The six requests run with `Promise.allSettled`. Errors are chosen in a fixed priority order (Requirement 2.12), so the result doesn't depend on which request finished first.
 
 Status mapping, applied per request after the endpoint-specific cases above: 403 and 429 give `GITHUB_RATE_LIMITED`. Any other non-2xx gives `UPSTREAM_ERROR`. A thrown `fetch` or timeout gives `NETWORK_ERROR`. A Zod failure gives `UPSTREAM_ERROR`. Each failure throws a `GitHubError` with a code and the HTTP status. The response body is never copied into the error.
 
@@ -83,24 +84,32 @@ type VitalSigns = {
   };
   recentIssueTitles: string[];       // first 15 sampled issues; added by the ai-autopsy spec
   activeForks: { fullName: string; url: string; pushedAt: string }[]; // at most 5; added by the seance-ui spec
-  lastCommitDate: string | null;
-  daysSinceLastCommit: number | null;
+  renamedFrom: string | null;        // requested owner/repo when GitHub redirected it; added by status-and-hardening
+  forkOf: { parent: Link; source: Link } | null; // added by status-and-hardening
+  lastRealCommitDate: string | null; // human commits only; replaces lastCommitDate
+  daysSinceLastRealCommit: number | null; // replaces daysSinceLastCommit
   commitsPerYear: { year: number; commits: number }[]; // exactly 5, ascending
   percentUnansweredIssues: number | null;              // 0-100, unrounded
   archived: boolean;
   hasLicense: boolean;
   activeForkCount: number;                             // 0-5
+  backlog: { openIssues: number; openPullRequests: number; pullRequestLimitReached: boolean; daysSinceOldestOpenPullRequest: number | null };
+  readmeSignal: "deprecated" | "moved" | "seeking-maintainer" | "none";
+  movedTo: Link | null;
+  status: "alive" | "complete" | "dead";
+  statusReasons: string[];                             // 1-8 sentences
   samples: {
-    commits: number;               // commits in the sample, 0-100
+    commits: number;               // commits in the sample, 0-100, bots included
     commitLimitReached: boolean;   // true when 100 were returned, so older years may be undercounted
+    botCommits: number;            // bot commits in the sample, ignored for dates and commitsPerYear
     issues: number;                // issues in the sample, 0-30
     forks: number;                 // forks in the sample, 0-5
   };
   readme: { text: string; truncated: boolean } | null;
   revival: {
     score: number;                 // integer 0-100
-    label: "Easy to revive" | "Hard but possible" | "Let it rest";
-    breakdown: { recency: number; issues: number; forks: number; license: number; notArchived: number };
+    label: "Easy to revive" | "Hard but possible" | "Let it rest" | "Complete, resting peacefully";
+    breakdown: { recency: number; issues: number; forks: number; license: number; noBacklog: number; notArchived: number };
   };
 };
 ```
@@ -111,9 +120,9 @@ Commit date is `commit.committer.date`, falling back to `commit.author.date`. Co
 
 ## Revival Score
 
-`revivalScore(inputs)` takes `{ daysSinceLastCommit, percentUnansweredIssues, activeForkCount, hasLicense, archived }` and applies the formula in Requirement 4 exactly. To keep the function total, it clamps `percentUnansweredIssues` to 0-100, clamps a negative `daysSinceLastCommit` to 0, and floors and clamps `activeForkCount` to at least 0. A `null` `daysSinceLastCommit` gives 0 recency points.
+`revivalScore(inputs, status?)` takes `{ daysSinceLastRealCommit, percentUnansweredIssues, activeForkCount, hasLicense, archived, backlog }` and applies the formula in Requirement 4 exactly: recency max 25 (25/19/13/6/0 at 180/365/730/1460 days), issue responsiveness max 20, active forks max 15, license max 10, no backlog max 15 (0 gives 15, 1-3 gives 10, 4-10 gives 5, more gives 0), not archived max 15. `backlog` is GitHub's `open_issues_count`, which counts open issues and open pull requests. The score is the sum of the breakdown. To keep the function total, it clamps `percentUnansweredIssues` to 0-100, clamps a negative `daysSinceLastRealCommit` to 0, and floors and clamps `activeForkCount` and `backlog` to at least 0. A `null` `daysSinceLastRealCommit` gives 0 recency points.
 
-`labelFor(score)`: 70 or more gives "Easy to revive", 40 or more gives "Hard but possible", anything lower gives "Let it rest".
+`labelFor(score)`: 70 or more gives "Easy to revive", 40 or more gives "Hard but possible", anything lower gives "Let it rest". `revivalLabel(score, status)` returns "Complete, resting peacefully" for status complete, and `labelFor(score)` otherwise.
 
 ## Cache and rate limiter
 
@@ -135,6 +144,8 @@ Commit date is `commit.committer.date`, falling back to `commit.author.date`. Co
 | `GITHUB_RATE_LIMITED` | 503 | GitHub's records office has shut its doors for now. Wait a few minutes and try again. |
 | `NETWORK_ERROR` | 502 | The line to GitHub's graveyard went dead. Try again in a moment. |
 | `UPSTREAM_ERROR` | 502 | GitHub sent back a garbled message from beyond. Try again in a few minutes. |
+| `AI_FAILED` | 502 | The coroner's notes came back unreadable. Try again in a minute. |
+| `DAILY_LIMIT` | 503 | The coroner has gone home for the night. Come back tomorrow. |
 | `INTERNAL_ERROR` | 500 | Something went wrong in the morgue. Try again, and report it if it keeps happening. |
 
 Response shape: `{ "error": { "code": "...", "message": "..." } }`.
@@ -146,11 +157,11 @@ The handler catches only `EngineError` and `GitHubError` by type. An unexpected 
 Each property is tested with fast-check in `src/lib/*.property.test.ts`.
 
 - **P1:** For any valid score inputs, `revivalScore(i).score` is an integer with 0 <= score <= 100.
-- **P2:** For any inputs with non-null `daysSinceLastCommit = d`, and any `d2` with 0 <= `d2` <= `d`, the score with `d2` is greater than or equal to the score with `d`.
+- **P2:** For any inputs with non-null `daysSinceLastRealCommit = d`, and any `d2` with 0 <= `d2` <= `d`, the score with `d2` is greater than or equal to the score with `d`.
 - **P3:** `score({ ...i, archived: true }) <= score(i)`.
 - **P4:** `score({ ...i, activeForkCount: i.activeForkCount + 1 }) >= score(i)`.
 - **P5:** `score({ ...i, hasLicense: false }) <= score(i)`.
-- **P6:** `label` is "Easy to revive" when the score is 70 or more, "Hard but possible" when it is 40-69, and "Let it rest" otherwise.
+- **P6:** `label` is "Easy to revive" when the score is 70 or more, "Hard but possible" when it is 40-69, and "Let it rest" otherwise, except status complete, which is always "Complete, resting peacefully". The score also equals the sum of its breakdown, and a bigger backlog never raises it.
 - **P7:** For any valid owner and repo, `parseRepoUrl(formatRepoUrl(o, r))` returns `{ owner: o, repo: r }`. The same holds after adding any mix of `www.`, a `.git` suffix, a trailing slash, and an extra path.
 - **P8:** For any list of commit dates and any `now`, `commitsPerYear` has exactly 5 entries, all integers >= 0, for consecutive years ending at the UTC year of `now`.
 

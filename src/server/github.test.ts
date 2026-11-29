@@ -1,40 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { commitAt, daysAgo, repoMeta } from "../../test/fixtures";
+import { daysAgo } from "../../test/fixtures";
+import { delayed, fakeGitHub, json, status, type Kind, type Reply } from "../../test/fakeGitHub";
 import { createGitHubClient, GitHubError, type FetchFn } from "./github";
-
-type Kind = "repo" | "commits" | "issues" | "forks" | "readme";
-type Reply = () => Response | Promise<Response>;
-
-const json = (body: unknown, status = 200) => () =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
-const status = (code: number) => () => new Response("{}", { status: code });
-const delayed = (ms: number, reply: Reply): Reply => () =>
-  new Promise((resolve) => setTimeout(() => resolve(reply()), ms));
-
-const defaults: Record<Kind, Reply> = {
-  repo: json(repoMeta()),
-  commits: json([commitAt(daysAgo(1)), commitAt(daysAgo(2))]),
-  issues: json([
-    { title: "Bug A", comments: 0 },
-    { title: "PR B", comments: 2, pull_request: { url: "pr" } },
-    { title: "Bug C", comments: 1 },
-  ]),
-  forks: json([
-    { full_name: "old/fork", pushed_at: daysAgo(400) },
-    { full_name: "new/fork", pushed_at: daysAgo(3) },
-  ]),
-  readme: () => new Response("# Hello", { status: 200 }),
-};
-
-function fakeGitHub(overrides: Partial<Record<Kind, Reply>> = {}) {
-  const calls: { url: string; headers: Headers }[] = [];
-  const fetch: FetchFn = async (url, init) => {
-    calls.push({ url, headers: new Headers(init.headers) });
-    const kind = (new URL(url).pathname.split("/")[4] ?? "repo") as Kind;
-    return (overrides[kind] ?? defaults[kind])();
-  };
-  return { fetch, calls };
-}
 
 const ref = { owner: "acme", repo: "widget" };
 
@@ -48,7 +15,7 @@ async function failure(promise: Promise<unknown>): Promise<GitHubError> {
 }
 
 describe("fetchSnapshot: success", () => {
-  it("requests all five endpoints and shapes the snapshot", async () => {
+  it("requests all six endpoints and shapes the snapshot", async () => {
     const gh = fakeGitHub();
     const snap = await createGitHubClient({ fetch: gh.fetch }).fetchSnapshot(ref);
 
@@ -57,8 +24,10 @@ describe("fetchSnapshot: success", () => {
       "/repos/acme/widget/commits",
       "/repos/acme/widget/forks",
       "/repos/acme/widget/issues",
+      "/repos/acme/widget/pulls",
       "/repos/acme/widget/readme",
     ]);
+    expect(snap.pulls).toEqual([{ created_at: daysAgo(30) }]);
     expect(snap.commits).toHaveLength(2);
     expect(snap.issues).toEqual([
       { title: "Bug A", comments: 0 },
@@ -78,6 +47,12 @@ describe("fetchSnapshot: success", () => {
       state: "all",
       sort: "created",
       direction: "desc",
+      per_page: "100",
+    });
+    expect(Object.fromEntries(new URL(find("/pulls")!.url).searchParams)).toEqual({
+      state: "open",
+      sort: "created",
+      direction: "asc",
       per_page: "100",
     });
     expect(find("/readme")!.headers.get("accept")).toBe("application/vnd.github.raw+json");
@@ -150,7 +125,7 @@ describe("fetchSnapshot: typed errors", () => {
     expect(e.code).toBe("REPO_NOT_FOUND");
   });
 
-  it("orders non-metadata failures as commits, issues, forks, README", async () => {
+  it("orders non-metadata failures as commits, issues, pulls, forks, README", async () => {
     const gh = fakeGitHub({ readme: status(403), forks: delayed(10, status(500)) });
     const e = await failure(createGitHubClient({ fetch: gh.fetch }).fetchSnapshot(ref));
     expect(e.code).toBe("UPSTREAM_ERROR");

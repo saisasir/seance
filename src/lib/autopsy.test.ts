@@ -43,7 +43,7 @@ describe("parseAutopsyText", () => {
   });
 
   it("lists each schema problem with its path", () => {
-    const parsed = parseAutopsyText(JSON.stringify({ ...valid, confidence: "certain", whatBrokeIt: ["one"] }));
+    const parsed = parseAutopsyText(JSON.stringify({ ...valid, confidence: "certain", whatBrokeIt: [] }));
     expect(parsed.ok).toBe(false);
     if (!parsed.ok) {
       expect(parsed.error).toContain("- confidence:");
@@ -64,7 +64,8 @@ describe("autopsySchema bounds", () => {
   });
 
   it("enforces array sizes", () => {
-    expect(ok({ ...valid, whatBrokeIt: ["a"] })).toBe(false);
+    expect(ok({ ...valid, whatBrokeIt: [] })).toBe(false);
+    expect(ok({ ...valid, whatBrokeIt: ["Nothing is broken."] })).toBe(true);
     expect(ok({ ...valid, whatBrokeIt: Array(6).fill("a") })).toBe(false);
     expect(ok({ ...valid, resurrectionSteps: ["Fix a", "Fix b"] })).toBe(false);
     expect(ok({ ...valid, resurrectionSteps: Array(7).fill("Fix it") })).toBe(false);

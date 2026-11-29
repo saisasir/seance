@@ -12,7 +12,9 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "samples": "tsx --conditions=react-server scripts/generate-samples.ts",
+    "benchmark": "tsx --conditions=react-server benchmark/run.ts"
   },
   "dependencies": {
     "next": "^16.4.6",
@@ -34,6 +36,7 @@
     "jsdom": "26.1.0",
     "postcss": "^8.5.34",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "~5.9.3",
     "vite": "^6.4.6",
     "vitest": "^4.1.12"

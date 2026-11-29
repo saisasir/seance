@@ -1,4 +1,6 @@
 import type { ErrorCode } from "./errors";
+import type { ScoreBreakdown } from "./score";
+import type { RepoStatus } from "./status";
 
 // All user-facing text in the coroner voice lives here. See .kiro/steering/voice.md.
 
@@ -46,6 +48,80 @@ export const GHOST_LINES: Record<SectionId, string> = {
   alternatives: "If this grave feels too deep, visit the neighbors.",
   evidence: "I show my work, because ghosts have standards.",
 };
+
+/** Section lines that change with the status. Same rules: one sentence, at most 15 words. */
+export const GHOST_LINES_BY_STATUS: Record<RepoStatus, Partial<Record<SectionId, string>>> = {
+  dead: {},
+  complete: {
+    header: "Good news, mourners: this one is resting, not rotting.",
+    cause: "Quiet is not dead; sometimes the work is simply done.",
+    score: "Here the number measures health, not how hard a revival would be.",
+    broke: "I checked twice and found nothing broken.",
+    steps: "No resurrection needed, just a little care if you move in.",
+  },
+  alive: {
+    header: "False alarm, mourners: this patient still has a pulse.",
+    cause: "Here is what keeps this one out of my morgue.",
+    broke: "Even the living have aches, so here they are.",
+    steps: "No shovel needed, just some care and attention.",
+  },
+};
+
+export function ghostLine(section: SectionId, status: RepoStatus = "dead"): string {
+  return GHOST_LINES_BY_STATUS[status][section] ?? GHOST_LINES[section];
+}
+
+export type StatusCopy = {
+  badge: string;
+  certificate: string;
+  timeLabel: string;
+  causeTitle: string;
+  brokeTitle: string;
+  stepsTitle: string;
+  scoreTitle: string;
+};
+
+export const STATUS_COPY: Record<RepoStatus, StatusCopy> = {
+  dead: {
+    badge: "Status: Dead",
+    certificate: "Death Certificate",
+    timeLabel: "Time of death",
+    causeTitle: "Cause of death",
+    brokeTitle: "What broke it",
+    stepsTitle: "Resurrection steps",
+    scoreTitle: "Revival Score",
+  },
+  complete: {
+    badge: "Status: Complete",
+    certificate: "Certificate of Completion",
+    timeLabel: "Resting since",
+    causeTitle: "Why it is quiet",
+    brokeTitle: "What is broken",
+    stepsTitle: "Next steps",
+    scoreTitle: "Health score",
+  },
+  alive: {
+    badge: "Status: Alive",
+    certificate: "Proof of Life",
+    timeLabel: "Last pulse",
+    causeTitle: "Why it is still breathing",
+    brokeTitle: "What hurts",
+    stepsTitle: "Next steps",
+    scoreTitle: "Revival Score",
+  },
+};
+
+export const SCORE_PART_LABELS: Record<keyof ScoreBreakdown, string> = {
+  recency: "Recent human commits",
+  issues: "Issue responsiveness",
+  forks: "Active forks",
+  license: "License",
+  noBacklog: "No backlog",
+  notArchived: "Not archived",
+};
+
+export const SCORE_EXPLAINER =
+  "How this score works: six checks on the GitHub data add up to 100, using fixed rules and no AI.";
 
 /** Shown on the home page when the URL field is empty. */
 export const EMPTY_URL_MESSAGE =
@@ -114,6 +190,12 @@ export const ERROR_COPY: Record<UiErrorCode, ErrorCopy> = {
     headline: "That request arrived in pieces.",
     happened: "Séance could not read the request your browser sent.",
     nextStep: "Go back to the front desk and start again.",
+    retry: "home",
+  },
+  DAILY_LIMIT: {
+    headline: "The coroner has gone home for the night.",
+    happened: "Séance has used up today's budget for AI autopsies.",
+    nextStep: "Come back tomorrow, or try one of the famous graves on the front page.",
     retry: "home",
   },
   INTERNAL_ERROR: {

@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "test-on-save",
+      "trigger": "PostFileSave",
+      "description": "On save of src/lib, src/server, or a test file, run the related Vitest tests and report only failures, each with a one-line suggestion.",
+      "matcher": "(src[/\\\\](lib|server)[/\\\\].*\\.tsx?$)|(\\.test\\.tsx?$)|((^|[/\\\\])test[/\\\\].*\\.ts$)",
+      "action": {
+        "type": "agent",
+        "prompt": "A file in src/lib, src/server, or a test file was just saved. Check that it did not break any tests.\n\n1. Run, from the workspace root: npx vitest related \"<saved file path>\" --run --passWithNoTests\n   (vitest related runs the saved file if it is a test, otherwise every test that imports it. Do not run the whole suite.)\n2. If every test passes, say nothing at all. Do not write a success message.\n3. If anything fails, report ONLY the failures, one block per failing test:\n   - `<test file> > <test name>`: what failed, in one short line (expected vs actual, or the error).\n   - Suggestion: ONE line saying the most likely fix, and whether the bug looks like it is in the source or in the test.\n   For a fast-check property failure, include the shrunk counterexample in the first line.\n4. If Vitest itself cannot run (config error, import error, TypeScript syntax error), report that as one failure with a one-line suggestion.\n\nRules: do not edit any file, do not re-run in a loop, do not show passing tests, and do not paste stack traces. Keep the whole report short."
+      }
+    }
+  ]
+}

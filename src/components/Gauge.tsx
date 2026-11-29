@@ -12,13 +12,13 @@ export const clampScore = (score: number): number =>
  * Half-circle Revival Score gauge. The score is real text, not only drawing, so screen readers read it.
  * The label gets a "stamped" animation, which motion-safe: turns off for reduced motion.
  */
-export function Gauge({ score, label }: { score: number; label: string }) {
+export function Gauge({ score, label, title = "Revival Score" }: { score: number; label: string; title?: string }) {
   const value = clampScore(score);
 
   return (
     <figure className="mx-auto w-full max-w-xs text-center" data-testid="gauge">
       <div className="relative">
-        <svg viewBox="0 0 200 108" role="img" aria-label="Revival Score gauge" className="w-full">
+        <svg viewBox="0 0 200 108" role="img" aria-label={`${title} gauge`} className="w-full">
           <path d={ARC} fill="none" strokeWidth="16" className="stroke-crypt-700" />
           <path
             d={ARC}

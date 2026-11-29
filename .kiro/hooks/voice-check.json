@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "voice-check",
+      "trigger": "PostFileSave",
+      "description": "On save of a component or app file, check user-facing text against .kiro/steering/voice.md. Flags error messages with no next step and text that is longer than needed.",
+      "matcher": "src[/\\\\](components|app)[/\\\\].*\\.tsx$",
+      "action": {
+        "type": "agent",
+        "prompt": "A UI file in src/components or src/app was just saved. Check its user-facing text against .kiro/steering/voice.md.\n\nIf the saved file is a test (*.test.tsx), do nothing. Otherwise read .kiro/steering/voice.md and the saved file.\n\nUser-facing text means: JSX text, button and link labels, placeholder, title, alt, aria-label, aria-live and status messages, and any string literal rendered to the user. It does NOT mean class names, test ids, code identifiers, or text that comes from props or the API (for example the AI's own wording).\n\nFlag only these problems:\n1. ERROR WITHOUT A NEXT STEP: any message about something that failed, was rejected, or is missing, that does not say both what happened AND what the user should do next (for example \"Check the URL and try again.\" or \"Wait a minute and ring again.\"). This is the most important check.\n2. LONGER THAN NEEDED: text with filler, repeated ideas, a second sentence that adds nothing, or an error longer than two short sentences. Ghost-guide lines must be one sentence of at most 15 words.\n3. OFF VOICE: text that is cold or generic where it is the main message of a screen, mean toward the user, or about a real person. Clarity comes first and jokes second, so do not demand a joke in plain labels such as \"GitHub repository URL\", and never flag a clear message just for being plain.\n\nReport format, one bullet per problem and nothing else:\n- `<file>:<line>` \"<the text>\" - <which problem> - Suggested: \"<shorter or clearer replacement in the coroner voice>\"\n\nIf there are no problems, say nothing at all. Do not edit the file, and do not list text that is fine."
+      }
+    }
+  ]
+}

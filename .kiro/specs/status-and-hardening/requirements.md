@@ -1,0 +1,165 @@
+# Requirements: Séance status and hardening
+
+## Introduction
+
+Séance treats every quiet repository as dead. This feature classifies a repository as alive, complete, or dead, makes the data and the AI output harder to fool, and protects the service from abuse and cost. It extends the core engine, AI autopsy, and UI specs. It adds no accounts, no database, and no background jobs.
+
+## Glossary
+
+- **Real commit**: a commit whose author is not a bot (see Requirement 2.1).
+- **Backlog**: open issues plus open pull requests. GitHub's `open_issues_count` already counts both.
+- **Status**: `alive`, `complete`, or `dead`, computed by code from fixed rules.
+- **README signal**: `deprecated`, `moved`, `seeking-maintainer`, or `none`, detected in the README.
+- **Saved example report**: a report for one of the three example repositories, generated ahead of time and committed as JSON.
+- **Stale for N days**: `daysSinceLastRealCommit` is `null` (no real commit in the sample) or at least N. For the 365-day rules the comparison is strictly greater than 365, so a commit exactly 365 days ago still counts as alive.
+
+## Resolved conflicts
+
+These parts of the brief contradict each other. This spec resolves them as follows:
+
+1. **Moved vs. P1.** Rule 1.3 checks `moved` before `alive`, but P1 lists only archived and deprecated as exceptions. Rule 1.3 wins: a moved repository is dead even with recent commits, because the last commit is often the one that announces the move. P1 reads "alive unless archived, deprecated, or moved".
+2. **Seeking a maintainer vs. no backlog.** Rule 4.3 makes seeking-maintainer a dead signal, but rule 1.4 and P3 say a repository with no backlog that is not archived, deprecated, or moved is never dead. Rule 1.4 wins: it says "never", and P3 tests it.
+3. **Decay through closed issues.** The unanswered share is measured over recent issues in any state. Without a guard, a repository with 0 open issues could still be dead because closed issues had no reply. The rule 1.4 guard is applied before the decay rule, so this cannot happen.
+4. **Bot message rule.** Requirement 2.1 ignores dependency-bump messages "only when made by a bot". Every bot commit is already ignored, so this clause adds nothing and has no separate code.
+5. **Archived date.** GitHub's REST API has no archive date. The date check (3.1) accepts the last real commit date and `pushed_at`.
+
+## Group 1: Status classification
+
+### Requirement 1.1: `classifyStatus`
+
+1. THE Engine SHALL provide a pure function `classifyStatus(signals)` in `src/lib/status.ts` that returns `{ status, reasons }`, where `status` is `"alive"`, `"complete"`, or `"dead"` and `reasons` holds 1 to 8 plain sentences.
+2. THE signals SHALL be `daysSinceLastRealCommit`, `openIssueCount`, `percentUnansweredIssues`, `issuesSampled`, `openPullRequestCount`, `daysSinceOldestOpenPullRequest`, `archived`, `readmeSignal`, `movedTo` (an `owner/repo` or `null`), `stars`, and `forks`. `stars` and `forks` do not change the status.
+
+### Requirement 1.2: Rules
+
+THE Engine SHALL apply these rules in order. The first rule that matches decides the status. WHEN the status is dead, `reasons` SHALL list every dead rule that holds.
+
+1. WHEN the repository is archived THEN dead.
+2. WHEN `readmeSignal` is `deprecated` THEN dead.
+3. **No-backlog guard:** IF `openIssueCount` is 0, `openPullRequestCount` is 0, the repository is not archived, and `readmeSignal` is neither `deprecated` nor `moved`, THEN rules 4 and 6 SHALL NOT apply.
+4. **Decay:** WHEN the repository is stale for 730 days AND either (`percentUnansweredIssues` is at least 50 and `issuesSampled` is at least 5) or (`openPullRequestCount` is at least 3 and the oldest open pull request is at least 365 days old) THEN dead.
+5. WHEN `readmeSignal` is `moved` THEN dead. The reason SHALL say the project moved, and SHALL name the new location only when `movedTo` is set.
+6. WHEN `readmeSignal` is `seeking-maintainer` AND the repository is stale for more than 365 days THEN dead.
+7. WHEN `daysSinceLastRealCommit` is at most 365 THEN alive.
+8. Otherwise complete.
+
+### Requirement 1.3: Revival Score
+
+1. THE Revival Score SHALL be the sum of:
+   - **Recency** (max 25): at most 180 days gives 25, at most 365 gives 19, at most 730 gives 13, at most 1460 gives 6, otherwise 0. `null` gives 0.
+   - **Issue responsiveness** (max 20): unchanged.
+   - **Active forks** (max 15): unchanged.
+   - **License** (max 10): unchanged.
+   - **No backlog** (max 15): a backlog of 0 gives 15, 1 to 3 gives 10, 4 to 10 gives 5, more gives 0.
+   - **Not archived** (max 15): unchanged.
+2. THE score SHALL be an integer from 0 to 100 equal to the sum of its breakdown.
+3. THE labels SHALL stay the same, except that WHEN the status is complete THE label SHALL be "Complete, resting peacefully".
+
+### Requirement 1.4: Status in VitalSigns and the AI input
+
+1. THE Engine SHALL add `status`, `statusReasons`, `readmeSignal`, `movedTo`, and `backlog` (open issues, open pull requests, whether the pull request list hit its limit, and the age of the oldest open pull request) to VitalSigns.
+2. THE AI input SHALL include the status and the reasons. THE system prompt SHALL tell the model to explain why the repository is quiet, using the reasons, and never to contradict the status.
+3. WHEN the status is complete THE Engine SHALL replace `whatBrokeIt` with one fixed sentence saying nothing is broken, whatever the model wrote. THE prompt SHALL tell the model not to invent problems.
+
+### Requirement 1.5: Status in the UI
+
+1. THE report SHALL show a status badge that reads "Status: Alive", "Status: Complete", or "Status: Dead".
+2. WHEN the status is complete THE report SHALL use a calm card with the green accent instead of the tombstone, title the cause section "Why it is quiet", and title the score "Health score".
+3. THE report SHALL list the status reasons under the header.
+4. THE example buttons SHALL be `atom/atom` and `ariya/phantomjs` (archived, so dead) and `douglascrockford/JSON-js` (complete).
+
+## Group 2: Honest data
+
+### Requirement 2.1: Bot commits
+
+1. THE Engine SHALL treat a commit as a bot commit WHEN its GitHub author's `type` is `Bot`, or its author login ends with `[bot]`. WHEN the commit has no linked GitHub author THE git author name SHALL be checked instead.
+2. THE Engine SHALL ignore bot commits when computing `lastRealCommitDate`, `daysSinceLastRealCommit`, and `commitsPerYear`. These names replace `lastCommitDate` and `daysSinceLastCommit`.
+3. THE Engine SHALL add `botCommits` to `samples`.
+
+### Requirement 2.2: Forks
+
+1. WHEN the repository is a fork THE Engine SHALL add `forkOf: { parent, source }`, each with a full name and a GitHub URL.
+2. THE report SHALL show "This is a fork of {parent}. Analyze the original?" with a link to the report for the parent.
+
+### Requirement 2.3: Sampling honesty
+
+1. THE report SHALL say exactly what was sampled, for example "Based on the last 100 commits and 26 issues.", and how many bot commits were ignored.
+2. WHEN the commit sample hit 100, the issue sample hit 30, or the pull request list hit 100, THE report SHALL say the related numbers may be undercounted.
+
+### Requirement 2.4: Renames and redirects
+
+1. THE GitHub client SHALL follow `301`, `302`, `307`, and `308` redirects itself, up to 3 hops, and only to `https://api.github.com`, so the token never leaves GitHub's API host. A redirect anywhere else SHALL fail with `UPSTREAM_ERROR`.
+2. THE Engine SHALL take the owner and repo from GitHub's `full_name`, and SHALL set `renamedFrom` to the requested name WHEN it differs, ignoring case.
+3. THE report SHALL show the canonical name and, WHEN renamed, a note with the old name.
+
+## Group 3: Trustworthy AI
+
+### Requirement 3.1: Date check
+
+1. AFTER the AI responds THE Engine SHALL keep `timeOfDeath.date` only WHEN it equals the UTC `YYYY-MM-DD` of the last real commit or of `pushed_at`.
+2. OTHERWISE THE Engine SHALL set the date to "unknown", replace the reason with a fixed sentence, and add an evidence note. Neither SHALL repeat the rejected date.
+3. THE prompt SHALL list the allowed dates.
+
+### Requirement 3.2: Alternatives check
+
+1. THE AI schema SHALL add an optional `repo` (`owner/name`) to each modern alternative.
+2. THE Engine SHALL check each alternative with one GitHub repository search, at most 3 per report, on the server:
+   - WHEN `repo` is a valid `owner/name`, search `repo:{owner/name}`. A match is that exact repository. GitHub answers `422` when it does not exist, which counts as not found.
+   - OTHERWISE, search the cleaned name with `in:name fork:false archived:false`, sorted by stars. A match has the same name after removing case and punctuation.
+   - A match SHALL also be public, not a fork, not archived, and have at least 1,000 stars (5,000 for a name-only search) to count as well known.
+3. THE Engine SHALL drop alternatives with no match, mark matched ones `verified: true` with the repository URL from GitHub, and mark ones whose search failed `verified: false` with no URL. A failed search SHALL NOT fail the report.
+4. THE report SHALL show "No verified alternatives found." WHEN no alternative is verified.
+
+### Requirement 3.3: Honesty and injection
+
+1. THE prompt SHALL keep the existing untrusted-text delimiters and rules.
+2. THE status, the score, the dates, and the alternative links SHALL come from code and GitHub, never from the README, so README text cannot change them.
+
+## Group 4: README signals
+
+1. THE Engine SHALL provide a pure function `detectReadmeSignal(text)` that returns `deprecated`, `moved`, `seeking-maintainer`, or `none`, case-insensitively, checked in that priority order.
+   - **Deprecated phrases:** "deprecated", "no longer maintained", "unmaintained", "end of life", "archived", "not maintained".
+   - **Moved phrases:** "moved to", "has moved", "renamed to", "superseded by", "replaced by", and "use X instead" (X is up to 3 words).
+   - **Seeking-maintainer phrases:** "looking for maintainer", "seeking maintainer", "help wanted: maintainer", "adopt this". An "a" or "new" before "maintainer" and a plural "maintainers" are also accepted.
+2. THE function SHALL scan only the first 2,000 characters, and SHALL ignore fenced code blocks (backtick and tilde fences), inline code, and `<pre>` and `<code>` elements.
+3. WHEN the signal is moved THE Engine SHALL take the first `github.com/{owner}/{repo}` URL within 300 characters after the phrase as `movedTo`, unless it is the repository itself.
+
+## Group 5: Abuse and cost protection
+
+### Requirement 5.1: Daily AI cap
+
+1. THE Engine SHALL allow at most `DAILY_AI_LIMIT` Anthropic requests per UTC day per server instance, counting retries. The default SHALL be 200, 0 SHALL turn the AI off, and a value that is not a whole number SHALL fail at startup.
+2. WHEN the cap is reached THE Engine SHALL return `DAILY_LIMIT` with status 503 and the message "The coroner has gone home for the night. Come back tomorrow." It SHALL check the cap before calling GitHub, so a capped request costs no GitHub quota.
+3. THE per-IP limit of 10 requests per minute SHALL stay as it is.
+4. THE UI SHALL have a `DAILY_LIMIT` error screen whose button goes home, where the example graves still work.
+
+### Requirement 5.2: Saved example reports
+
+1. THE repository SHALL hold one JSON file per example in `src/lib/sampleReports/`. A file is either a validated saved report or a "not generated" marker.
+2. WHEN a live autopsy for an example repository fails for any reason inside the service THE Engine SHALL serve its saved report with `savedExample.savedAt`. Requests blocked by the per-IP limit are not served a saved report.
+3. THE report SHALL show "Saved example report from {date}".
+4. `scripts/generate-samples.ts`, run by hand, SHALL build the files from real GitHub and Anthropic data through the same engine, and SHALL never save a fallback as a new sample.
+
+### Requirement 5.3: GitHub token and health route
+
+1. `GET /api/health` SHALL return `{ ok: true, githubAuth }`, where `githubAuth` says whether `GITHUB_TOKEN` is set.
+2. WHEN `NODE_ENV` is `production` and the token is missing THE Engine SHALL log one warning per server instance, and SHALL never log secret values.
+
+## Group 6: Score transparency
+
+1. THE report SHALL show each breakdown part as "points out of max" (recency, issue responsiveness, active forks, license, no backlog, not archived), with a one-line "How this score works" explainer.
+2. `benchmark/repos.json` SHALL list 15 candidate repositories (5 meant as alive, 5 as complete, 5 as dead). `expected` SHALL be "TODO" unless the label was checked against the GitHub API.
+3. `benchmark/run.ts` SHALL fetch each repository, compute VitalSigns (status and score, no AI), and print expected status, actual status, match, score, label, and the first reason.
+
+## Correctness properties
+
+- **P1:** WHEN `daysSinceLastRealCommit` is at most 365, the status is alive, unless the repository is archived, deprecated, or moved, which makes it dead.
+- **P2:** An archived or deprecated repository is never complete or alive.
+- **P3:** A repository with 0 open issues, 0 open pull requests, not archived, and no deprecated or moved signal is never dead.
+- **P4:** `classifyStatus` is deterministic and always returns one of the three statuses with at least one reason.
+- **P5:** The Revival Score is an integer from 0 to 100, and the breakdown sums to it.
+- **P6:** Adding bot-only commits never changes `daysSinceLastRealCommit` or `commitsPerYear`.
+- **P7:** For any AI response, a `timeOfDeath.date` that is not an allowed date is replaced with "unknown".
+- **P8:** Alternatives that fail verification never appear in the final report.
+- **P9:** `detectReadmeSignal` ignores phrases outside the first 2,000 characters and inside code blocks.
+- **P10:** The daily cap never allows more than `DAILY_AI_LIMIT` AI calls in one UTC day.
