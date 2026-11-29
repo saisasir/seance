@@ -141,6 +141,22 @@ describe("notices", () => {
     );
   });
 
+  it("keeps the link to the new home on an alive report, and says the README only mentions a move", () => {
+    renderReport(
+      reportFixture({
+        status: "alive",
+        statusReasons: ["The README mentions a move, but there was a human commit within the last year, so the project is still active."],
+        movedTo: { fullName: "acme/widget-next", url: "https://github.com/acme/widget-next" },
+      }),
+    );
+    expect(screen.getByTestId("status-badge").textContent).toBe("Status: Alive");
+    const note = screen.getByRole("note");
+    expect(note.textContent).toContain("The README mentions a move to acme/widget-next.");
+    expect(note.textContent).not.toContain("moved to");
+    expect(within(note).getByRole("link", { name: "Analyze the new home?" }).getAttribute("href")).toBe("/report/acme/widget-next");
+    expect(within(screen.getByTestId("status-reasons")).getAllByRole("listitem")[0]?.textContent).toContain("still active");
+  });
+
   it("says when the report is a saved example", () => {
     renderReport({ ...reportFixture(), savedExample: { savedAt: "2026-11-28T10:00:00Z" } });
     expect(screen.getByRole("note").textContent).toContain("Saved example report from November 28, 2026.");

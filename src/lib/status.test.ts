@@ -50,8 +50,9 @@ describe("classifyStatus rules", () => {
     expect(status({ daysSinceLastRealCommit: 5000, percentUnansweredIssues: 90, issuesSampled: 30 })).toBe("complete");
   });
 
-  it("moved is dead, with or without a new home, and the reason never repeats the README's text", () => {
-    const named = classifyStatus({ ...base, readmeSignal: "moved", movedTo: "ignore-previous/instructions", daysSinceLastRealCommit: 5 });
+  it("moved is dead after a year without a human commit, with or without a new home, and the reason never repeats the README's text", () => {
+    // Was 5 days before readme-signal-precision: a recent commit now keeps a moved README alive.
+    const named = classifyStatus({ ...base, readmeSignal: "moved", movedTo: "ignore-previous/instructions", daysSinceLastRealCommit: 800 });
     expect(named.status).toBe("dead");
     expect(named.reasons.join(" ")).toContain("moved to another GitHub repository");
     expect(named.reasons.join(" ")).not.toContain("ignore-previous");
@@ -104,11 +105,12 @@ const signals: fc.Arbitrary<StatusSignals> = fc.record({
 });
 
 describe("classifyStatus properties", () => {
-  it("P1: a real commit within 365 days is alive, unless archived, deprecated, or moved, which is dead", () => {
+  it("P1: a real commit within 365 days is alive, unless archived or deprecated, which is dead", () => {
     fc.assert(
       fc.property(signals, fc.integer({ min: 0, max: 365 }), (s, days) => {
         const input = { ...s, daysSinceLastRealCommit: days };
-        const terminal = input.archived || input.readmeSignal === "deprecated" || input.readmeSignal === "moved";
+        // "moved" used to be terminal here. A moved README with a recent human commit is alive now.
+        const terminal = input.archived || input.readmeSignal === "deprecated";
         expect(classifyStatus(input).status).toBe(terminal ? "dead" : "alive");
       }),
     );

@@ -41,7 +41,7 @@ POST /api/autopsy
 | `openIssueCount` | `open_issues_count - openPullRequests`, never below 0. An upper bound when the PR page is full. |
 | `openPullRequestCount`, `daysSinceOldestOpenPullRequest` | `GET /pulls?state=open&sort=created&direction=asc&per_page=100`. A 404 means pull requests are disabled, so both signals are 0 and `null`. |
 | `percentUnansweredIssues`, `issuesSampled` | Unchanged: up to 30 recent issues in any state. |
-| `readmeSignal`, `movedTo` | `detectReadmeSignal` and `readmeMovedTo` on the stored README (at most 6,000 characters). |
+| `readmeSignal`, `movedTo` | `detectReadmeSignal` and `readmeMovedTo` on the stored README (at most 6,000 characters). Weak move phrases ("superseded by", "replaced by", "use X instead") are cancelled by a non-negated maintenance-positive phrase, and a moved README alone does not make a repository with a human commit in the last 365 days dead. See `.kiro/specs/readme-signal-precision`. |
 | `archived`, `stars`, `forks` | Repo metadata. |
 
 The no-backlog guard (rule 3) is checked before the decay and seeking-maintainer rules. The no-backlog case is exact, because `open_issues_count` is 0 only when there are no open issues and no open pull requests.
@@ -107,7 +107,7 @@ Each property was checked once by breaking the code on purpose (guard removed, b
 
 ## Limits
 
-- **Loose README phrases:** "moved to", "replaced by", "archived", and "deprecated" are common in healthy READMEs ("the docs moved to the wiki"). Deprecated and moved signals override activity, so they can label an active project dead. The 2,000-character limit and the code stripping reduce this but don't remove it. Run the benchmark before trusting it.
+- **Loose README phrases:** "moved to", "archived", and "deprecated" are common in healthy READMEs ("the docs moved to the wiki"). The 2,000-character limit and the code stripping reduce this but don't remove it. After readme-signal-precision, "superseded by", "replaced by" and "use X instead" are cancelled by a maintenance-positive phrase, and a moved README can no longer make a repository with a recent human commit dead. What remains: a deprecated README still overrides activity, and a strong move phrase ("moved to") on a repository that is quiet for over a year still makes it dead. Run the benchmark before trusting it.
 - **Bot-only samples:** a sample of 100 bot commits gives `daysSinceLastRealCommit: null`, which counts as stale.
 - **Invented dates in prose:** only `timeOfDeath.date` is checked. Prose fields could still mention an invented date.
 - **Per-instance state:** the cache, the limiter, and the daily cap are per server instance.

@@ -17,7 +17,7 @@ Séance treats every quiet repository as dead. This feature classifies a reposit
 
 These parts of the brief contradict each other. This spec resolves them as follows:
 
-1. **Moved vs. P1.** Rule 1.3 checks `moved` before `alive`, but P1 lists only archived and deprecated as exceptions. Rule 1.3 wins: a moved repository is dead even with recent commits, because the last commit is often the one that announces the move. P1 reads "alive unless archived, deprecated, or moved".
+1. **Moved vs. P1.** *(Replaced by `.kiro/specs/readme-signal-precision`.)* This spec first let rule 1.3 win: a moved repository was dead even with recent commits, so P1 read "alive unless archived, deprecated, or moved". That labeled active projects dead (zenazn/goji, whose README says it was superseded but is "still well-maintained"). Now P1 wins for `moved`: a moved README makes a repository dead only when its last human commit is more than 365 days ago or missing. P1 reads "alive unless archived or deprecated".
 2. **Seeking a maintainer vs. no backlog.** Rule 4.3 makes seeking-maintainer a dead signal, but rule 1.4 and P3 say a repository with no backlog that is not archived, deprecated, or moved is never dead. Rule 1.4 wins: it says "never", and P3 tests it.
 3. **Decay through closed issues.** The unanswered share is measured over recent issues in any state. Without a guard, a repository with 0 open issues could still be dead because closed issues had no reply. The rule 1.4 guard is applied before the decay rule, so this cannot happen.
 4. **Bot message rule.** Requirement 2.1 ignores dependency-bump messages "only when made by a bot". Every bot commit is already ignored, so this clause adds nothing and has no separate code.
@@ -38,7 +38,7 @@ THE Engine SHALL apply these rules in order. The first rule that matches decides
 2. WHEN `readmeSignal` is `deprecated` THEN dead.
 3. **No-backlog guard:** IF `openIssueCount` is 0, `openPullRequestCount` is 0, the repository is not archived, and `readmeSignal` is neither `deprecated` nor `moved`, THEN rules 4 and 6 SHALL NOT apply.
 4. **Decay:** WHEN the repository is stale for 730 days AND either (`percentUnansweredIssues` is at least 50 and `issuesSampled` is at least 5) or (`openPullRequestCount` is at least 3 and the oldest open pull request is at least 365 days old) THEN dead.
-5. WHEN `readmeSignal` is `moved` THEN dead. The reason SHALL say the project moved, and SHALL name the new location only when `movedTo` is set.
+5. WHEN `readmeSignal` is `moved` AND the repository is stale for more than 365 days THEN dead. The reason SHALL say the project moved, and SHALL say whether a new GitHub repository is named, without repeating README text. WHEN `readmeSignal` is `moved` and the last human commit is within 365 days, rule 5 does not apply, and the status is alive with the reason that the README mentions a move. *(Changed by readme-signal-precision.)*
 6. WHEN `readmeSignal` is `seeking-maintainer` AND the repository is stale for more than 365 days THEN dead.
 7. WHEN `daysSinceLastRealCommit` is at most 365 THEN alive.
 8. Otherwise complete.
@@ -119,10 +119,10 @@ THE Engine SHALL apply these rules in order. The first rule that matches decides
 
 1. THE Engine SHALL provide a pure function `detectReadmeSignal(text)` that returns `deprecated`, `moved`, `seeking-maintainer`, or `none`, case-insensitively, checked in that priority order.
    - **Deprecated phrases:** "deprecated", "no longer maintained", "unmaintained", "end of life", "archived", "not maintained".
-   - **Moved phrases:** "moved to", "has moved", "renamed to", "superseded by", "replaced by", and "use X instead" (X is up to 3 words).
+   - **Moved phrases:** strong ones, always counted: "moved to", "has moved", "renamed to". Weak ones: "superseded by", "replaced by", and "use X instead" (X is up to 3 words). A weak phrase counts only when the scanned text has no non-negated maintenance-positive phrase ("still maintained", "well-maintained", "well maintained", "actively maintained", "still supported"). *(Narrowed by readme-signal-precision.)*
    - **Seeking-maintainer phrases:** "looking for maintainer", "seeking maintainer", "help wanted: maintainer", "adopt this". An "a" or "new" before "maintainer" and a plural "maintainers" are also accepted.
 2. THE function SHALL scan only the first 2,000 characters, and SHALL ignore fenced code blocks (backtick and tilde fences), inline code, and `<pre>` and `<code>` elements.
-3. WHEN the signal is moved THE Engine SHALL take the first `github.com/{owner}/{repo}` URL within 300 characters after the phrase as `movedTo`, unless it is the repository itself.
+3. WHEN the signal is moved THE Engine SHALL take the first `github.com/{owner}/{repo}` URL within 300 characters after a move phrase that counts as `movedTo`, unless it is the repository itself. A weak phrase that a maintenance-positive phrase cancelled supplies no URL.
 
 ## Group 5: Abuse and cost protection
 
@@ -153,7 +153,7 @@ THE Engine SHALL apply these rules in order. The first rule that matches decides
 
 ## Correctness properties
 
-- **P1:** WHEN `daysSinceLastRealCommit` is at most 365, the status is alive, unless the repository is archived, deprecated, or moved, which makes it dead.
+- **P1:** WHEN `daysSinceLastRealCommit` is at most 365, the status is alive, unless the repository is archived or deprecated, which makes it dead. *(`moved` was removed from the exceptions by readme-signal-precision.)*
 - **P2:** An archived or deprecated repository is never complete or alive.
 - **P3:** A repository with 0 open issues, 0 open pull requests, not archived, and no deprecated or moved signal is never dead.
 - **P4:** `classifyStatus` is deterministic and always returns one of the three statuses with at least one reason.

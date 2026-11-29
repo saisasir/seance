@@ -16,12 +16,26 @@ const DEPRECATED = new RegExp(
   "i",
 );
 
-const MOVED_PHRASES = new RegExp(
-  `\\b(?:${["moved to", "has moved", "renamed to", "superseded by", "replaced by"].map(phrase).join("|")})\\b` +
-    // "use X instead", where X is one to three words.
-    `|\\buse\\s+\\S+(?:\\s+\\S+){0,2}\\s+instead\\b`,
-  "gi",
-);
+/** Phrases that almost always mean the project really moved. Always counted. */
+const STRONG_MOVE = `\\b(?:${["moved to", "has moved", "renamed to"].map(phrase).join("|")})\\b`;
+
+/**
+ * Phrases that often appear in READMEs of projects that are still maintained ("superseded by a new version,
+ * but this one is still well-maintained"). Counted only when the README does not say the project is maintained.
+ */
+const WEAK_MOVE =
+  `\\b(?:${["superseded by", "replaced by"].map(phrase).join("|")})\\b` +
+  // "use X instead", where X is one to three words.
+  `|\\buse\\s+\\S+(?:\\s+\\S+){0,2}\\s+instead\\b`;
+
+/** Phrases that say the project is still looked after. They only ever cancel weak move phrases. */
+const MAINTAINED = `\\b(?:${["still maintained", "well-maintained", "well maintained", "actively maintained", "still supported"]
+  .map(phrase)
+  .join("|")})\\b`;
+
+/** "not", "no longer", "never", or "n't" (straight or curly apostrophe). */
+const NEGATION = /\b(?:not|never|no\s+longer)\b|n['\u2019]t\b/i;
+const NEGATION_WINDOW = 25;
 
 const SEEKING = new RegExp(
   `\\b(?:(?:looking\\s+for|seeking)\\s+(?:a\\s+)?(?:new\\s+)?maintainers?|help\\s+wanted:\\s*(?:a\\s+)?(?:new\\s+)?maintainers?|${phrase("adopt this")})\\b`,
@@ -57,11 +71,42 @@ export function readmeProse(text: string): string {
     .replace(/(`+)[\s\S]*?\1/g, " ");
 }
 
+/**
+ * True when the 25 characters before `index`, within the same sentence, contain a negation.
+ * "no longer actively maintained" is a warning, not a recommendation.
+ * A sentence ends at ".", "!", "?", or a blank line. A single line break does not end it,
+ * because READMEs wrap sentences across lines.
+ */
+function isNegated(prose: string, index: number): boolean {
+  const before = prose.slice(Math.max(0, index - NEGATION_WINDOW), index);
+  const sentence = before.split(/[.!?]|\n[ \t]*\n/).pop() ?? "";
+  return NEGATION.test(sentence);
+}
+
+/** True when the README says the project is still looked after, in a way that is not negated. */
+function saysMaintained(prose: string): boolean {
+  return [...prose.matchAll(new RegExp(MAINTAINED, "gi"))].some((m) => !isNegated(prose, m.index));
+}
+
+type Move = { index: number; length: number };
+
+/**
+ * The move phrases that count, in text order: every strong phrase, and the weak phrases only when the
+ * README does not say the project is maintained.
+ */
+function countingMoves(prose: string): Move[] {
+  const find = (source: string): Move[] =>
+    [...prose.matchAll(new RegExp(source, "gi"))].map((m) => ({ index: m.index, length: m[0].length }));
+  const moves = find(STRONG_MOVE);
+  if (!saysMaintained(prose)) moves.push(...find(WEAK_MOVE));
+  return moves.sort((a, b) => a.index - b.index);
+}
+
 /** What the README says about the project's state. Deprecated beats moved, which beats seeking a maintainer. */
 export function detectReadmeSignal(text: string): ReadmeSignal {
   const prose = readmeProse(text);
   if (DEPRECATED.test(prose)) return "deprecated";
-  if (new RegExp(MOVED_PHRASES.source, "i").test(prose)) return "moved";
+  if (countingMoves(prose).length > 0) return "moved";
   if (SEEKING.test(prose)) return "seeking-maintainer";
   return "none";
 }
@@ -69,13 +114,14 @@ export function detectReadmeSignal(text: string): ReadmeSignal {
 const GITHUB_REPO_URL = /(?:https?:\/\/)?(?:www\.)?github\.com\/([A-Za-z0-9-]+)\/([A-Za-z0-9._-]+)/gi;
 
 /**
- * The new home of a moved project: the first GitHub repository URL within 300 characters after a
- * "moved" phrase, other than the repository itself. Null when the README names none.
+ * The new home of a moved project: the first GitHub repository URL within 300 characters after a move
+ * phrase that counts, other than the repository itself. Null when the README names none.
  */
 export function readmeMovedTo(text: string, self: RepoRef): RepoRef | null {
   const prose = readmeProse(text);
-  for (const match of prose.matchAll(MOVED_PHRASES)) {
-    const after = prose.slice(match.index + match[0].length, match.index + match[0].length + MOVED_URL_WINDOW);
+  for (const move of countingMoves(prose)) {
+    const end = move.index + move.length;
+    const after = prose.slice(end, end + MOVED_URL_WINDOW);
     for (const url of after.matchAll(GITHUB_REPO_URL)) {
       const owner = url[1] ?? "";
       const repo = (url[2] ?? "").replace(/\.+$/, "");

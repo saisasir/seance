@@ -75,8 +75,12 @@ export function classifyStatus(s: StatusSignals): StatusResult {
     dead.push(`${lastCommitText(s.daysSinceLastRealCommit)}, and ${decay.join(", and ")}.`);
   }
 
-  // The new location comes from README text, so it never goes into a reason. The UI shows it as a link.
-  if (s.readmeSignal === "moved") {
+  // A move mentioned in the README makes a project dead only when nobody has committed for a year. A README
+  // that mentions a move while a person is still committing is a note, not a death. See
+  // .kiro/specs/readme-signal-precision. The new location comes from README text, so it never goes into a
+  // reason. The UI shows it as a link.
+  const movedAndQuiet = s.readmeSignal === "moved" && staleFor(s.daysSinceLastRealCommit, ALIVE_DAYS, true);
+  if (movedAndQuiet) {
     dead.push(
       s.movedTo
         ? "The README says the project moved to another GitHub repository."
@@ -93,6 +97,9 @@ export function classifyStatus(s: StatusSignals): StatusResult {
 
   if (s.daysSinceLastRealCommit !== null && s.daysSinceLastRealCommit <= ALIVE_DAYS) {
     const reasons = [`${lastCommitText(s.daysSinceLastRealCommit)}.`];
+    if (s.readmeSignal === "moved") {
+      reasons.push("The README mentions a move, but there was a human commit within the last year, so the project is still active.");
+    }
     if (s.readmeSignal === "seeking-maintainer") reasons.push("The README asks for a new maintainer.");
     return { status: "alive", reasons };
   }

@@ -64,7 +64,9 @@ describe("status in VitalSigns", () => {
     expect(deprecated.readmeSignal).toBe("deprecated");
     expect(deprecated.status).toBe("dead");
 
+    // The last human commit is over a year old. With a recent one, a moved README is alive (readme-signal-precision).
     const moved = vitals({
+      commits: [commitAt(daysAgo(800))],
       readme: { text: "# widget\n\nThis project has moved to https://github.com/acme-labs/widget-next.", truncated: false },
     });
     expect(moved.readmeSignal).toBe("moved");

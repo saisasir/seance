@@ -16,7 +16,7 @@ export function ReportNotices({ report }: { report: Report }) {
     savedExample && (
       <p key="saved" data-notice="saved">
         Saved example report from {formatIsoDate(savedExample.savedAt)}. The live autopsy failed, so this copy came out of
-        the archive.
+        the archive. Try again in a few minutes for a fresh one.
       </p>
     ),
     vitals.renamedFrom && (
@@ -34,7 +34,7 @@ export function ReportNotices({ report }: { report: Report }) {
     ),
     vitals.movedTo && (
       <p key="moved" data-notice="moved">
-        The README says this project moved to {vitals.movedTo.fullName}.{" "}
+        The README mentions a move to {vitals.movedTo.fullName}.{" "}
         <a href={pathFor(vitals.movedTo.fullName)} className={LINK}>
           Analyze the new home?
         </a>
