@@ -1,0 +1,119 @@
+# Requirements: Séance user interface
+
+## Introduction
+
+This feature adds the user interface on top of `POST /api/autopsy` (see `.kiro/specs/ai-autopsy`). It has two pages, as `product.md` requires: a home page with one input, and a report page that shows the autopsy as a "Death Certificate". All user-facing text follows `.kiro/steering/voice.md`.
+
+## Glossary
+
+- **Home page**: `/`. It holds the tombstone-shaped input card.
+- **Report page**: `/report/{owner}/{repo}`. The URL holds the repo, so it is also the share link.
+- **Report**: the `{ vitals, autopsy }` object returned by `POST /api/autopsy`.
+- **Ghost guide**: a small ghost character that shows one line per section.
+- **Reduced motion**: the user's `prefers-reduced-motion: reduce` setting.
+- **UI error code**: an API `ErrorCode`, or `OFFLINE` when the browser could not reach Séance.
+
+## Requirement 1: Home page
+
+**User story:** As a developer, I want to paste a repo URL and summon its report, so that I can start without reading instructions.
+
+### Acceptance criteria
+
+1. THE home page SHALL show a tombstone-shaped card with one labeled URL field and a "Summon" button.
+2. THE home page SHALL show 3 "Try a famous grave" buttons that fill the URL field with `atom/atom`, `ariya/phantomjs`, and `palantir/tslint`. All three are archived public repositories.
+3. WHEN the user submits THE home page SHALL validate the field with `parseRepoUrl`, the same parser the server uses.
+4. IF validation fails THEN THE home page SHALL show an inline error below the field with the same coroner message the server would send, SHALL mark the field `aria-invalid`, and SHALL NOT navigate.
+5. WHEN validation succeeds THE home page SHALL navigate to `/report/{owner}/{repo}`.
+6. WHEN the user types or picks an example THE home page SHALL clear the inline error.
+7. WHEN the user picks an example THE home page SHALL move focus to the URL field.
+
+## Requirement 2: Loading state
+
+1. WHILE a report is loading THE report page SHALL show the ghost and a coroner-voice message, and SHALL rotate through at least 4 messages every 3.5 seconds. The first message is "Summoning the spirit...".
+2. WHERE reduced motion is on THE report page SHALL show only the first message, with no animation.
+3. WHILE loading THE report page SHALL expose one polite live region with fixed text, so screen readers hear one announcement instead of every rotating message. THE rotating text itself SHALL be hidden from assistive technology.
+
+## Requirement 3: Report sections
+
+**User story:** As a developer, I want a clear certificate, so that I can judge the project in under a minute.
+
+### Acceptance criteria
+
+1. THE report page SHALL show these sections in this order, each as a `section` labeled by its heading:
+   1. **Header:** an `h1` with the repo name, a tombstone, time of death, and a confidence badge.
+   2. **Cause of death.**
+   3. **Vital signs.**
+   4. **Timeline** of commits per year.
+   5. **Revival Score.**
+   6. **What it was meant to do.**
+   7. **What broke it.**
+   8. **Resurrection steps.**
+   9. **Living forks.**
+   10. **Modern alternatives.**
+   11. **Evidence.**
+2. THE header SHALL show the tombstone with `owner/repo` and the years from the creation year to the last-commit year, or "unknown" when there is no commit.
+3. THE header SHALL show the time of death as a long date (for example "June 5, 2026") with the model's reason, or "Unknown" when the date is `unknown`.
+4. THE confidence badge SHALL show the words "Confidence: high", "Confidence: medium", or "Confidence: low", so meaning never depends on color.
+5. THE cause of death SHALL reveal with a typewriter effect. WHERE reduced motion is on THE text SHALL appear at once. Screen readers SHALL get the full text immediately, not the partial text.
+6. THE vital signs section SHALL list last commit date, years since last commit, percent of unanswered issues, archived, and license. WHERE a value is unknown THE section SHALL show "unknown". It SHALL NOT guess.
+7. THE vital signs section SHALL state the sample sizes it relies on (commits and issues), and SHALL say so when the commit sample hit its 100-commit limit.
+8. THE timeline SHALL be an inline SVG bar chart with one bar per year for the 5 years in `commitsPerYear`, including years with zero commits. THE chart SHALL include a text alternative.
+9. THE Revival Score section SHALL show a gauge, the score as text, the label, and a "stamped" animation on the label. WHERE reduced motion is on THE label SHALL appear without animation.
+10. THE forks section SHALL list the active forks as links to GitHub. WHEN there are none THE section SHALL say none were found in the sample.
+11. THE modern alternatives section SHALL list name and one-liner, with a note that the model suggests them from general knowledge. WHEN there are none THE section SHALL say none were suggested.
+12. THE evidence section SHALL list every evidence string and link to the repository on GitHub so users can verify the claims.
+13. WHEN the report appears THE report page SHALL move focus to the `h1`.
+
+## Requirement 4: Ghost guide
+
+1. THE report page SHALL show the ghost guide, an inline SVG, with one line at the top of each of the 11 sections.
+2. THE lines SHALL come from a static list in the coroner voice. Each line SHALL be one sentence of at most 15 words.
+3. THE ghost SHALL be hidden from assistive technology, and each line SHALL be preceded by visually hidden "Ghost guide says:" text.
+
+## Requirement 5: Actions
+
+1. WHEN the user presses "Download RESURRECT.md" THE report page SHALL generate the file with `generateResurrectMd` and download it as `RESURRECT.md`.
+2. WHEN the user presses "Copy share link" THE report page SHALL copy `{origin}/report/{owner}/{repo}` to the clipboard and say so in a live region.
+3. IF the clipboard is unavailable or refuses THEN THE report page SHALL say so, in a live region, and tell the user to copy the address bar link.
+4. WHEN someone opens a share link THE report page SHALL fetch the report again. The server cache serves repeats within 10 minutes.
+
+## Requirement 6: Error screens
+
+**User story:** As a developer, I want to know what went wrong and what to do, with a bit of humor.
+
+### Acceptance criteria
+
+1. THE report page SHALL show an error screen for every UI error code. Required codes: `INVALID_URL`, `REPO_NOT_FOUND`, `GITHUB_RATE_LIMITED`, `RATE_LIMITED`, `AI_FAILED`, and the network cases `NETWORK_ERROR` and `OFFLINE`. The remaining codes (`UPSTREAM_ERROR`, `INVALID_REQUEST`, `INTERNAL_ERROR`) SHALL also have screens, so no code falls through.
+2. EACH error screen SHALL show a funny headline, a sentence saying what happened, a sentence saying what to do next, and a "Try again" button.
+3. WHEN the user presses "Try again" THE report page SHALL fetch the report again, except for `INVALID_URL`, `REPO_NOT_FOUND`, and `INVALID_REQUEST`, where retrying the same request cannot help. For those THE button SHALL go to the home page.
+4. WHEN the browser cannot reach the server THE report page SHALL show the `OFFLINE` screen.
+5. THE report page SHALL validate the API response with Zod. IF the response is not a valid report or a known error THEN THE report page SHALL show the `INTERNAL_ERROR` screen.
+6. WHEN an error screen appears THE report page SHALL announce it as an alert and move focus to its headline.
+
+## Requirement 7: Accessibility
+
+1. THE UI SHALL be fully usable with the keyboard, using native buttons, links, and inputs, in reading order.
+2. THE UI SHALL show a visible focus ring on every focusable element, and a "Skip to content" link SHALL be the first focusable element.
+3. ALL text SHALL have a contrast ratio of at least 4.5:1 against its background.
+4. THE loading state and every error SHALL be announced through a live region.
+5. EACH informative SVG (the timeline and the gauge) SHALL have an accessible name. THE decorative ghost SHALL be hidden from assistive technology.
+6. THE gauge SHALL render its value as real text, followed by visually hidden "out of 100", so screen readers read it once. THE gauge SVG SHALL have the accessible name "Revival Score gauge".
+7. THE timeline SHALL include a visually hidden table with the same data.
+8. THE UI SHALL pass the automated axe-core checks that work without a layout engine.
+
+## Requirement 8: Responsive layout
+
+1. THE UI SHALL work from 360px wide to desktop, with no horizontal scrolling at 360px.
+2. Long values (repo names, URLs, evidence strings) SHALL wrap instead of overflowing.
+3. Touch targets SHALL be at least 44px high.
+
+## Requirement 9: Visual style
+
+1. THE UI SHALL use a dark purple background, bone-white text, and one glowing green accent. It SHALL use Tailwind CSS only, with no UI, chart, or animation libraries.
+2. THE UI SHALL use no web fonts.
+3. WHERE reduced motion is on THE UI SHALL turn off all CSS animations and transitions.
+
+## Requirement 10: Report links
+
+1. THE core engine SHALL add `activeForks` (name, GitHub URL, last push date, at most 5) to VitalSigns, built only from fork names that match GitHub's name rules.
+2. THE AI prompt SHALL NOT include `activeForks`. The model only gets what the AI spec lists.

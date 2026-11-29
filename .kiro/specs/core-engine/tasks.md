@@ -1,0 +1,33 @@
+# Tasks: Séance core engine
+
+- [x] 1. Scaffold the project
+  - Next.js App Router, TypeScript strict, Tailwind CSS, Zod, Vitest, fast-check.
+  - Vitest config with the `@/` alias, a `server-only` stub, and a setup file that blocks real `fetch`.
+  - _Requirements: 8_
+- [x] 2. Shared types: `Result`, error codes, HTTP statuses, coroner messages
+  - _Requirements: 7.3, 7.4_
+- [x] 3. URL parsing (`src/lib/repoUrl.ts`)
+  - [x] 3.1 Implement `parseRepoUrl` and `formatRepoUrl`. _Requirements: 1_
+  - [x] 3.2 Unit tests for the Requirement 1 examples.
+  - [x] 3.3 Property test P7.
+- [x] 4. Zod schemas for GitHub responses, the request body, and `VitalSigns`
+  - _Requirements: 2.4, 7.1_
+- [x] 5. Revival Score (`src/lib/score.ts`)
+  - [x] 5.1 Implement `revivalScore` and `labelFor`. _Requirements: 4_
+  - [x] 5.2 Unit tests for the formula boundaries.
+  - [x] 5.3 Property tests P1-P6.
+- [x] 6. Vital signs (`src/lib/vitals.ts`)
+  - [x] 6.1 Implement `computeVitalSigns` and `commitsPerYear`. _Requirements: 3_
+  - [x] 6.2 Unit tests for edge cases (no commits, no issues, future dates, stale forks).
+  - [x] 6.3 Property test P8.
+- [x] 7. Cache and rate limiter (`src/lib/ttlCache.ts`, `src/lib/rateLimit.ts`)
+  - _Requirements: 5, 6_
+- [x] 8. GitHub client (`src/server/github.ts`)
+  - [x] 8.1 Parallel fetch with typed errors. _Requirements: 2_
+  - [x] 8.2 Tests with mocked `fetch` for 404, 403, 429, network failure, 409, 410, README 404, and error priority.
+- [x] 9. Service and API route
+  - [x] 9.1 `vitalsService` with the cache. _Requirements: 5_
+  - [x] 9.2 `vitalsHandler` and `POST /api/vitals`. _Requirements: 6, 7_
+  - [x] 9.3 Handler tests with mocked dependencies.
+- [x] 10. Minimal home page. _Requirements: 8_
+- [x] 11. Verify: `tsc --noEmit`, `vitest run`, `next build`.

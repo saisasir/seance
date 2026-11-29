@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+/*
+ * Palette: dark purple background, bone-white text, one glowing green accent.
+ * src/lib/palette.test.ts reads these values and checks the text contrast ratios.
+ */
+@theme {
+  --color-crypt-950: #120a1f;
+  --color-crypt-900: #1b1030;
+  --color-crypt-800: #2a1b4a;
+  --color-crypt-700: #44307a;
+  --color-bone: #f4eedc;
+  --color-bone-dim: #c9bfe6;
+  --color-glow: #4dff9a;
+
+  --shadow-glow: 0 0 20px rgb(77 255 154 / 0.4);
+  --shadow-tomb: 0 0 40px rgb(77 255 154 / 0.12);
+
+  --animate-stamp: stamp 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+  --animate-float: float 3.2s ease-in-out infinite;
+  --animate-gauge: gauge-fill 1.1s ease-out both;
+
+  /* Individual transform properties (rotate) stay in place while these animate `transform`. */
+  @keyframes stamp {
+    from {
+      opacity: 0;
+      transform: scale(2.4);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-8px);
+    }
+  }
+
+  @keyframes gauge-fill {
+    from {
+      stroke-dashoffset: var(--gauge-total);
+    }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: var(--color-crypt-950);
+  }
+
+  body {
+    background:
+      radial-gradient(50rem 24rem at 50% -6rem, var(--color-crypt-800), transparent 70%),
+      var(--color-crypt-950);
+    background-attachment: fixed;
+    color: var(--color-bone);
+  }
+
+  /* Visible focus ring on everything that can take focus from the keyboard. */
+  :focus-visible {
+    outline: 3px solid var(--color-glow);
+    outline-offset: 3px;
+  }
+}
+
+/* Safety net: no animation or transition for people who ask for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

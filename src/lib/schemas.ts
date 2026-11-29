@@ -1,0 +1,106 @@
+import { z } from "zod";
+
+const isoDate = z.iso.datetime({ offset: true });
+const count = z.number().int().nonnegative();
+
+// ---- GitHub responses. Zod strips fields we don't use. ----
+
+export const gitHubRepoSchema = z.object({
+  stargazers_count: count,
+  forks_count: count,
+  open_issues_count: count,
+  archived: z.boolean(),
+  license: z.object({ spdx_id: z.string().nullable(), name: z.string() }).nullable(),
+  default_branch: z.string().min(1),
+  created_at: isoDate,
+  pushed_at: isoDate.nullable(),
+  description: z.string().nullable(),
+});
+export type GitHubRepo = z.infer<typeof gitHubRepoSchema>;
+
+const gitActor = z.object({ date: isoDate.optional() }).nullable();
+
+export const gitHubCommitsSchema = z.array(
+  z.object({ commit: z.object({ author: gitActor, committer: gitActor }) }),
+);
+export type GitHubCommit = z.infer<typeof gitHubCommitsSchema>[number];
+
+export const gitHubIssuesSchema = z.array(
+  z.object({ title: z.string(), comments: count, pull_request: z.unknown().optional() }),
+);
+export type GitHubIssue = z.infer<typeof gitHubIssuesSchema>[number];
+
+/** "owner/repo" using only characters that are safe in a URL path. Fork names come from strangers. */
+const forkFullName = z
+  .string()
+  .regex(/^[\w.-]{1,100}\/[\w.-]{1,100}$/)
+  .refine((s) => s.split("/").every((part) => !/^\.+$/.test(part)), "must not be a dot segment");
+
+export const gitHubForksSchema = z.array(z.object({ full_name: forkFullName, pushed_at: isoDate.nullish() }));
+export type GitHubFork = z.infer<typeof gitHubForksSchema>[number];
+
+export const gitHubReadmeSchema = z.string();
+
+// ---- API request ----
+
+export const vitalsRequestSchema = z.object({ url: z.string().max(10_000) });
+
+// ---- API response ----
+
+export const REVIVAL_LABELS = ["Easy to revive", "Hard but possible", "Let it rest"] as const;
+
+const points = (max: number) => z.number().int().min(0).max(max);
+
+export const vitalSignsSchema = z.object({
+  owner: z.string(),
+  repo: z.string(),
+  url: z.string().regex(/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/),
+  fetchedAt: isoDate,
+  metadata: z.object({
+    stars: count,
+    forks: count,
+    openIssuesAndPullRequests: count,
+    defaultBranch: z.string(),
+    createdAt: isoDate,
+    pushedAt: isoDate.nullable(),
+    license: z.object({ spdxId: z.string().nullable(), name: z.string() }).nullable(),
+    description: z.string().nullable(),
+  }),
+  recentIssueTitles: z.array(z.string()).max(15),
+  lastCommitDate: isoDate.nullable(),
+  daysSinceLastCommit: count.nullable(),
+  commitsPerYear: z.array(z.object({ year: z.number().int(), commits: count })).length(5),
+  percentUnansweredIssues: z.number().min(0).max(100).nullable(),
+  archived: z.boolean(),
+  hasLicense: z.boolean(),
+  activeForkCount: count.max(5),
+  activeForks: z
+    .array(
+      z.object({
+        fullName: forkFullName,
+        url: z.string().regex(/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/),
+        pushedAt: isoDate,
+      }),
+    )
+    .max(5),
+  samples: z.object({
+    commits: count.max(100),
+    commitLimitReached: z.boolean(),
+    issues: count.max(30),
+    forks: count.max(5),
+  }),
+  readme: z.object({ text: z.string().max(6000), truncated: z.boolean() }).nullable(),
+  revival: z.object({
+    score: points(100),
+    label: z.enum(REVIVAL_LABELS),
+    breakdown: z.object({
+      recency: points(40),
+      issues: points(20),
+      forks: points(15),
+      license: points(10),
+      notArchived: points(15),
+    }),
+  }),
+});
+export type VitalSigns = z.infer<typeof vitalSignsSchema>;
+export type RevivalLabel = (typeof REVIVAL_LABELS)[number];
