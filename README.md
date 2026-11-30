@@ -95,7 +95,15 @@ npm run build       # production build
 
 The tests never reach the network. GitHub, GitHub search and the AI providers are all replaced with fakes.
 
-To check real repositories against the live GitHub API, run the benchmark. It needs `GITHUB_TOKEN` in `.env.local` or the shell. It makes no AI calls. `benchmark/repos.json` holds 15 repositories, 12 with a human-confirmed status (5 alive, 2 complete, 5 dead). On 2026-11-30 all 12 matched with 0 errors. Three rows (`jaredreich/pell`, `spencertipping/jit-tutorial`, `ruanyf/webpack-demos`) are still unlabeled, so the benchmark is a small check, not proof of accuracy.
+To check real repositories against the live GitHub API, run the benchmark. It needs `GITHUB_TOKEN` in `.env.local` or the shell. It makes no AI calls.
+
+`benchmark/repos.json` holds 15 repositories, 5 for each status. Every row has an expected status and a dated note saying where the label came from. On 2026-11-30 all 15 matched, with 0 errors. How much that proves depends on the row:
+
+- **Independent (3):** `atom/atom`, `ariya/phantomjs` and `palantir/tslint`. Their maintainers archived them on GitHub, so these labels do not come from reading Séance's signals. They are also the easiest case, because the rules call every archived repository dead.
+- **A consistency check, not an independent test (3):** `jaredreich/pell`, `spencertipping/jit-tutorial` and `ruanyf/webpack-demos`. These labels were chosen from the same kinds of signals Séance reads (last commit, open issues and pull requests, archived or not), so a match shows the rules agree with themselves. The `ruanyf/webpack-demos` label was chosen by the assistant.
+- **The other 9:** labeled by the project owner after checking the repository on GitHub, 2026-11-30.
+
+Fifteen repositories is a small sample, so read this as a sanity check, not proof of accuracy.
 
 ```bash
 npm run benchmark -- zenazn/goji atom/atom

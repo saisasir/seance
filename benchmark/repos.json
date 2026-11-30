@@ -1,19 +1,19 @@
 {
   "repos": [
-    { "repo": "vercel/next.js", "candidateFor": "alive", "expected": "alive", "note": "Confirmed by the project author on 2026-11-30: alive." },
-    { "repo": "facebook/react", "candidateFor": "alive", "expected": "alive", "note": "Confirmed by the project author on 2026-11-30: alive." },
-    { "repo": "microsoft/vscode", "candidateFor": "alive", "expected": "alive", "note": "Confirmed by the project author on 2026-11-30: alive." },
-    { "repo": "nodejs/node", "candidateFor": "alive", "expected": "alive", "note": "Confirmed by the project author on 2026-11-30: alive." },
-    { "repo": "rust-lang/rust", "candidateFor": "alive", "expected": "alive", "note": "Confirmed by the project author on 2026-11-30: alive." },
-    { "repo": "douglascrockford/JSON-js", "candidateFor": "complete", "expected": "complete", "note": "Confirmed by the project author on 2026-11-30: complete. API facts on 2026-11-28: not archived, 0 open issues, 0 open PRs, last human commit 2023-05-10." },
-    { "repo": "jaredreich/pell", "candidateFor": "complete", "expected": "TODO", "note": "Issues are disabled, so the issue signals are unknown." },
-    { "repo": "zenazn/goji", "candidateFor": "complete", "expected": "complete", "note": "Confirmed by the project author on 2026-11-30: complete." },
-    { "repo": "spencertipping/jit-tutorial", "candidateFor": "complete", "expected": "TODO" },
-    { "repo": "ruanyf/webpack-demos", "candidateFor": "complete", "expected": "TODO" },
+    { "repo": "vercel/next.js", "candidateFor": "alive", "expected": "alive", "note": "Labeled by the project owner after checking the repository on GitHub, 2026-11-30." },
+    { "repo": "facebook/react", "candidateFor": "alive", "expected": "alive", "note": "Labeled by the project owner after checking the repository on GitHub, 2026-11-30." },
+    { "repo": "microsoft/vscode", "candidateFor": "alive", "expected": "alive", "note": "Labeled by the project owner after checking the repository on GitHub, 2026-11-30." },
+    { "repo": "nodejs/node", "candidateFor": "alive", "expected": "alive", "note": "Labeled by the project owner after checking the repository on GitHub, 2026-11-30." },
+    { "repo": "rust-lang/rust", "candidateFor": "alive", "expected": "alive", "note": "Labeled by the project owner after checking the repository on GitHub, 2026-11-30." },
+    { "repo": "douglascrockford/JSON-js", "candidateFor": "complete", "expected": "complete", "note": "Labeled by the project owner after checking the repository on GitHub, 2026-11-30. API facts on 2026-11-28: not archived, 0 open issues, 0 open PRs, last human commit 2023-05-10." },
+    { "repo": "jaredreich/pell", "candidateFor": "complete", "expected": "complete", "note": "Labeled by the project owner after checking the repository on GitHub, 2026-11-30. Issues are disabled, so the issue signals are unknown. Chosen from the same kinds of signals Séance reads, so this row is a consistency check, not an independent test." },
+    { "repo": "zenazn/goji", "candidateFor": "complete", "expected": "complete", "note": "Labeled by the project owner after checking the repository on GitHub, 2026-11-30." },
+    { "repo": "spencertipping/jit-tutorial", "candidateFor": "complete", "expected": "complete", "note": "Labeled by the project owner after checking the repository on GitHub, 2026-11-30. Chosen from the same kinds of signals Séance reads, so this row is a consistency check, not an independent test." },
+    { "repo": "ruanyf/webpack-demos", "candidateFor": "complete", "expected": "complete", "note": "Verified with the GitHub API on 2026-11-30: not archived, 0 open issues, 0 open PRs, last commit 2020-03-26, no deprecation notice in the README. The label was chosen by the assistant from the same kinds of signals Séance reads, so this row is a consistency check, not an independent test." },
     { "repo": "atom/atom", "candidateFor": "dead", "expected": "dead", "note": "Verified with the GitHub API on 2026-11-28: archived, which is dead by rule 1.2.1." },
     { "repo": "ariya/phantomjs", "candidateFor": "dead", "expected": "dead", "note": "Verified with the GitHub API on 2026-11-28: archived, which is dead by rule 1.2.1." },
     { "repo": "palantir/tslint", "candidateFor": "dead", "expected": "dead", "note": "Verified with the GitHub API on 2026-11-28: archived, which is dead by rule 1.2.1." },
-    { "repo": "request/request", "candidateFor": "dead", "expected": "dead", "note": "Confirmed by the project author on 2026-11-30: dead. It is not archived, so this label rests on the author's judgment. The README deprecation claim was not checked." },
-    { "repo": "tj/co", "candidateFor": "dead", "expected": "dead", "note": "Confirmed by the project author on 2026-11-30: dead. Also diagnosed in case-studies/co." }
+    { "repo": "request/request", "candidateFor": "dead", "expected": "dead", "note": "Labeled by the project owner after checking the repository on GitHub, 2026-11-30. It is not archived, so this label rests on the owner's judgment. The README deprecation claim was not checked." },
+    { "repo": "tj/co", "candidateFor": "dead", "expected": "dead", "note": "Labeled by the project owner after checking the repository on GitHub, 2026-11-30. Also diagnosed in case-studies/co." }
   ]
 }
