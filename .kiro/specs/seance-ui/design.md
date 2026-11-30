@@ -19,7 +19,7 @@ The report page is rendered on demand. Its content comes from the browser callin
 | `reportApi` | `fetchReport(url)`. Calls the API, validates the answer with Zod, and returns `Result<Report, UiErrorCode>`. It never throws. |
 | `LoadingScreen`, `ErrorScreen` | The two non-report states. |
 | `DeathCertificate` | The 11 sections in order. |
-| `Section`, `GhostGuide`, `CaseFile` | Layout pieces. |
+| `Section`, `GhostGuide`, `CaseFile`, `Tombstone` (dead reports only), `Halloween` (dark-mode objects), `ThemeToggle` | Layout pieces. |
 | `Gauge`, `TimelineChart`, `Typewriter`, `VitalSignsList` | Section content. |
 | `ReportActions`, `downloadFile` | Share and download buttons. |
 | `useReducedMotion` | `useSyncExternalStore` on `(prefers-reduced-motion: reduce)`. False on the server and where `matchMedia` is missing. |
@@ -73,6 +73,14 @@ Tailwind v4 theme tokens in `globals.css`: `paper`, `paper-light`, `paper-deep` 
 
 `palette.test.ts` reads these tokens from the stylesheet and checks the contrast ratios, so the numbers cannot drift from what ships.
 
+### Dark mode (Halloween night)
+
+The same token names get new values under `html[data-theme="dark"]` in `globals.css`, so no component needs to know which mode is on. Near-black violet paper, cream ink, violet tabs and highlighter, and pumpkin orange for actions. `rust-dark` is the small-text color, so it is the lighter orange in dark mode. Five tokens (`pumpkin`, `pumpkin-deep`, `violet`, `moon`, `stem`) color the decorations and do not change between modes. `palette.test.ts` runs every contrast rule in both modes.
+
+- **Choosing the theme:** `src/lib/theme.ts` holds the pure rules: a saved choice wins, otherwise the system setting decides, and any other stored text counts as no choice. `THEME_INIT_SCRIPT` runs in the page head before the first paint and sets `data-theme` on `<html>`, so there is no light flash. `theme.test.ts` runs that exact script against the same cases as `resolveTheme`.
+- **The switch:** `ThemeToggle` is a `role="switch"` button after the skip link. It reads `data-theme` through `useSyncExternalStore`, saves to `localStorage` in the visitor's own browser, and says so when the browser refuses. No server, account, or database is involved.
+- **Decorations:** `Halloween.tsx` draws pumpkins, bats, a moon, and cobwebs as plain SVG using theme colors. Every one is `aria-hidden`, wordless, and unfocusable. A fixed scenery layer sits under the content (`z-0` under `z-10`) and ignores the pointer. The moon and corner pumpkins appear only at `xl` width, where the side margins are empty. `PumpkinPatch` is an in-flow row on the home hero and the report foot. The `dark:` variant follows the data-theme switch, not the system setting.
+
 ## Core engine and AI changes
 
 - VitalSigns gains `activeForks` (`fullName`, `url`, `pushedAt`, at most 5) for the forks section. Fork names are checked at the GitHub boundary with `^[\w.-]{1,100}/[\w.-]{1,100}$` and a dot-segment check, and the URL is built from them.
@@ -111,7 +119,7 @@ Added after signal-depth:
 - The route bar shows the current `owner/repo` with truncation and a decorative ghost. The link target is 44px high and remains keyboard-visible through the global focus ring.
 - The root content width is `max-w-4xl` (was `max-w-3xl`), while the home form and report header keep their own narrower maximums. This gives two-column evidence and vital-sign grids room without making prose too wide.
 - `Section` gives cause, score, and next steps a green accent, gradient, and tomb shadow. Supporting sections use a quieter translucent surface. Section spacing increases from 1.5rem to 2rem on mobile and 2.5rem on wider screens.
-- Report actions stack and fill the width on mobile, then return to natural-width controls at `sm`. Tombstones use less top padding on mobile, and ghost guides use a smaller icon and tighter bubble.
+- Report actions stack and fill the width on mobile, then return to natural-width controls at `sm`. The header case file uses less top padding on mobile, and ghost guides use a smaller icon and tighter bubble.
 - Long report links use `overflow-wrap:anywhere` rather than `break-all`, preserving ordinary words while still containing raw URLs and long repository names.
 - The home hero now says what the product does, shows three fixed facts, and gives the form a clear "Open a case" heading. The two-page product scope is unchanged.
 - `globals.css` adds a second subtle radial light. `background-attachment: fixed` applies only from 640px upward, avoiding mobile Safari's fixed-background stutter.

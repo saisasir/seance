@@ -8,20 +8,19 @@ Developers often find a useful library that has gone quiet. Before depending on 
 
 Séance gathers the public facts, applies fixed rules to them, and writes a report that cites its evidence.
 
-## Screenshot
+## Screenshots
 
-![Séance death certificate for an archived project](docs/screenshot-placeholder.png)
-
-*Placeholder: replace with a screenshot of a real report.*
+Screenshots: see the demo video.
 
 ## Features
 
-- **Status:** every repository is classified as **alive**, **complete** (quiet but finished) or **dead**, with the reasons listed.
+- **Status:** every repository is classified as **alive**, **complete** (quiet but finished) or **dead**, with the reasons listed. Dead reports also get a small tombstone in the certificate header.
 - **Revival Score:** a 0 to 100 score from seven visible parts: recent human commits, issue responsiveness, active forks, license, backlog, not being archived, and CI status. Each part shows its points.
 - **Honest data:** bot commits are ignored for dates and counts, the sample size is shown, and sample limits are called out. Renamed repositories show their canonical name, and forks link to their parent.
 - **AI autopsy with checks:** an AI model (Google Gemini by default, or Claude) writes the cause of death, the resurrection steps and the evidence. Code then checks the output: a made-up time of death becomes "unknown", and suggested alternatives are kept only if GitHub search finds them.
 - **Downloads and sharing:** a `RESURRECT.md` checklist and a share link that regenerates the report.
-- **Example graves:** three example repositories, one per status, work even when the live service is down, using saved reports.
+- **Example graves:** three one-click examples: atom/atom and ariya/phantomjs (dead) and douglascrockford/JSON-js (complete). Each has a saved report in `src/lib/sampleReports/`, generated from live GitHub data and the AI on 2026-11-30. A saved report is served only when the live request fails because GitHub cannot be reached or the daily AI budget is used up. If only the AI step fails, you get the live numbers without the AI-written sections instead. The saved reports are a snapshot, so they can go out of date. Run `npm run samples` to refresh them.
+- **Dark mode:** a switch on both pages turns the parchment case file into a Halloween night: black and violet paper, orange pumpkins, bats, a moon, and cobwebs. It follows your system setting the first time, and your choice is saved in your own browser only.
 - **Accessible:** keyboard navigation, visible focus, reduced-motion support, and text alternatives for every chart and gauge.
 
 ## Run locally
@@ -34,7 +33,7 @@ cp .env.example .env.local   # then fill in the values (see below)
 npm run dev
 ```
 
-Open http://localhost:3000, paste a GitHub repository URL, and press Summon. Without an AI key the report page shows an error screen, because the AI step cannot run. The example graves also need a live AI call unless a saved report exists.
+Open http://localhost:3000, paste a GitHub repository URL, and press Summon. Without a working AI key, a report still shows the numbers, the status and the evidence, with a notice that the AI-written sections are unavailable. The example graves also run live when everything works, so they need the AI key like any other repository (see Features for when their saved reports step in). To refresh the saved reports, set the key and run `npm run samples`, then review the three files in `src/lib/sampleReports/`.
 
 The default AI provider is Google Gemini, which has a free tier:
 
@@ -60,6 +59,14 @@ To use Anthropic instead, set `AI_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`. A
 
 Secrets come only from environment variables. Put local values in `.env.local`, which git ignores. `.env.example` lists the names with empty values.
 
+## Data privacy
+
+- **What the AI provider receives:** only public GitHub facts about the repository you ask for: its name and description, commit dates, issue and pull request counts and the other numbers shown on the report, the README text (cut to 6,000 characters), and up to 15 recent issue titles (300 characters each). Nothing from your machine or account is sent.
+- **What Séance keeps:** it has no database, no accounts and no files it writes. A finished report sits in the server's memory for 10 minutes so a repeat request does not cost another AI call, then it is dropped. A restart clears it sooner. Your host, for example Vercel, keeps its own request logs under its own policy.
+- **Google's free tier:** with `AI_PROVIDER=google` on the free tier, Google may use prompts and responses to improve its products. The data sent is public, but check Google's current terms. If you use Anthropic, check its terms instead.
+- **Keys:** `GOOGLE_API_KEY`, `ANTHROPIC_API_KEY` and `GITHUB_TOKEN` live only in environment variables. They are never in the code, never sent to the browser, and never logged. `/api/health` reports only whether `GITHUB_TOKEN` is set.
+- **In your browser:** the dark mode choice is saved in your own browser's local storage, and nowhere else.
+
 ## Deploy on Vercel
 
 1. Push the repository to GitHub.
@@ -68,6 +75,15 @@ Secrets come only from environment variables. Put local values in `.env.local`, 
 4. Deploy. Check the service is up at `/api/ping`, which returns `{ "ok": true }`. `/api/health` also reports whether `GITHUB_TOKEN` is set.
 
 Note: each serverless instance keeps its own cache, rate limit and daily AI count. The daily limit is therefore a per-instance ceiling, not a global one.
+
+## Limitations
+
+- **Samples, not full history:** each report reads the newest 100 commits, the newest 30 issues, and up to 100 open pull requests. It also reads the 30 most recently closed pull requests (for merge dates) and the 5 latest CI runs. A busy repository's older history is not seen, and the report says when a limit was reached.
+- **README phrase matching is approximate:** phrases such as "deprecated" or "moved to" are matched with fixed rules. A README can mislead the rules, in either direction.
+- **The AI check verifies numbers, not meaning:** code checks that dates and figures match the data and that suggested alternatives exist on GitHub. It cannot check that the AI's explanation is right, so read the cause of death as a well-sourced opinion.
+- **CI status reads GitHub Actions only:** projects that use other CI services show CI as unknown.
+- **Per server instance:** the report cache, the rate limit (10 requests a minute per IP) and the daily AI cap are kept in each server instance's memory. On a serverless host with several instances, the daily cap is a ceiling per instance, not one global number.
+- **Public repositories only:** private repositories are not supported.
 
 ## Run the tests
 
@@ -79,7 +95,7 @@ npm run build       # production build
 
 The tests never reach the network. GitHub, GitHub search and the AI providers are all replaced with fakes.
 
-To check real repositories against the live GitHub API, run the benchmark. It needs `GITHUB_TOKEN` in `.env.local` or the shell:
+To check real repositories against the live GitHub API, run the benchmark. It needs `GITHUB_TOKEN` in `.env.local` or the shell. It makes no AI calls. `benchmark/repos.json` holds 15 repositories, 12 with a human-confirmed status (5 alive, 2 complete, 5 dead). On 2026-11-30 all 12 matched with 0 errors. Three rows (`jaredreich/pell`, `spencertipping/jit-tutorial`, `ruanyf/webpack-demos`) are still unlabeled, so the benchmark is a small check, not proof of accuracy.
 
 ```bash
 npm run benchmark -- zenazn/goji atom/atom
@@ -97,9 +113,14 @@ To test the idea on a real dead project, Séance diagnosed [tj/co](https://githu
 
 This project was built with [Kiro](https://kiro.dev), in spec-driven steps:
 
-- **[`.kiro/specs`](.kiro/specs):** one folder per feature, each with requirements, a design and a task list. These cover the core engine, the AI autopsy, the UI, status and hardening, the pull-requests-disabled bug fix, and README signal precision.
-- **[`.kiro/steering`](.kiro/steering):** project rules that Kiro follows: the product scope and honesty rule, the technical stack and architecture, and the coroner voice used for all user-facing text.
-- **[`.kiro/hooks`](.kiro/hooks):** three automatic checks that run on save: related tests, the voice check, and a secret scan.
+- **Specs (8), in [`.kiro/specs`](.kiro/specs):** one folder per feature, each with requirements (or a bug-fix analysis), a design and a task list: `core-engine`, `ai-autopsy`, `seance-ui`, `status-and-hardening`, `pulls-disabled-404-fix`, `readme-signal-precision`, `deprecated-signal-precision` and `signal-depth`.
+- **Steering (3), in [`.kiro/steering`](.kiro/steering):** `product.md` (scope and the honesty rule: show "unknown", never invent facts), `tech.md` (stack, server-only secrets, typed errors) and `voice.md` (the coroner voice, with a next step in every error).
+- **Hooks (3), in [`.kiro/hooks`](.kiro/hooks):** on every file save, `test-on-save` runs the related tests, `voice-check` checks UI text against the voice rules, and `secret-guard` scans for hard-coded secrets.
+- **MCP (GitHub):** [`.kiro/settings/mcp.json`](.kiro/settings/mcp.json) connects Kiro to GitHub's MCP server. It reads its token from an environment variable, so no token is in the file.
+- **Property-based testing, with deliberate-bug checks:** the pure rules in `src/lib` (status, score, README phrases, parsing) are tested with fast-check properties. Four specs record deliberate-bug checks: the code was broken on purpose, one rule at a time, to confirm the tests fail (20 bugs in all: 6, 5, 5 and 4). 19 were caught on the first try. In `signal-depth`, the "oldest date instead of the freshest" bug was not caught at first, so its test was strengthened until it was. The bug-fix spec also used a fast-check counterexample to reproduce the pull-requests-disabled bug before fixing it. See the "Deliberate bug" notes in each spec's `design.md`.
+- **Not used:** custom agents and Kiro powers. Nothing in this project was built with either.
+
+For the full story, including what the hooks caught and what did not work, read [How I used Kiro](docs/KIRO_WRITEUP.md).
 
 ## License
 

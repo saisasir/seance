@@ -1,1 +1,261 @@
-{ "notGenerated": true }
+{
+  "savedAt": "2026-11-30T06:06:08.237Z",
+  "report": {
+    "vitals": {
+      "owner": "atom",
+      "repo": "atom",
+      "url": "https://github.com/atom/atom",
+      "fetchedAt": "2026-11-30T06:06:02.923Z",
+      "renamedFrom": null,
+      "forkOf": null,
+      "metadata": {
+        "stars": 60673,
+        "forks": 17144,
+        "openIssuesAndPullRequests": 993,
+        "defaultBranch": "master",
+        "createdAt": "2012-01-20T18:18:21Z",
+        "pushedAt": "2023-01-03T10:49:48Z",
+        "license": {
+          "spdxId": "MIT",
+          "name": "MIT License"
+        },
+        "description": ":atom: The hackable text editor"
+      },
+      "recentIssueTitles": [
+        "Possible server error",
+        "Thank you Atom Devs",
+        "Thank you, Atom!",
+        "HELP",
+        "Uncaught Error: dlopen(~/Downloads/Atom.app/Contents/Resources/app.asar.unpacked/node_modules/fs-...",
+        "Changes not displaying on Git panel",
+        "script error message using xrdp remote session",
+        "Uncaught Error: The specified module could not be found./\\?\\~\\AppData\\Local\\atom\\app-1.63.1\\res...",
+        "atom has two ddeprecations",
+        "Uncaught Error: The specified module could not be found./\\?\\~\\AppData\\Local\\Temp\\Rar$EXa8364.41...",
+        "Uncaught Error: The specified module could not be found./\\?\\~\\AppData\\Local\\atom\\app-1.63.1\\res...",
+        "Uncaught Error: Module did not self-register: '/Applications/Atom.app/Contents/Resources/app.asar...",
+        "Unable to install packages",
+        "Uncaught Error: Module did not self-register: '~/Desktop/Atom.app/Contents/Resources/app.asar.unp...",
+        "Uncaught TypeError: The \"path\" argument must be of type string. Received null"
+      ],
+      "lastRealCommitDate": "2022-11-22T16:11:57.000Z",
+      "daysSinceLastRealCommit": 1468,
+      "commitsPerYear": [
+        {
+          "year": 2022,
+          "commits": 67
+        },
+        {
+          "year": 2023,
+          "commits": 0
+        },
+        {
+          "year": 2024,
+          "commits": 0
+        },
+        {
+          "year": 2025,
+          "commits": 0
+        },
+        {
+          "year": 2026,
+          "commits": 0
+        }
+      ],
+      "percentUnansweredIssues": 66.66666666666666,
+      "archived": true,
+      "hasLicense": true,
+      "activeForkCount": 5,
+      "activeForks": [
+        {
+          "fullName": "janwalenda/photon",
+          "url": "https://github.com/janwalenda/photon",
+          "pushedAt": "2026-11-22T10:16:09Z"
+        },
+        {
+          "fullName": "AutomatedTechnologies/atom",
+          "url": "https://github.com/AutomatedTechnologies/atom",
+          "pushedAt": "2026-11-11T17:18:54Z"
+        },
+        {
+          "fullName": "Camthalion77/atom",
+          "url": "https://github.com/Camthalion77/atom",
+          "pushedAt": "2026-11-01T11:41:45Z"
+        },
+        {
+          "fullName": "skl-814/atom",
+          "url": "https://github.com/skl-814/atom",
+          "pushedAt": "2026-10-23T14:25:40Z"
+        },
+        {
+          "fullName": "limitinit-ibiblio/atom",
+          "url": "https://github.com/limitinit-ibiblio/atom",
+          "pushedAt": "2026-10-21T23:35:26Z"
+        }
+      ],
+      "backlog": {
+        "openIssues": 962,
+        "openPullRequests": 31,
+        "pullRequestLimitReached": false,
+        "daysSinceOldestOpenPullRequest": 1863
+      },
+      "readmeSignal": "none",
+      "movedTo": null,
+      "lastReleaseDate": "2022-03-08T09:58:25.000Z",
+      "daysSinceLastRelease": 1727,
+      "lastMergedPullRequestDate": "2022-11-22T16:11:58.000Z",
+      "daysSinceLastMergedPullRequest": 1468,
+      "ciStatus": "unknown",
+      "distinctContributors12m": 0,
+      "commitTrend": "unknown",
+      "issueCloseRate": 13.333333333333334,
+      "activitySource": "commit",
+      "daysSinceLastActivity": 1468,
+      "unavailableSignals": [],
+      "status": "dead",
+      "statusReasons": [
+        "GitHub marks the repository as archived, so it is read-only.",
+        "67% of the 30 most recent issues have no reply, and 31 pull requests are waiting, the oldest for 1,863 days.",
+        "No activity of any kind for 1,468 days, the commit trend is unknown, and nobody committed in the last year."
+      ],
+      "statusEvidence": [
+        {
+          "signal": "archived",
+          "value": "yes",
+          "direction": "decay"
+        },
+        {
+          "signal": "lastCommit",
+          "value": "1,468 days ago",
+          "direction": "neutral"
+        },
+        {
+          "signal": "lastRelease",
+          "value": "1,727 days ago",
+          "direction": "neutral"
+        },
+        {
+          "signal": "lastMergedPullRequest",
+          "value": "1,468 days ago",
+          "direction": "neutral"
+        },
+        {
+          "signal": "ci",
+          "value": "unknown",
+          "direction": "neutral"
+        },
+        {
+          "signal": "contributors",
+          "value": "0 in the last year",
+          "direction": "neutral"
+        },
+        {
+          "signal": "commitTrend",
+          "value": "unknown",
+          "direction": "neutral"
+        },
+        {
+          "signal": "unansweredIssues",
+          "value": "67% of 30 recent issues",
+          "direction": "decay"
+        },
+        {
+          "signal": "openPullRequests",
+          "value": "31 open, the oldest 1,863 days old",
+          "direction": "decay"
+        },
+        {
+          "signal": "readme",
+          "value": "no warning phrase",
+          "direction": "neutral"
+        },
+        {
+          "signal": "silence",
+          "value": "no activity for 1,468 days",
+          "direction": "decay"
+        },
+        {
+          "signal": "license",
+          "value": "present",
+          "direction": "neutral"
+        },
+        {
+          "signal": "issueCloseRate",
+          "value": "13% closed",
+          "direction": "neutral"
+        }
+      ],
+      "evidenceStrength": "high",
+      "evidenceNote": "4 signals support this status.",
+      "samples": {
+        "commits": 100,
+        "commitLimitReached": true,
+        "botCommits": 5,
+        "issues": 30,
+        "forks": 5,
+        "closedPullRequests": 30
+      },
+      "readme": {
+        "text": "# Atom\n\n[![Build status](https://dev.azure.com/github/Atom/_apis/build/status/Atom%20Production%20Branches?branchName=master)](https://dev.azure.com/github/Atom/_build/latest?definitionId=32&branchName=master)\n\n> Atom and all repositories under Atom will be archived on December 15, 2022. Learn more in our [official announcement](https://github.blog/2022-06-08-sunsetting-atom/)\n\nAtom is a hackable text editor for the 21st century, built on [Electron](https://github.com/electron/electron), and based on everything we love about our favorite editors. We designed it to be deeply customizable, but still approachable using the default configuration.\n\n![Atom](https://user-images.githubusercontent.com/378023/49132477-f4b77680-f31f-11e8-8357-ac6491761c6c.png)\n\n![Atom Screenshot](https://user-images.githubusercontent.com/378023/49132478-f4b77680-f31f-11e8-9e10-e8454d8d9b7e.png)\n\nVisit [atom.io](https://atom.io) to learn more or visit the [Atom forum](https://github.com/atom/atom/discussions).\n\nFollow [@AtomEditor](https://twitter.com/atomeditor) on Twitter for important\nannouncements.\n\nThis project adheres to the Contributor Covenant [code of conduct](CODE_OF_CONDUCT.md).\nBy participating, you are expected to uphold this code. Please report unacceptable behavior to atom@github.com.\n\n## Documentation\n\nIf you want to read about using Atom or developing packages in Atom, the [Atom Flight Manual](https://flight-manual.atom.io) is free and available online. You can find the source to the manual in [atom/flight-manual.atom.io](https://github.com/atom/flight-manual.atom.io).\n\nThe [API reference](https://atom.io/docs/api) for developing packages is also documented on Atom.io.\n\n## Installing\n\n### Prerequisites\n- [Git](https://git-scm.com)\n\n### macOS\n\nDownload the latest [Atom release](https://github.com/atom/atom/releases/latest).\n\nAtom will automatically update when a new release is available.\n\n### Windows\n\nDownload the latest [Atom installer](https://github.com/atom/atom/releases/latest). `AtomSetup.exe` is 32-bit. For 64-bit systems, download `AtomSetup-x64.exe`.\n\nAtom will automatically update when a new release is available.\n\nYou can also download `atom-windows.zip` (32-bit) or `atom-x64-windows.zip` (64-bit) from the [releases page](https://github.com/atom/atom/releases/latest).\nThe `.zip` version will not automatically update.\n\nUsing [Chocolatey](https://chocolatey.org)? Run `cinst Atom` to install the latest version of Atom.\n\n### Linux\n\nAtom is only available for 64-bit Linux systems.\n\nConfigure your distribution's package manager to install and update Atom by following the [Linux installation instructions](https://flight-manual.atom.io/getting-started/sections/installing-atom/#platform-linux) in the Flight Manual.  You will also find instructions on how to install Atom's official Linux packages without using a package repository, though you will not get automatic updates after installing Atom this way.\n\n#### Archive extraction\n\nAn archive is available for people who don't want to install `atom` as root.\n\nThis version enables you to install multiple Atom versions in parallel. It has been built on Ubuntu 64-bit,\nbut should be compatible with other Linux distributions.\n\n1. Install dependencies (on Ubuntu):\n```sh\nsudo apt install git libasound2 libcurl4 libgbm1 libgcrypt20 libgtk-3-0 libnotify4 libnss3 libglib2.0-bin xdg-utils libx11-xcb1 libxcb-dri3-0 libxss1 libxtst6 libxkbfile1\n```\n2. Download `atom-amd64.tar.gz` from the [Atom releases page](https://github.com/atom/atom/releases/latest).\n3. Run `tar xf atom-amd64.tar.gz` in the directory where you want to extract the Atom folder.\n4. Launch Atom using the installed `atom` command from the newly extracted directory.\n\nThe Linux version does not currently automatically update so you will need to\nrepeat these steps to upgrade to future releases.\n\n## Building\n\n* [Linux](https://flight-manual.atom.io/hacking-atom/sections/hacking-on-atom-core/#platform-linux)\n* [macOS](https://flight-manual.atom.io/hacking-atom/sections/hacking-on-atom-core/#platform-mac)\n* [Windows](https://flight-manual.atom.io/hacking-atom/sections/hacking-on-atom-core/#platform-windows)\n\n## Discussion\n\n* Discuss Atom on [GitHub Discussions](https://github.com/atom/atom/discussions)\n\n## License\n\n[MIT](https://github.com/atom/atom/blob/master/LICENSE.md)\n\nWhen using the Atom or other GitHub logos, be sure to follow the [GitHub logo guidelines](https://github.com/logos).\n",
+        "truncated": false
+      },
+      "revival": {
+        "score": 30,
+        "label": "Let it rest",
+        "breakdown": {
+          "activity": 0,
+          "issues": 5,
+          "forks": 10,
+          "license": 10,
+          "noBacklog": 0,
+          "notArchived": 0,
+          "ci": 5
+        }
+      }
+    },
+    "autopsy": {
+      "causeOfDeath": "Development of the Atom text editor was officially sunset by its maintainers, resulting in the repository being archived and set to read-only status. All development activity ceased in late 2022, and the project no longer receives updates or maintenance.",
+      "timeOfDeath": {
+        "date": "2022-11-22",
+        "reason": "This date marks the final human commit and the last merged pull request before the repository was archived."
+      },
+      "whatItWasMeantToDo": "Atom was a hackable, open-source text and code editor built on Electron, designed to be deeply customizable through packages and themes while remaining approachable for developers.",
+      "whatBrokeIt": [
+        "Repository is archived and read-only",
+        "No human activity or commits for 1,468 days",
+        "Large backlog of 962 open issues and 31 stale pull requests",
+        "67% of recent issues remain unanswered"
+      ],
+      "resurrectionSteps": [
+        "Fork the repository to maintain a personal version",
+        "Migrate to a modern editor like VS Code or Zed",
+        "Review the existing open pull requests for potential fixes",
+        "Update dependencies to address security vulnerabilities"
+      ],
+      "modernAlternatives": [
+        {
+          "name": "Visual Studio Code",
+          "oneLiner": "A highly popular, extensible code editor built on the same Electron framework as Atom.",
+          "verified": true,
+          "url": "https://github.com/microsoft/vscode"
+        },
+        {
+          "name": "Zed",
+          "oneLiner": "A high-performance, collaborative code editor built by the original creators of Atom.",
+          "verified": true,
+          "url": "https://github.com/zed-industries/zed"
+        }
+      ],
+      "confidence": "high",
+      "evidence": [
+        "Repository is archived: yes",
+        "Last real commit date: 2022-11-22",
+        "1,468 days since last activity",
+        "67% of 30 recent issues have no reply",
+        "31 open pull requests, oldest 1,863 days old",
+        "0 contributors in the last 12 months"
+      ]
+    },
+    "aiAvailable": true
+  }
+}

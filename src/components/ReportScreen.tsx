@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { GhostIcon } from "./GhostGuide";
+import { Pumpkin, PumpkinPatch } from "./Halloween";
 import { ReportView } from "./ReportView";
 
 /** The report route shell: persistent orientation and a deterministic way home in every report state. */
@@ -25,7 +26,8 @@ export function ReportScreen({ owner, repo }: { owner: string; repo: string }) {
           <span>Back to Séance</span>
         </Link>
         <span className="flex min-w-0 items-center gap-2 text-sm text-tab-ink" aria-label={`Report for ${owner}/${repo}`}>
-          <GhostIcon className="size-6 shrink-0" />
+          <GhostIcon className="size-6 shrink-0 dark:hidden" />
+          <Pumpkin face className="hidden size-6 shrink-0 dark:block" />
           <span className="hidden font-typewriter uppercase tracking-wider sm:inline">Examining</span>
           <span className="max-w-36 truncate font-typewriter font-bold sm:max-w-64">
             {owner}/{repo}
@@ -33,6 +35,7 @@ export function ReportScreen({ owner, repo }: { owner: string; repo: string }) {
         </span>
       </nav>
       <ReportView owner={owner} repo={repo} onHome={() => router.replace("/")} />
+      <PumpkinPatch className="mt-2 justify-center" />
     </div>
   );
 }

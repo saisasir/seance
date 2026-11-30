@@ -1,9 +1,16 @@
 @import "tailwindcss";
 
+/* Dark mode is a choice made on the page (data-theme on <html>), not only the system setting. See src/lib/theme.ts. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 /*
  * Palette: a vintage forensic case file. Parchment graph paper, black typewriter ink, terracotta-rust actions,
  * cyan document tabs, and one yellow highlighter. src/lib/palette.test.ts reads these values and checks the
  * contrast ratios, so the numbers cannot drift from what ships.
+ *
+ * The values below are the light theme. The dark Halloween theme replaces the same names further down, so every
+ * component works in both modes without changes. The last five names (pumpkin, pumpkin-deep, violet, moon, stem)
+ * are for the Halloween decorations and do not change between modes.
  */
 @theme {
   --color-paper: #efe4cb;
@@ -19,6 +26,13 @@
   --color-tab-ink: #0e5a63;
   --color-marker: #ffe45c;
 
+  /* Halloween decorations. Only shown in dark mode. */
+  --color-pumpkin: #ff7a1a;
+  --color-pumpkin-deep: #c2410c;
+  --color-violet: #8b5cf6;
+  --color-moon: #f7e9a8;
+  --color-stem: #5b8a32;
+
   /* Typewriter lettering for headings, clean sans-serif for reading. System fonts only. */
   --font-typewriter: "American Typewriter", "Courier New", Courier, ui-monospace, monospace;
   --font-sans: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -29,6 +43,9 @@
   --animate-stamp: stamp 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
   --animate-float: float 3.2s ease-in-out infinite;
   --animate-gauge: gauge-fill 1.1s ease-out both;
+  --animate-flicker: flicker 3.4s ease-in-out infinite;
+  --animate-flap: flap 4.2s ease-in-out infinite;
+  --animate-settle: settle 0.7s ease-out both;
 
   /* Individual transform properties (rotate) stay in place while these animate `transform`. */
   @keyframes stamp {
@@ -57,29 +74,77 @@
       stroke-dashoffset: var(--gauge-total);
     }
   }
+
+  /* The candle inside a jack-o-lantern: the carved face dims and brightens a little. */
+  @keyframes flicker {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    45% {
+      opacity: 0.82;
+    }
+    60% {
+      opacity: 0.95;
+    }
+    78% {
+      opacity: 0.74;
+    }
+  }
+
+  /* The tombstone on a dead report settles into place: a short rise and fade-in. Used with motion-safe. */
+  @keyframes settle {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* A bat drifting: a slow bob and a small tilt. */
+  @keyframes flap {
+    0%,
+    100% {
+      transform: translateY(0) rotate(-3deg);
+    }
+    50% {
+      transform: translateY(8px) rotate(3deg);
+    }
+  }
 }
 
 @layer base {
+  /*
+   * Graph paper lives on <html>, not <body>. The root element's background becomes the background of the whole
+   * canvas, so the grid also fills the area you see when you pull the page past its top or bottom (the bounce on
+   * trackpads and phones). On <body> it stopped at the page edge and left a plain strip.
+   */
   html {
     color-scheme: light;
     background-color: var(--color-paper);
+    background-image:
+      linear-gradient(to right, rgb(62 120 124 / 0.16) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(62 120 124 / 0.16) 1px, transparent 1px);
+    background-size: 24px 24px;
   }
 
-  /* Graph paper: a faint 24px grid over warm parchment, with a soft darker edge like an aged sheet. */
   body {
     font-family: var(--font-sans);
     color: var(--color-ink);
-    background-color: var(--color-paper);
-    background-image:
-      linear-gradient(to right, rgb(62 120 124 / 0.16) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(62 120 124 / 0.16) 1px, transparent 1px),
-      radial-gradient(70rem 40rem at 50% 20%, transparent 55%, rgb(122 106 74 / 0.22) 100%);
-    background-size:
-      24px 24px,
-      24px 24px,
-      100% 100%;
   }
 
+  /* The soft darker edge of an aged sheet. It is fixed to the window, so it never ends with the page. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(70rem 40rem at 50% 20%, transparent 55%, rgb(122 106 74 / 0.22) 100%);
+  }
   /* Visible focus ring on everything that can take focus from the keyboard. */
   :focus-visible {
     outline: 3px solid var(--color-ink);
@@ -93,11 +158,54 @@
   }
 }
 
-/* The yellow highlighter pen: a marker stroke behind the words that matter most. */
+/*
+ * Dark mode: a Halloween night. Near-black violet paper, cream ink, pumpkin-orange actions, violet document tabs.
+ * Same token names as above, so nothing else in the app needs to know which mode is on. Notes on the swaps:
+ * - rust and rust-dark are both pumpkin orange here. rust-dark is the small-text color, so it is the lighter one.
+ * - paper-light is the card color. Text on orange buttons is paper-light, which is dark, so button text stays readable.
+ * - marker becomes a violet highlighter, because the yellow one would put light ink on a light stroke.
+ * src/lib/palette.test.ts checks these values the same way it checks the light ones.
+ */
+html[data-theme="dark"] {
+  --color-paper: #120d1c;
+  --color-paper-light: #1c1530;
+  --color-paper-deep: #0a0712;
+  --color-ink: #f4ead7;
+  --color-ink-soft: #cbbfdc;
+  --color-line: #3a2e5a;
+  --color-line-strong: #8f7cc0;
+  --color-rust: #ff7a1a;
+  --color-rust-dark: #ff9b45;
+  --color-tab: #2b1f4d;
+  --color-tab-ink: #d9c8ff;
+  --color-marker: #5b2a9e;
+
+  --shadow-card: 0 1px 0 rgb(0 0 0 / 0.5), 3px 4px 0 rgb(0 0 0 / 0.6);
+  --shadow-stamp: 2px 3px 0 rgb(0 0 0 / 0.65);
+
+  color-scheme: dark;
+  background-color: var(--color-paper);
+}
+
+/* Dark graph paper: a faint violet grid on the page, a black vignette, and a pumpkin glow rising from the bottom edge. */
+html[data-theme="dark"] {
+  background-image:
+    linear-gradient(to right, rgb(139 92 246 / 0.1) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(139 92 246 / 0.1) 1px, transparent 1px);
+}
+
+html[data-theme="dark"] body::before {
+  background:
+    radial-gradient(50rem 22rem at 50% 108%, rgb(255 122 26 / 0.16), transparent 70%),
+    radial-gradient(70rem 40rem at 50% 20%, transparent 50%, rgb(0 0 0 / 0.55) 100%);
+}
+/*
+ * The highlighter pen: a marker stroke behind the words that matter most (yellow in light mode, violet in dark).
+ * No negative side margin: inside a flex row it makes the box measure narrower than its text, and the title wraps.
+ */
 @utility marked {
   background-image: linear-gradient(to bottom, transparent 8%, var(--color-marker) 8%, var(--color-marker) 92%, transparent 92%);
   padding-inline: 0.2em;
-  margin-inline: -0.2em;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }

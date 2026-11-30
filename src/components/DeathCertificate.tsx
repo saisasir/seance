@@ -14,6 +14,7 @@ import { ScoreBreakdown } from "./ScoreBreakdown";
 import { Section } from "./Section";
 import { StatusEvidence } from "./StatusEvidence";
 import { TimelineChart } from "./TimelineChart";
+import { Tombstone } from "./Tombstone";
 import { Typewriter } from "./Typewriter";
 import { VitalSignsList } from "./VitalSignsList";
 
@@ -89,6 +90,8 @@ export function DeathCertificate({ report }: { report: Report }) {
         <GhostGuide section="header" status={status} />
         <ReportNotices report={report} />
         <HeaderCard status={status} tab={`Case file · ${status}`}>
+          {/* Only dead reports get a tombstone. Complete and alive ones never do. */}
+          {status === "dead" && <Tombstone owner={vitals.owner} repo={vitals.repo} years={years} className="mx-auto mb-4" />}
           <h1 id="report-title" ref={headingRef} tabIndex={-1} className="outline-none">
             <span className="block text-sm font-bold uppercase tracking-[0.3em] text-ink-soft">{copy.certificate}</span>
             <span className="mt-2 block break-words font-typewriter text-3xl font-bold sm:text-5xl">

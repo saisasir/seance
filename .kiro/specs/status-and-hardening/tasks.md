@@ -14,5 +14,5 @@
 - [x] 12. Benchmark: `benchmark/repos.json`, `benchmark/run.ts`. _Group 6_
 - [x] 13. Update the core-engine, ai-autopsy, and seance-ui specs.
 - [x] 14. Verify: `tsc`, `vitest`, `next build`, live checks of renamed and fork repos, benchmark on 3 repos.
-- [ ] 15. **Manual:** run `npm run samples` with `ANTHROPIC_API_KEY` set, review, and commit the three JSON files.
-- [ ] 16. **Manual:** label the TODO rows in `benchmark/repos.json`, run `npm run benchmark`, and tune the README phrases if needed.
+- [x] 15. **Manual:** run `npm run samples` with the AI key for the chosen provider set, review, and commit the three JSON files. Done on 2026-11-30 with Google Gemini: atom/atom (dead, 30), ariya/phantomjs (dead, 33) and douglascrockford/JSON-js (complete, 62), each with the coroner's notes and verified alternatives. Still to do by hand: commit them.
+- [ ] 16. **Manual:** label the TODO rows in `benchmark/repos.json`, run `npm run benchmark`, and tune the README phrases if needed. **Partly done:** 12 of 15 rows are labeled and all 12 match (0 errors, run on 2026-11-30). Three rows still need a human label: jaredreich/pell, spencertipping/jit-tutorial and ruanyf/webpack-demos. No README phrase needed tuning.

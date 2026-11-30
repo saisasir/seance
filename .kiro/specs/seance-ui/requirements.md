@@ -40,7 +40,7 @@ This feature adds the user interface on top of `POST /api/autopsy` (see `.kiro/s
 ### Acceptance criteria
 
 1. THE report page SHALL show these sections in this order, each as a `section` labeled by its heading:
-   1. **Header:** an `h1` with the repo name, a case-file card with a verdict stamp (rust for dead, cyan ink for alive, black ink for complete), the date, an evidence-strength badge, a confidence badge, and the status reasons. Complete and alive cards carry `data-card="calm"`.
+   1. **Header:** an `h1` with the repo name, a case-file card with a verdict stamp (rust for dead, cyan ink for alive, black ink for complete), the date, an evidence-strength badge, a confidence badge, and the status reasons. Complete and alive cards carry `data-card="calm"`. A dead report also shows a small tombstone above the title: an inline SVG with `role="img"` and a label that names the repo and the years. Complete and alive reports never show it. The tombstone holds no text, uses only theme colors at 4.5:1 or better, and animates only when the visitor has not asked for reduced motion.
    2. **Cause of death** (dead), **Why it is quiet** (complete), or **Why it is still breathing** (alive).
    3. **Vital signs.**
    4. **Status evidence** (added by signal-depth).
@@ -110,9 +110,13 @@ This feature adds the user interface on top of `POST /api/autopsy` (see `.kiro/s
 
 ## Requirement 9: Visual style
 
-1. THE UI SHALL look like a haunted forensic case file: a warm parchment graph-paper background, black typewriter headings with clean sans-serif body text, terracotta-rust action buttons, cyan document tabs, and a yellow highlighter for key words. It SHALL use no purple and no glowing neon. It SHALL use Tailwind CSS only, with no UI, chart, or animation libraries.
-2. THE UI SHALL use no web fonts.
-3. WHERE reduced motion is on THE UI SHALL turn off all CSS animations and transitions.
+1. THE UI SHALL look like a haunted forensic case file: a warm parchment graph-paper background, black typewriter headings with clean sans-serif body text, terracotta-rust action buttons, cyan document tabs, and a yellow highlighter for key words. The light theme SHALL use no purple and no glowing neon. It SHALL use Tailwind CSS only, with no UI, chart, or animation libraries.
+2. THE UI SHALL offer a dark Halloween theme next to the light one. The dark theme SHALL use near-black violet paper, cream ink, violet document tabs and highlighter, and pumpkin-orange actions, and SHALL add decorations: jack-o-lanterns and pumpkins, bats, a moon, and cobwebs. The light theme SHALL stay as designed.
+3. THE UI SHALL show a labeled "Dark mode" switch on both pages, reachable by keyboard right after the skip link. The first visit SHALL follow the system color-scheme setting, and a saved choice SHALL win after that. The choice SHALL be saved only in the visitor's own browser. IF the browser refuses to save it THEN the UI SHALL still switch and SHALL say that the choice lasts for this visit only and what to do.
+4. THE theme SHALL be set before the first paint, so a dark visitor never sees a light flash.
+5. THE decorations SHALL be hidden from assistive technology, hold no text, take no clicks, never cover content, and show only in dark mode. THE dark palette SHALL meet the same contrast ratios as the light one, checked by palette.test.ts.
+6. THE UI SHALL use no web fonts.
+7. WHERE reduced motion is on THE UI SHALL turn off all CSS animations and transitions, including the flickering pumpkin faces and drifting bats.
 
 ## Requirement 10: Report links
 

@@ -1,1 +1,224 @@
-{ "notGenerated": true }
+{
+  "savedAt": "2026-11-30T06:06:20.827Z",
+  "report": {
+    "vitals": {
+      "owner": "douglascrockford",
+      "repo": "JSON-js",
+      "url": "https://github.com/douglascrockford/JSON-js",
+      "fetchedAt": "2026-11-30T06:06:16.869Z",
+      "renamedFrom": null,
+      "forkOf": null,
+      "metadata": {
+        "stars": 8708,
+        "forks": 4452,
+        "openIssuesAndPullRequests": 0,
+        "defaultBranch": "master",
+        "createdAt": "2010-11-18T17:39:50Z",
+        "pushedAt": "2023-05-10T23:28:16Z",
+        "license": null,
+        "description": "JSON in JavaScript"
+      },
+      "recentIssueTitles": [
+        "License information?",
+        "JSON.decycle() does not preserve functions within objects",
+        "False positives when detecting cyclic stucture, this time with correct source file naming",
+        "False positives when detecting cyclic stucture",
+        "json parse: get wrong result",
+        "Licencce",
+        "Recursive str crash",
+        "halo",
+        "Mind the gap between the train and the platform... :)",
+        "How to support Object.defineProperty",
+        "Please add license",
+        "Cannot parse data, error: TypeError: ",
+        "Command Injection in argument",
+        "Failing to parse this valid JSON",
+        "Include the reference to NPM package in Readme"
+      ],
+      "lastRealCommitDate": "2023-05-10T23:28:13.000Z",
+      "daysSinceLastRealCommit": 1299,
+      "commitsPerYear": [
+        {
+          "year": 2022,
+          "commits": 3
+        },
+        {
+          "year": 2023,
+          "commits": 1
+        },
+        {
+          "year": 2024,
+          "commits": 0
+        },
+        {
+          "year": 2025,
+          "commits": 0
+        },
+        {
+          "year": 2026,
+          "commits": 0
+        }
+      ],
+      "percentUnansweredIssues": 6.666666666666667,
+      "archived": false,
+      "hasLicense": false,
+      "activeForkCount": 2,
+      "activeForks": [
+        {
+          "fullName": "heisejason-png/json-js",
+          "url": "https://github.com/heisejason-png/json-js",
+          "pushedAt": "2026-10-22T18:30:38Z"
+        },
+        {
+          "fullName": "Dustinturner44/JSON-js",
+          "url": "https://github.com/Dustinturner44/JSON-js",
+          "pushedAt": "2026-01-24T13:01:16Z"
+        }
+      ],
+      "backlog": {
+        "openIssues": 0,
+        "openPullRequests": 0,
+        "pullRequestLimitReached": false,
+        "daysSinceOldestOpenPullRequest": null
+      },
+      "readmeSignal": "none",
+      "movedTo": null,
+      "lastReleaseDate": null,
+      "daysSinceLastRelease": null,
+      "lastMergedPullRequestDate": "2022-10-30T12:34:56.000Z",
+      "daysSinceLastMergedPullRequest": 1491,
+      "ciStatus": "unknown",
+      "distinctContributors12m": 0,
+      "commitTrend": "unknown",
+      "issueCloseRate": 100,
+      "activitySource": "commit",
+      "daysSinceLastActivity": 1299,
+      "unavailableSignals": [],
+      "status": "complete",
+      "statusReasons": [
+        "The last human commit was 1,299 days ago, and only one warning sign showed up, which is not enough to call it dead.",
+        "No activity of any kind for 1,299 days, the commit trend is unknown, and nobody committed in the last year.",
+        "There are no open issues or pull requests waiting for an answer."
+      ],
+      "statusEvidence": [
+        {
+          "signal": "archived",
+          "value": "no",
+          "direction": "neutral"
+        },
+        {
+          "signal": "lastCommit",
+          "value": "1,299 days ago",
+          "direction": "neutral"
+        },
+        {
+          "signal": "lastRelease",
+          "value": "none published",
+          "direction": "neutral"
+        },
+        {
+          "signal": "lastMergedPullRequest",
+          "value": "1,491 days ago",
+          "direction": "neutral"
+        },
+        {
+          "signal": "ci",
+          "value": "unknown",
+          "direction": "neutral"
+        },
+        {
+          "signal": "contributors",
+          "value": "0 in the last year",
+          "direction": "neutral"
+        },
+        {
+          "signal": "commitTrend",
+          "value": "unknown",
+          "direction": "neutral"
+        },
+        {
+          "signal": "unansweredIssues",
+          "value": "7% of 30 recent issues",
+          "direction": "neutral"
+        },
+        {
+          "signal": "openPullRequests",
+          "value": "none",
+          "direction": "neutral"
+        },
+        {
+          "signal": "readme",
+          "value": "no warning phrase",
+          "direction": "neutral"
+        },
+        {
+          "signal": "silence",
+          "value": "no activity for 1,299 days",
+          "direction": "decay"
+        },
+        {
+          "signal": "license",
+          "value": "none",
+          "direction": "neutral"
+        },
+        {
+          "signal": "issueCloseRate",
+          "value": "100% closed",
+          "direction": "neutral"
+        }
+      ],
+      "evidenceStrength": "medium",
+      "evidenceNote": "4 signals support this status, 1 points the other way, and the samples hit their size limits, so the picture may be incomplete.",
+      "samples": {
+        "commits": 45,
+        "commitLimitReached": false,
+        "botCommits": 0,
+        "issues": 30,
+        "forks": 5,
+        "closedPullRequests": 30
+      },
+      "readme": {
+        "text": "JSON in JavaScript\n\n\nDouglas Crockford\ndouglas@crockford.com\n\n2019-08-25\n\n\nJSON is a light-weight, language independent, data interchange format.\nSee http://www.JSON.org/\n\nJSON became a built-in feature of JavaScript when the ECMAScript Programming\nLanguage Standard - Fifth Edition was adopted by the ECMA General Assembly\nin December 2009.\n\n\njson2.js: This file creates a JSON property in the global object, if there\nisn't already one, setting its value to an object containing a stringify\nmethod and a parse method. The parse method uses the eval method to do the\nparsing, guarding it with several regular expressions to defend against\naccidental code execution hazards. On current browsers, this file does nothing,\npreferring the built-in JSON object. There is no reason to use this file unless\nfate compels you to support IE8, which is something that no one should ever\nhave to do again.\n\ncycle.js: This file contains two functions, JSON.decycle and JSON.retrocycle,\nwhich make it possible to encode cyclical structures and dags in JSON, and to\nthen recover them. This is a capability that is not provided by ES5. JSONPath\nis used to represent the links. [http://GOESSNER.net/articles/JsonPath/]\n",
+        "truncated": false
+      },
+      "revival": {
+        "score": 62,
+        "label": "Complete, resting peacefully",
+        "breakdown": {
+          "activity": 6,
+          "issues": 19,
+          "forks": 7,
+          "license": 0,
+          "noBacklog": 15,
+          "notArchived": 10,
+          "ci": 5
+        }
+      }
+    },
+    "autopsy": {
+      "causeOfDeath": "The project is complete and has reached a state of maturity where no further development is required. Since JSON parsing and serialization are now native features of the ECMAScript standard, the library has effectively fulfilled its historical purpose and is considered finished.",
+      "timeOfDeath": {
+        "date": "2023-05-10",
+        "reason": "This date marks the final human commit to the repository, signaling the conclusion of maintenance for this project."
+      },
+      "whatItWasMeantToDo": "This project provided a JavaScript implementation of JSON parsing and stringification for older environments that lacked native support. It also included utilities for handling cyclical data structures that are not natively supported by the standard JSON object.",
+      "whatBrokeIt": [
+        "Nothing is broken. The data shows a finished project, not an abandoned one."
+      ],
+      "resurrectionSteps": [
+        "Add a formal open-source license to clarify usage terms.",
+        "Document the project as a historical archive for legacy browser support.",
+        "Direct users toward modern native JavaScript JSON methods for new development."
+      ],
+      "modernAlternatives": [],
+      "confidence": "high",
+      "evidence": [
+        "The project has 0 open issues and 0 open pull requests.",
+        "The README states that the library is intended for legacy environments like IE8 and that modern browsers have built-in support.",
+        "The last human commit occurred on 2023-05-10.",
+        "The repository has had no new contributors in the last 12 months."
+      ]
+    },
+    "aiAvailable": true
+  }
+}

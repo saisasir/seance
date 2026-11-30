@@ -15,7 +15,8 @@ describe("benchmark/repos.json", () => {
 
   it("only sets an expected status that was verified, and says how", () => {
     for (const r of repos) {
-      if (r.expected !== "TODO") expect(r.note ?? "").toMatch(/^Verified with the GitHub API on \d{4}-\d{2}-\d{2}/);
+      // Two honest sources: checked against the GitHub API, or confirmed by the project author. Both need a date.
+      if (r.expected !== "TODO") expect(r.note ?? "").toMatch(/^(Verified with the GitHub API|Confirmed by the project author) on \d{4}-\d{2}-\d{2}/);
     }
   });
 });

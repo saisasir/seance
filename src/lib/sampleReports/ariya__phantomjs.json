@@ -1,1 +1,231 @@
-{ "notGenerated": true }
+{
+  "savedAt": "2026-11-30T06:06:15.297Z",
+  "report": {
+    "vitals": {
+      "owner": "ariya",
+      "repo": "phantomjs",
+      "url": "https://github.com/ariya/phantomjs",
+      "fetchedAt": "2026-11-30T06:06:11.344Z",
+      "renamedFrom": null,
+      "forkOf": null,
+      "metadata": {
+        "stars": 29403,
+        "forks": 5640,
+        "openIssuesAndPullRequests": 14,
+        "defaultBranch": "master",
+        "createdAt": "2010-12-27T08:18:58Z",
+        "pushedAt": "2022-11-26T19:43:12Z",
+        "license": {
+          "spdxId": "BSD-3-Clause",
+          "name": "BSD 3-Clause \"New\" or \"Revised\" License"
+        },
+        "description": "Scriptable Headless Browser"
+      },
+      "recentIssueTitles": [
+        "123123",
+        "Unable to download Windows build - Link to file is refused.",
+        "Solve problem with continuous connection",
+        "The API documentation lacks the complete syntax of the open method.",
+        "No explanation of what the switches are and what the arguments are.",
+        "Build failing with Cannot start PhantomJS ",
+        "Output of phantomjs with current git master is different to 2.1.1",
+        "Font Alignment issue when render to pdf/image",
+        "Critical Vulnerabilities: Add Security Warning to Package",
+        "Segmentaton fault in q_getTimeFromASN1",
+        "does it have golang api",
+        "Show request body in PUT method in onResourceRequested",
+        "cannot webshot plot within a webpage",
+        "Segmentation fault (core dumped)",
+        "Not set viewportSize, how to make it automatic width and height"
+      ],
+      "lastRealCommitDate": "2020-07-13T15:08:08.000Z",
+      "daysSinceLastRealCommit": 2330,
+      "commitsPerYear": [
+        {
+          "year": 2022,
+          "commits": 0
+        },
+        {
+          "year": 2023,
+          "commits": 0
+        },
+        {
+          "year": 2024,
+          "commits": 0
+        },
+        {
+          "year": 2025,
+          "commits": 0
+        },
+        {
+          "year": 2026,
+          "commits": 0
+        }
+      ],
+      "percentUnansweredIssues": 10,
+      "archived": true,
+      "hasLicense": true,
+      "activeForkCount": 0,
+      "activeForks": [],
+      "backlog": {
+        "openIssues": 14,
+        "openPullRequests": 0,
+        "pullRequestLimitReached": false,
+        "daysSinceOldestOpenPullRequest": null
+      },
+      "readmeSignal": "none",
+      "movedTo": null,
+      "lastReleaseDate": null,
+      "daysSinceLastRelease": null,
+      "lastMergedPullRequestDate": "2020-06-12T14:47:12.000Z",
+      "daysSinceLastMergedPullRequest": 2361,
+      "ciStatus": "unknown",
+      "distinctContributors12m": 0,
+      "commitTrend": "unknown",
+      "issueCloseRate": 86.66666666666667,
+      "activitySource": "commit",
+      "daysSinceLastActivity": 2330,
+      "unavailableSignals": [],
+      "status": "dead",
+      "statusReasons": [
+        "GitHub marks the repository as archived, so it is read-only.",
+        "No activity of any kind for 2,330 days, the commit trend is unknown, and nobody committed in the last year."
+      ],
+      "statusEvidence": [
+        {
+          "signal": "archived",
+          "value": "yes",
+          "direction": "decay"
+        },
+        {
+          "signal": "lastCommit",
+          "value": "2,330 days ago",
+          "direction": "neutral"
+        },
+        {
+          "signal": "lastRelease",
+          "value": "none published",
+          "direction": "neutral"
+        },
+        {
+          "signal": "lastMergedPullRequest",
+          "value": "2,361 days ago",
+          "direction": "neutral"
+        },
+        {
+          "signal": "ci",
+          "value": "unknown",
+          "direction": "neutral"
+        },
+        {
+          "signal": "contributors",
+          "value": "0 in the last year",
+          "direction": "neutral"
+        },
+        {
+          "signal": "commitTrend",
+          "value": "unknown",
+          "direction": "neutral"
+        },
+        {
+          "signal": "unansweredIssues",
+          "value": "10% of 30 recent issues",
+          "direction": "neutral"
+        },
+        {
+          "signal": "openPullRequests",
+          "value": "none",
+          "direction": "neutral"
+        },
+        {
+          "signal": "readme",
+          "value": "no warning phrase",
+          "direction": "neutral"
+        },
+        {
+          "signal": "silence",
+          "value": "no activity for 2,330 days",
+          "direction": "decay"
+        },
+        {
+          "signal": "license",
+          "value": "present",
+          "direction": "neutral"
+        },
+        {
+          "signal": "issueCloseRate",
+          "value": "87% closed",
+          "direction": "neutral"
+        }
+      ],
+      "evidenceStrength": "medium",
+      "evidenceNote": "2 signals support this status.",
+      "samples": {
+        "commits": 100,
+        "commitLimitReached": true,
+        "botCommits": 0,
+        "issues": 30,
+        "forks": 5,
+        "closedPullRequests": 30
+      },
+      "readme": {
+        "text": "# [PhantomJS](http://phantomjs.org) - Scriptable Headless WebKit\n\nPhantomJS ([phantomjs.org](http://phantomjs.org)) is a headless WebKit scriptable with JavaScript.  The latest [stable release](http://phantomjs.org/release-2.1.html) is version 2.1.\n\n**Important**: PhantomJS development is suspended until further notice (see [#15344](https://github.com/ariya/phantomjs/issues/15344) for more details).\n\n## Use Cases\n\n- **Headless web testing**. Lightning-fast testing without the browser is now possible!\n- **Page automation**. [Access and manipulate](http://phantomjs.org/page-automation.html) web pages with the standard DOM API, or with usual libraries like jQuery.\n- **Screen capture**. Programmatically [capture web contents](http://phantomjs.org/screen-capture.html), including CSS, SVG and Canvas. Build server-side web graphics apps, from a screenshot service to a vector chart rasterizer.\n- **Network monitoring**. Automate performance analysis, track [page loading](http://phantomjs.org/network-monitoring.html) and export as standard HAR format.\n\n## Features\n\n- **Multiplatform**, available on major operating systems: Windows, Mac OS X, Linux, and other Unices.\n- **Fast and native implementation** of web standards: DOM, CSS, JavaScript, Canvas, and SVG. No emulation!\n- **Pure headless (no X11) on Linux**, ideal for continuous integration systems. Also runs on Amazon EC2, Heroku, and Iron.io.\n- **Easy to install**: [Download](http://phantomjs.org/download.html), unpack, and start having fun in just 5 minutes.\n\n## Questions?\n\n- Explore the complete [documentation](http://phantomjs.org/documentation/).\n- Read tons of [user articles](http://phantomjs.org/buzz.html) on using PhantomJS.\n- Join the [mailing-list](http://groups.google.com/group/phantomjs) and discuss with other PhantomJS fans.\n\nPhantomJS is free software/open source, and is distributed under the [BSD license](http://opensource.org/licenses/BSD-3-Clause). It contains third-party code, see the included `third-party.txt` file for the license information on third-party code.\n\nPhantomJS is created and maintained by  [@ariyahidayat](http://twitter.com/AriyaHidayat), with the help of [many contributors](https://github.com/ariya/phantomjs/contributors).",
+        "truncated": false
+      },
+      "revival": {
+        "score": 33,
+        "label": "Let it rest",
+        "breakdown": {
+          "activity": 0,
+          "issues": 18,
+          "forks": 0,
+          "license": 10,
+          "noBacklog": 0,
+          "notArchived": 0,
+          "ci": 5
+        }
+      }
+    },
+    "autopsy": {
+      "causeOfDeath": "Development of PhantomJS was officially suspended by its maintainers, leading to a complete cessation of activity. The repository has been archived by GitHub, rendering it read-only and preventing any further contributions or maintenance.",
+      "timeOfDeath": {
+        "date": "2020-07-13",
+        "reason": "This is the date of the last human commit recorded in the repository before development was suspended and the project was archived."
+      },
+      "whatItWasMeantToDo": "PhantomJS is a headless WebKit browser controlled via a JavaScript API. It was designed for automated web page testing, screen capturing, network performance monitoring, and page automation without requiring a graphical user interface.",
+      "whatBrokeIt": [
+        "Repository is archived and read-only",
+        "No human commits or activity for over 2,300 days",
+        "Project development was officially suspended by the maintainers"
+      ],
+      "resurrectionSteps": [
+        "Fork the repository to a new location to enable further development",
+        "Migrate the codebase to a modern browser automation framework",
+        "Replace deprecated WebKit dependencies with current standards",
+        "Update the build system to support modern operating systems and compilers"
+      ],
+      "modernAlternatives": [
+        {
+          "name": "Playwright",
+          "oneLiner": "A framework for reliable end-to-end testing and automation across all modern web browsers.",
+          "verified": true,
+          "url": "https://github.com/microsoft/playwright"
+        },
+        {
+          "name": "Puppeteer",
+          "oneLiner": "A Node.js library which provides a high-level API to control Chrome or Chromium over the DevTools Protocol.",
+          "verified": true,
+          "url": "https://github.com/puppeteer/puppeteer"
+        }
+      ],
+      "confidence": "high",
+      "evidence": [
+        "GitHub marks the repository as archived",
+        "Last real commit date: 2020-07-13",
+        "2,330 days since last activity",
+        "0 distinct contributors in the last 12 months"
+      ]
+    },
+    "aiAvailable": true
+  }
+}

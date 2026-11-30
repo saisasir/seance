@@ -5,6 +5,7 @@ import { reportPath } from "@/lib/shareLink";
 import { CaseFile } from "./CaseFile";
 import { GhostIcon } from "./GhostGuide";
 import { HomeForm } from "./HomeForm";
+import { PumpkinPatch } from "./Halloween";
 
 const FEATURES = ["Evidence first", "No login", "Public repositories"] as const;
 
@@ -33,6 +34,7 @@ export function HomeScreen() {
             </li>
           ))}
         </ul>
+        <PumpkinPatch className="mt-8" />
       </header>
       <CaseFile tab="Case intake" className="w-full max-w-xl">
         <h2 className="font-typewriter text-2xl font-bold">Open a case</h2>
