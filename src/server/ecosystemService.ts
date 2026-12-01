@@ -6,6 +6,7 @@ import {
   MAX_ADVISORIES_PER_PACKAGE,
   MAX_ADVISORIES_TOTAL,
   MAX_PACKAGES,
+  rankPackages,
   validAdvisoryId,
   validPackageName,
   validVersion,
@@ -56,19 +57,14 @@ export function createEcosystemService(deps: EcosystemServiceDeps): EcosystemSer
       return { status: "unavailable" };
     }
   }
-  /** The distinct packages deps.dev maps to the repository, in the order it lists them. */
-  function distinctPackages(versions: { versionKey: { system: string; name: string } }[]): PackageRef[] {
-    const seen = new Set<string>();
+  /** The distinct packages deps.dev maps to the repository, the repository's own first (see rankPackages). */
+  function distinctPackages(versions: { versionKey: { system: string; name: string } }[], repoName: string): PackageRef[] {
     const refs: PackageRef[] = [];
     for (const { versionKey } of versions) {
       const { system, name } = versionKey;
-      if (!isRegistrySystem(system) || !validPackageName(name)) continue;
-      const id = `${system}\u0000${name}`;
-      if (seen.has(id)) continue;
-      seen.add(id);
-      refs.push({ system, name });
+      if (isRegistrySystem(system) && validPackageName(name)) refs.push({ system, name });
     }
-    return refs;
+    return rankPackages(refs, repoName);
   }
   type Stage = Omit<RawPackage, "advisories"> & { advisoryIds: string[] };
   async function lookUp(ref: PackageRef): Promise<Stage> {
@@ -96,7 +92,7 @@ export function createEcosystemService(deps: EcosystemServiceDeps): EcosystemSer
       settle(() => depsDev.getProject(repo.owner, repo.repo)),
       settle(() => depsDev.getProjectVersions(repo.owner, repo.repo)),
     ]);
-    const refs = versions.status === "ok" ? distinctPackages(versions.value.versions ?? []) : [];
+    const refs = versions.status === "ok" ? distinctPackages(versions.value.versions ?? [], repo.repo) : [];
     const mapped: Fetched<{ total: number }> =
       versions.status === "ok" ? { status: "ok", value: { total: refs.length } } : versions.status === "not-found" ? { status: "not-found" } : { status: "unavailable" };
     const stages = await mapWithLimit(refs.slice(0, MAX_PACKAGES), PACKAGE_CONCURRENCY, lookUp);

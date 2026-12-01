@@ -115,10 +115,18 @@ describe("ecosystemService", () => {
     const mapped = [vk("NPM", "a"), vk("NPM", "a", "2.0.0"), vk("PYPI", "b"), vk("CARGO", "c"), vk("NPM", "d"), vk("UNKNOWN", "e"), vk("NPM", "../x")];
     const { reg, service } = setup([[":packageversions", json({ versions: mapped })], ...BASE_RULES]);
     const result = await service.getEcosystem(URL_IN);
-    expect(result.ok && result.value.packages.map((p) => p.name)).toEqual(["a", "b", "c"]);
+    // Was ["a", "b", "c"], deps.dev's order. Now npm comes before PyPI and Cargo, so "d" is listed and "c" is not.
+    expect(result.ok && result.value.packages.map((p) => p.name)).toEqual(["a", "d", "b"]);
     expect(result.ok && result.value.packagesMapped).toBe(4);
-    expect(reg.count("/packages/d")).toBe(0);
+    expect(reg.count("/packages/c")).toBe(0);
     expect(reg.count("/packages/e")).toBe(0);
+  });
+  it("lists the package named like the repository first, ahead of copies that other people published", async () => {
+    const mapped = { versions: [vk("NPM", "@someone/widget"), vk("GO", "github.com/Acme/Widget"), vk("GO", "github.com/acme/widget"), vk("NPM", "widget"), vk("NPM", "widget-fork")] };
+    const { service } = setup([[":packageversions", json(mapped)], ...BASE_RULES]);
+    const result = await service.getEcosystem(URL_IN);
+    expect(result.ok && result.value.packages.map((p) => `${p.system}:${p.name}`)).toEqual(["NPM:widget", "NPM:@someone/widget", "GO:github.com/Acme/Widget"]);
+    expect(result.ok && result.value.packagesMapped).toBe(4);
   });
   it("asks npm for downloads only for npm packages, and PyPI downloads stay unknown", async () => {
     const { reg, service } = setup([[":packageversions", json({ versions: [vk("PYPI", "widget")] })], ...BASE_RULES]);

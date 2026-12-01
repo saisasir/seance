@@ -96,6 +96,7 @@ Written after the code, the reviews and the mutation checks. Where this section 
 9. **Answer size.** An answer is read as a stream and refused once it passes 4 MB counted in bytes. A declared size over the cap is refused before reading.
 10. **Registry links.** Links go to the registry pages listed under "Registry links by system" and to osv.dev. The `security-reviewer` agent's rule lists the same hosts.
 11. **Empty list.** When deps.dev answers with no usable package, the page and the evidence say so. They do not say deps.dev failed to answer.
+13. **Which packages are listed.** deps.dev's own order put copies and Go case variants first for lodash/lodash and psf/requests, found by reading its real answers. `rankPackages` lists a package named exactly like the repository first, then one whose last path segment is the repository name, then the rest, each group by registry (npm, PyPI, Cargo, RubyGems, NuGet, Maven, Go). Go paths that differ only in letter case count as one package. The page says that deps.dev also maps copies.
 12. **Request budget.** One uncached record makes at most 19 registry requests: 2 for the project, up to 3 packages with up to 3 requests each, and at most 8 advisories. At most 6 run at once.
 
 ### Known limits, left for final hardening

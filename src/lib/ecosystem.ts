@@ -62,6 +62,39 @@ export type Fetched<T> = { status: "ok"; value: T } | { status: "not-found" } | 
 
 export type PackageRef = { system: RegistrySystem; name: string };
 
+/** The order in which registries are listed after the name match: the ones people install from first. */
+export const SYSTEM_PRIORITY: readonly RegistrySystem[] = ["NPM", "PYPI", "CARGO", "RUBYGEMS", "NUGET", "MAVEN", "GO"];
+
+/** The last path segment, lowercased: "@scope/widget" and "github.com/acme/widget" both give "widget". */
+const baseName = (name: string): string => (name.split("/").pop() ?? name).toLowerCase();
+
+/**
+ * Which of the packages deps.dev maps to a repository are listed first. deps.dev also maps packages that were built
+ * from forks and copies, so the first three it lists are often not the repository's own. This puts, in order:
+ * 1. a package whose whole name is the repository name (for example npm "co" for tj/co),
+ * 2. a package whose last path segment is the repository name,
+ * 3. everything else.
+ * Within a group the order is npm, PyPI, Cargo, RubyGems, NuGet, Maven, Go, then deps.dev's own order.
+ * Go module paths that differ only in letter case are one package. The result has no duplicates.
+ */
+export function rankPackages(refs: readonly PackageRef[], repoName: string): PackageRef[] {
+  const seen = new Set<string>();
+  const unique: PackageRef[] = [];
+  for (const ref of refs) {
+    const id = `${ref.system}\u0000${ref.system === "GO" ? ref.name.toLowerCase() : ref.name}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    unique.push(ref);
+  }
+  const want = repoName.toLowerCase();
+  const group = (r: PackageRef): number => (r.name.toLowerCase() === want ? 0 : baseName(r.name) === want ? 1 : 2);
+  const score = (r: PackageRef): number => group(r) * 10 + SYSTEM_PRIORITY.indexOf(r.system);
+  return unique
+    .map((ref, index) => ({ ref, index }))
+    .sort((a, b) => score(a.ref) - score(b.ref) || a.index - b.index)
+    .map((x) => x.ref);
+}
+
 export type RawPackage = {
   ref: PackageRef;
   package: Fetched<DepsDevPackage>;
