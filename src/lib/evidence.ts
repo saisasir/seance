@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { CommunityReport } from "./communityFixes";
+import type { EcosystemPackage, EcosystemReport } from "./ecosystem";
 import type { ReportAutopsy } from "./report";
 import { gitHubRepoUrl, type VitalSigns } from "./schemas";
 
@@ -11,7 +12,7 @@ const TITLE_LIMIT = 120;
 
 export const EVIDENCE_KINDS = [
   "status", "score", "activity", "commits", "issues", "backlog", "ci", "license", "archived", "readme",
-  "pull", "fork", "alternative", "community", "alternatives", "dependencies",
+  "pull", "fork", "alternative", "community", "alternatives", "dependencies", "scorecard", "ecosystem", "package",
 ] as const;
 export type EvidenceKind = (typeof EVIDENCE_KINDS)[number];
 
@@ -54,10 +55,25 @@ export type CatalogueInput = {
   community: CommunityReport | null;
   /** Null when the autopsy report was not available, so the verified alternatives are unknown. */
   alternatives: ReportAutopsy["modernAlternatives"] | null;
+  /** The ecosystem record when it is already cached. Null or missing: the registry facts are unknown. */
+  ecosystem?: EcosystemReport | null;
 };
 
+const yesNoUnknown = (b: boolean | null) => (b === null ? unknown : b ? "yes" : "no");
+
+/**
+ * One line of facts about a published package. Only structured values: the package name (a validated registry name,
+ * letters, digits and . _ @ / ~ : + - only), dates, numbers and flags. No free text a registry or a stranger wrote.
+ */
+function packageValue(p: EcosystemPackage): string {
+  const published = p.publishedAt === null || p.ageDays === null ? unknown : `${p.publishedAt.slice(0, 10)} (${days(p.ageDays)} ago)`;
+  const downloads = p.weeklyDownloads === null ? unknown : plural(p.weeklyDownloads, "download");
+  const advisories = p.advisoryCount === null ? unknown : String(p.advisoryCount);
+  return `${p.system.toLowerCase()} package ${p.name}: latest version ${p.latestVersion ?? unknown}, published ${published}. Deprecated: ${yesNoUnknown(p.deprecated)}. Known advisories: ${advisories}. Weekly downloads: ${downloads}. Registry concerns: ${p.level}.`;
+}
+
 /** The facts about one repository as a list of IDs. Unknown facts are listed as "unknown", never left out. */
-export function buildCatalogue({ vitals: v, community, alternatives }: CatalogueInput): Catalogue {
+export function buildCatalogue({ vitals: v, community, alternatives, ecosystem = null }: CatalogueInput): Catalogue {
   const repoUrl = v.url;
   const entries: EvidenceEntry[] = [];
   const add = (id: string, kind: EvidenceKind, label: string, value: string, url: string | null = null) => {
@@ -128,7 +144,35 @@ export function buildCatalogue({ vitals: v, community, alternatives }: Catalogue
     if (!any) add("ALTERNATIVES", "alternatives", "Verified alternatives", "No verified alternatives were found.");
   }
 
-  add("DEPENDENCIES", "dependencies", "Dependencies and advisories", "Dependency health and security advisories: unknown. S�ance does not check them yet.");
+  // Registry facts. Without a cached record they are unknown, and the plan never starts the registry requests.
+  if (ecosystem === null) {
+    add("ECOSYSTEM", "ecosystem", "Published packages", "Published packages, advisories and the OpenSSF Scorecard: unknown. The ecosystem record was not available.");
+  } else {
+    const sc = ecosystem.scorecard;
+    const scText =
+      sc === null
+        ? ecosystem.sources.scorecard === "unavailable"
+          ? "OpenSSF Scorecard: unknown. deps.dev did not answer."
+          : "OpenSSF Scorecard: deps.dev has none for this repository."
+        : `OpenSSF Scorecard: ${sc.overall === null ? unknown : `${sc.overall} of 10`}${ecosystem.scorecardSignals.some((x) => x.id === "scorecard-maintained") ? ", and the Maintained check scores 0" : ""}.`;
+    add("SCORECARD", "scorecard", "OpenSSF Scorecard", scText);
+    ecosystem.packages.forEach((pkg, i) => {
+      add(`ECO-${i + 1}`, "package", "Published package", packageValue(pkg));
+    });
+    if (ecosystem.packages.length === 0) {
+      add(
+        "ECOSYSTEM",
+        "ecosystem",
+        "Published packages",
+        ecosystem.sources.packages === "not-found"
+          ? "Published packages: deps.dev maps none to this repository. That does not prove none exists."
+          : ecosystem.sources.packages === "answered"
+            ? "Published packages: deps.dev answered but lists no package for a registry Séance reads."
+            : "Published packages: unknown. deps.dev did not answer.",
+      );
+    }
+  }
+  add("DEPENDENCIES", "dependencies", "Dependencies and advisories", "Dependency health and security advisories: unknown. Séance does not check them yet.");
 
   const blocking = new Set<string>();
   if (v.archived) blocking.add("ARCHIVED");
@@ -141,6 +185,8 @@ export function buildCatalogue({ vitals: v, community, alternatives }: Catalogue
     if (d) dates.add(d.slice(0, 10));
   }
   for (const f of community?.findings ?? []) if (f.date) dates.add(f.date.slice(0, 10));
+  // Package dates are read by code from the registry's date field and shown in the ECO entries.
+  for (const pkg of ecosystem?.packages ?? []) if (pkg.publishedAt) dates.add(pkg.publishedAt.slice(0, 10));
 
   const pullNumbers = new Set<number>();
   for (const f of community?.findings ?? []) if (f.kind === "pull" && f.number !== null) pullNumbers.add(f.number);

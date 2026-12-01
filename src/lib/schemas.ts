@@ -164,6 +164,65 @@ export const gitHubCompareSchema = z.object({
 });
 export type GitHubCompare = z.infer<typeof gitHubCompareSchema>;
 
+// ---- Ecosystem record (.kiro/specs/ecosystem-record). Zod strips every field not listed. ----
+// deps.dev answers in proto3 JSON, which leaves out empty lists and false booleans. A missing field therefore means
+// "empty" or "false" when the request answered, and the builder reads it that way. Nothing is read from a failed request.
+
+/** GET /v3/projects/{id}. Only the Scorecard is read. */
+export const depsDevProjectSchema = z.object({
+  scorecard: z
+    .object({
+      date: z.string().optional(),
+      overallScore: z.number().optional(),
+      checks: z.array(z.object({ name: z.string(), score: z.number() })).optional(),
+    })
+    .nullish(),
+});
+export type DepsDevProject = z.infer<typeof depsDevProjectSchema>;
+
+/** GET /v3/projects/{id}:packageversions. The package versions built from the repository. */
+export const depsDevProjectVersionsSchema = z.object({
+  versions: z.array(z.object({ versionKey: z.object({ system: z.string(), name: z.string(), version: z.string() }) })).optional(),
+});
+export type DepsDevProjectVersions = z.infer<typeof depsDevProjectVersionsSchema>;
+
+/** GET /v3/systems/{system}/packages/{name}. */
+export const depsDevPackageSchema = z.object({
+  versions: z
+    .array(
+      z.object({
+        versionKey: z.object({ version: z.string() }),
+        publishedAt: z.string().optional(),
+        isDefault: z.boolean().optional(),
+        isDeprecated: z.boolean().optional(),
+        deprecatedReason: z.string().optional(),
+      }),
+    )
+    .optional(),
+});
+export type DepsDevPackage = z.infer<typeof depsDevPackageSchema>;
+
+/** GET /v3/systems/{system}/packages/{name}/versions/{version}. */
+export const depsDevVersionSchema = z.object({
+  publishedAt: z.string().optional(),
+  isDeprecated: z.boolean().optional(),
+  deprecatedReason: z.string().optional(),
+  licenses: z.array(z.string()).optional(),
+  advisoryKeys: z.array(z.object({ id: z.string() })).optional(),
+});
+export type DepsDevVersion = z.infer<typeof depsDevVersionSchema>;
+
+/** GET /v3/advisories/{id}. */
+export const depsDevAdvisorySchema = z.object({
+  title: z.string().optional(),
+  aliases: z.array(z.string()).optional(),
+  cvss3Score: z.number().optional(),
+});
+export type DepsDevAdvisory = z.infer<typeof depsDevAdvisorySchema>;
+
+/** GET api.npmjs.org/downloads/point/last-week/{name}. */
+export const npmDownloadsSchema = z.object({ downloads: z.number().int().nonnegative() });
+
 // ---- API request ----
 
 export const vitalsRequestSchema = z.object({ url: z.string().max(10_000) });

@@ -31,6 +31,7 @@ export const SECTION_IDS = [
   "steps",
   "forks",
   "community",
+  "ecosystem",
   "plan",
   "alternatives",
   "evidence",
@@ -50,6 +51,7 @@ export const GHOST_LINES: Record<SectionId, string> = {
   steps: "Bring a flashlight and take these in order.",
   forks: "Some relatives are still breathing, and they have forks.",
   community: "Somebody may already have stitched this body back together.",
+  ecosystem: "The registries keep records, and I read them aloud.",
   plan: "A plan is only as honest as the evidence behind it.",
   alternatives: "If this grave feels too deep, visit the neighbors.",
   evidence: "I show my work, because ghosts have standards.",
@@ -126,7 +128,26 @@ export const COMMUNITY_COPY = {
     "Only changes to source, tests or dependencies count. Bots, drafts, and docs-only or CI-only changes are left out. Every link goes to GitHub.",
 } as const;
 
-export function ghostLine(section: SectionId, status: RepoStatus = "dead"): string {
+/** The ecosystem record (.kiro/specs/ecosystem-record). Facts stay plain; see voice.md. */
+export const ECOSYSTEM_COPY = {
+  title: "Ecosystem record",
+  loading: "Consulting the registries...",
+  notRequested: "The ecosystem record was not loaded. Reload the page to summon it.",
+  retry: "Consult again",
+  noPackages: "deps.dev maps no published package to this repository. That does not prove none exists.",
+  packagesUnknown: "deps.dev did not answer the package list, so the published packages are unknown. Reload in a few minutes.",
+  scorecardNone: "deps.dev has no OpenSSF Scorecard for this repository.",
+  scorecardUnknown: "deps.dev did not answer, so the Scorecard is unknown. Reload in a few minutes.",
+  incomplete: "Some requests went unanswered, so parts of this record say unknown. Reload in a few minutes.",
+  moreMapped: (listed: number, total: number) => `Showing ${listed} of ${total} packages that deps.dev maps to this repository.`,
+  level: {
+    concerns: "Concerns found",
+    "none-found": "No concerns found",
+    unknown: "Unknown",
+  },
+  method:
+    "Sources: deps.dev (package versions, advisories, OpenSSF Scorecard) and npm (weekly downloads). Only the latest version of each package is read. This is a record of published packages, not a scan of this repository's own dependencies.",
+} as const;export function ghostLine(section: SectionId, status: RepoStatus = "dead"): string {
   return GHOST_LINES_BY_STATUS[status][section] ?? GHOST_LINES[section];
 }
 

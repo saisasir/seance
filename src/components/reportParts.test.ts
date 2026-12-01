@@ -27,6 +27,13 @@ describe("reportPartsFor", () => {
     expect(JSON.parse(String(fetch.mock.calls[0]![1].body))).toEqual({ url: URL_IN });
   });
 
+  it("gives an ecosystem loader that posts the repository to /api/report/ecosystem", async () => {
+    const fetch = vi.fn(async (_url: string, _init: RequestInit) => Response.json({ error: { code: "RATE_LIMITED", message: "x" } }, { status: 429 }));
+    const result = await reportPartsFor(URL_IN, { fetch }).ecosystem?.(new AbortController().signal);
+    expect(result).toEqual({ ok: false, error: { code: "RATE_LIMITED" } });
+    expect(fetch.mock.calls[0]![0]).toBe("/api/report/ecosystem");
+    expect(JSON.parse(String(fetch.mock.calls[0]![1].body))).toEqual({ url: URL_IN });
+  });
   it("passes the section's abort signal to the request", async () => {
     const fetch = vi.fn(async (_url: string, _init: RequestInit) => Response.json({}, { status: 500 }));
     const controller = new AbortController();

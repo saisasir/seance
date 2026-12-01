@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { COMMUNITY_COPY, evidenceBadge, PLAN_COPY, STATUS_COPY } from "@/lib/copy";
+import { COMMUNITY_COPY, ECOSYSTEM_COPY, evidenceBadge, PLAN_COPY, STATUS_COPY } from "@/lib/copy";
 import { formatIsoDate, tombstoneYears, yearOf } from "@/lib/format";
 import type { Report, ReportAutopsy } from "@/lib/report";
 import type { RepoStatus } from "@/lib/status";
 import { CaseFile } from "./CaseFile";
 import { CommunityFixes } from "./CommunityFixes";
+import { EcosystemRecord } from "./EcosystemRecord";
 import { RecoveryPlan } from "./RecoveryPlan";
 import type { ReportParts } from "./reportParts";
 import { Gauge } from "./Gauge";
@@ -221,6 +222,10 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
 
       <Section id="community" title={COMMUNITY_COPY.title} status={status}>
         <CommunityFixes load={parts.community} />
+      </Section>
+
+      <Section id="ecosystem" title={ECOSYSTEM_COPY.title} status={status}>
+        <EcosystemRecord load={parts.ecosystem} />
       </Section>
 
       <Section id="plan" title={PLAN_COPY.title} status={status}>

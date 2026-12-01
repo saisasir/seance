@@ -74,6 +74,7 @@ describe("complete layout", () => {
       "Next steps",
       "Living forks",
       "Community fixes waiting",
+      "Ecosystem record",
       "Recovery plan",
       "Modern alternatives",
       "Evidence",
@@ -187,6 +188,7 @@ describe("a report without the coroner's notes (signal-depth Requirement 5.3)", 
       "Revival Score",
       "Living forks",
       "Community fixes waiting",
+      "Ecosystem record",
       "Recovery plan",
     ]);
     for (const id of ["cause", "purpose", "broke", "steps", "alternatives", "evidence"]) {

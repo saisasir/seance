@@ -9,8 +9,12 @@ import { createAlternativesVerifier } from "./alternativesVerifier";
 import { createAnthropicClient, withDailyCap, type AnthropicClient } from "./anthropic";
 import { createAutopsyGenerator, createAutopsyService } from "./autopsyService";
 import { createCommunityService } from "./communityService";
+import { createDepsDevClient } from "./depsDev";
+import { createEcosystemService } from "./ecosystemService";
+import { createNpmDownloadsClient } from "./npmDownloads";
 import { createRecoveryPlanService } from "./recoveryPlanService";
 import type { CommunityReport } from "@/lib/communityFixes";
+import type { EcosystemReport } from "@/lib/ecosystem";
 import type { PlanReport } from "@/lib/recoveryPlan";
 import type { ServerEnv } from "./env";
 import { createGeminiClient } from "./gemini";
@@ -51,11 +55,20 @@ export function createEngine(options: { env: ServerEnv; fetch: FetchFn; savedRep
   /** Report sections that load after the certificate (.kiro/specs/community-fixes). */
   const community = createCommunityService({ vitals, github, cache: new TtlCache<CommunityReport>(TEN_MINUTES, 500) });
 
+  /** The ecosystem record (.kiro/specs/ecosystem-record): deps.dev and npm, no key needed. Kept for 30 minutes, complete records only. */
+  const ecosystemCache = new TtlCache<EcosystemReport>(30 * 60 * 1000, 500);
+  const ecosystem = createEcosystemService({
+    vitals,
+    depsDev: createDepsDevClient({ fetch }),
+    npm: createNpmDownloadsClient({ fetch }),
+    cache: ecosystemCache,
+  });
   /** The recovery plan (.kiro/specs/recovery-architect). Its own AI client shares the daily counter with the autopsy's. */
   const plan = createRecoveryPlanService({
     vitals,
     community,
     reports: reportCache,
+    ecosystem: ecosystemCache,
     client: withDailyCap(createAiClient(env, fetch), dailyCap),
     cache: new TtlCache<PlanReport>(TEN_MINUTES, 200),
     dailyCap,
@@ -84,5 +97,5 @@ export function createEngine(options: { env: ServerEnv; fetch: FetchFn; savedRep
    */
   const partsLimiter = new SlidingWindowRateLimiter(20, 60 * 1000);
 
-  return { github, vitals, autopsy, community, plan, limiter, partsLimiter, planLimiter, dailyCap };
+  return { github, vitals, autopsy, community, ecosystem, ecosystemCache, plan, limiter, partsLimiter, planLimiter, dailyCap };
 }

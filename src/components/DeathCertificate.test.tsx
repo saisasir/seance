@@ -17,6 +17,7 @@ const EXPECTED_HEADINGS = [
   "Resurrection steps",
   "Living forks",
   "Community fixes waiting",
+  "Ecosystem record",
   "Recovery plan",
   "Modern alternatives",
   "Evidence",
@@ -237,8 +238,8 @@ describe("DeathCertificate", () => {
     renderReport();
     const ghosts = [...document.querySelectorAll("[data-ghost]")];
     // Was 11. signal-depth added the status evidence section, community-fixes the community section, and
-    // recovery-architect the plan section.
-    expect(ghosts).toHaveLength(14);
+    // recovery-architect the plan section (14), and ecosystem-record the ecosystem section (now 15).
+    expect(ghosts).toHaveLength(15);
     for (const ghost of ghosts) {
       const id = ghost.getAttribute("data-ghost") as keyof typeof GHOST_LINES;
       expect(ghost.textContent).toBe(`Ghost guide says: ${GHOST_LINES[id]}`);

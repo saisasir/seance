@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
+import { rawRecord } from "../../test/ecosystemFixtures";
 import { fakeGitHub, json, kindOf, status, type Kind, type Reply } from "../../test/fakeGitHub";
 import { daysAgo, NOW, reportFixture, repoMeta } from "../../test/fixtures";
 import { DailyCounter } from "@/lib/dailyCap";
 import { buildCommunityFixes, type CommunityReport } from "@/lib/communityFixes";
+import { buildEcosystemRecord, type EcosystemReport } from "@/lib/ecosystem";
 import { EngineError } from "@/lib/errors";
 import { planReportSchema, type PlanReport, type RawPlan } from "@/lib/recoveryPlan";
 import type { Report } from "@/lib/report";
@@ -59,7 +61,7 @@ function fakeAi(script: Script, stopReason = "end_turn") {
 
 function setup(
   script: Script,
-  options: { overrides?: Partial<Record<Kind, Reply>>; community?: CommunityService; cached?: Report; dailyLimit?: number; stopReason?: string } = {},
+  options: { overrides?: Partial<Record<Kind, Reply>>; community?: CommunityService; cached?: Report; ecosystem?: EcosystemReport; dailyLimit?: number; stopReason?: string } = {},
 ) {
   const gh = fakeGitHub({
     repo: json(repoMeta({ archived: true })),
@@ -74,11 +76,13 @@ function setup(
   const community = options.community ?? createCommunityService({ vitals, github, cache: new TtlCache<CommunityReport>(600_000, 50), now: () => NOW, log });
   const reports = new TtlCache<Report>(600_000, 50);
   if (options.cached) reports.set("acme/widget", options.cached);
+  const ecosystem = new TtlCache<EcosystemReport>(600_000, 50);
+  if (options.ecosystem) ecosystem.set("acme/widget", options.ecosystem);
   const ai = fakeAi(script, options.stopReason);
   const dailyCap = new DailyCounter(options.dailyLimit ?? 100);
   const cache = new TtlCache<PlanReport>(600_000, 50);
-  const service = createRecoveryPlanService({ vitals, community, reports, client: withDailyCap(ai.client, dailyCap), cache, dailyCap, now: () => NOW, log });
-  return { gh, ai, log, service, cache, dailyCap };
+  const service = createRecoveryPlanService({ vitals, community, reports, ecosystem, client: withDailyCap(ai.client, dailyCap), cache, dailyCap, now: () => NOW, log });
+  return { gh, ai, log, service, cache, dailyCap, ecosystem };
 }
 
 /** A community report for the repository, for the tests that need to change one field of it. */
@@ -93,6 +97,32 @@ function communityOf(): CommunityReport {
 const count = (gh: ReturnType<typeof fakeGitHub>) => gh.calls.length;
 const reply = (plan: unknown) => JSON.stringify(plan);
 
+describe("recoveryPlanService: the ecosystem record (.kiro/specs/ecosystem-record, Requirement 5)", () => {
+  const record = () => buildEcosystemRecord({ owner: "acme", repo: "widget" }, rawRecord(), new Date("2026-06-15T12:00:00Z"));
+  const citing = (id: string) => reply(goodPlan({ actions: [action({ title: "Check the package", area: "dependencies", evidence: [id] }), action({ title: "Fix CI" }), action({ title: "Triage", evidence: ["ISSUES"] })] }));
+  it("offers the Scorecard and each package as evidence when the record is cached", async () => {
+    const { service } = setup([citing("ECO-1")], { ecosystem: record() });
+    const r = await service.getPlan(URL_IN);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.catalogue.map((e) => e.id)).toEqual(expect.arrayContaining(["SCORECARD", "ECO-1"]));
+    expect(r.value.catalogue.some((e) => e.id === "ECOSYSTEM")).toBe(false);
+    expect(r.value.plan.actions.some((a) => a.title === "Check the package")).toBe(true);
+    expect(r.value.removed).toBe(0);
+  });
+  it("says the registry facts are unknown when no record is cached, and discards a citation of a package", async () => {
+    const { service, gh, ecosystem } = setup([citing("ECO-1")]);
+    const r = await service.getPlan(URL_IN);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.catalogue.find((e) => e.id === "ECOSYSTEM")?.value).toContain("unknown");
+    expect(r.value.catalogue.some((e) => e.id === "ECO-1")).toBe(false);
+    expect(r.value.removed).toBe(1);
+    // Reading never starts the registry requests and never fills the cache.
+    expect(ecosystem.get("acme/widget")).toBeUndefined();
+    expect(gh.calls.every((c) => new URL(c.url).hostname === "api.github.com")).toBe(true);
+  });
+});
 describe("recoveryPlanService", () => {
   it("returns a checked, validated plan for one AI call, asking for room for a long answer", async () => {
     const { service, ai } = setup([reply(goodPlan())]);

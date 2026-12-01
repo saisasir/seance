@@ -92,8 +92,10 @@ describe("ReportView", () => {
     const fetchMock = stubFetch(jsonResponse(reportFixture()), apiError("RATE_LIMITED", 429));
     setup();
     await headline();
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    const [url, init] = fetchMock.mock.calls[1]!;
+    // Was 2 calls (the report and community). Now 3: the ecosystem record loads on its own, like community.
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    expect(fetchMock.mock.calls.map((c) => c[0]).sort()).toEqual(["/api/autopsy", "/api/report/community", "/api/report/ecosystem"]);
+    const [url, init] = fetchMock.mock.calls.find((c) => c[0] === "/api/report/community")!;
     expect(url).toBe("/api/report/community");
     expect(JSON.parse(String(init?.body))).toEqual({ url: "https://github.com/acme/widget" });
     // A failed section never replaces the certificate: it shows its own error with a next step.

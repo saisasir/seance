@@ -1,4 +1,5 @@
 import "server-only";
+import type { EcosystemReport } from "@/lib/ecosystem";
 import { buildCatalogue } from "@/lib/evidence";
 import { EngineError } from "@/lib/errors";
 import { checkPlan, parsePlanText, planReportSchema, type PlanReport } from "@/lib/recoveryPlan";
@@ -28,6 +29,11 @@ export type PlanServiceDeps = {
   community: CommunityService;
   /** The autopsy report cache, read only. A plan never starts an autopsy, so it never costs a second AI call. */
   reports: Pick<TtlCache<Report>, "get">;
+  /**
+   * The ecosystem record cache, read only. A plan never starts the registry requests: when the record is not cached,
+   * the evidence says the registry facts are unknown.
+   */
+  ecosystem?: Pick<TtlCache<EcosystemReport>, "get">;
   /** Already wrapped in the daily cap, so every attempt counts against DAILY_AI_LIMIT. */
   client: AnthropicClient;
   cache: TtlCache<PlanReport>;
@@ -43,7 +49,7 @@ const NO_VALID_ACTIONS =
 const SAFE_DETAIL = /^[a-z_]{1,50}$/;
 
 export function createRecoveryPlanService(deps: PlanServiceDeps): PlanService {
-  const { vitals, community, reports, client, cache, dailyCap, now = () => new Date(), log = console.error } = deps;
+  const { vitals, community, reports, ecosystem, client, cache, dailyCap, now = () => new Date(), log = console.error } = deps;
 
   /** One request per repository at a time. A second caller for the same repository waits for the first one's answer. */
   const pending = new Map<string, Promise<PlanResult>>();
@@ -66,6 +72,7 @@ export function createRecoveryPlanService(deps: PlanServiceDeps): PlanService {
       vitals: v.value,
       community: c.ok ? c.value : null,
       alternatives: reports.get(key)?.autopsy?.modernAlternatives ?? null,
+      ecosystem: ecosystem?.get(key) ?? null,
     });
 
     const prompt = buildPlanPrompt(catalogue);
