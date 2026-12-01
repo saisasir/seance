@@ -506,3 +506,17 @@ The decisions below apply to the full roadmap after the hackathon:
 4. **Modes and themes:** keep the existing light/dark switch in both modes (two independent switches), or make Coroner Mode always dark? Recommended: two independent switches, so nothing that works today is removed.
 5. **Simulator, "Improve test coverage":** Séance does not measure test coverage. Recommended: keep the scenario but show "not measured, no effect on the score" instead of inventing a number.
 6. **Steering edits** in section G.1. Recommended: approve as written.
+
+## Status on 2026-12-01 (end of the build)
+
+| Milestone | State |
+| --- | --- |
+| M1 steering, agents, community fixes, recovery plan | Done and committed. |
+| M2.1 Ecosystem record | Done and committed. Checked against deps.dev's real answers. |
+| M2.2 Death timeline | Done and committed, from data already on the page. No release history. |
+| M2.3 Living alternatives comparison | **Cut.** It needs a GitHub call per alternative and adds risk before the deadline. |
+| M2.4 Resurrection simulator | Done and committed. |
+| M2.5 `/checkup` | **Cut.** It would also break the "two pages" rule in `product.md`. |
+| M3 compliance | Done: README, third-party disclosure, `docs/KIRO_WRITEUP.md`, `docs/DEVPOST.md`, `HACKATHON_READINESS.md`. |
+| M4 deploy and test | Needs you: Vercel, GitHub token, smoke tests. See `HACKATHON_READINESS.md`. |
+| M5 submit | Needs you: video and Devpost. |
