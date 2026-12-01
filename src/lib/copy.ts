@@ -147,7 +147,16 @@ export const ECOSYSTEM_COPY = {
   },
   method:
     "Sources: deps.dev (package versions, advisories, OpenSSF Scorecard) and npm (weekly downloads). Only the latest version of each package is read. This is a record of published packages, not a scan of this repository's own dependencies.",
-} as const;export function ghostLine(section: SectionId, status: RepoStatus = "dead"): string {
+} as const;/** The death timeline (.kiro/specs/death-timeline). Facts stay plain; see voice.md. */
+export const TIMELINE_COPY = {
+  eventsHeading: "Dated events",
+  noEvents: "GitHub returned no usable date for this repository, so no event can be listed.",
+  verified: "Verified",
+  trendsHeading: "Readings from the commit sample",
+  inferred: "These are readings, not facts, and they are not a date of death.",
+  method: "Dates come from GitHub. Release history, issue dates and the date of archiving are not read, so they are not shown.",
+} as const;
+export function ghostLine(section: SectionId, status: RepoStatus = "dead"): string {
   return GHOST_LINES_BY_STATUS[status][section] ?? GHOST_LINES[section];
 }
 

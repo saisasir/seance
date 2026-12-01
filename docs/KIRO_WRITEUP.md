@@ -2,11 +2,11 @@
 
 ## Kiro IDE (and what I did not try)
 
-I used Kiro IDE only. I did not try Kiro CLI, Kiro Web or Kiro Crew. Everything Kiro-related is in [`.kiro/`](../.kiro): specs, steering, hooks and an MCP config. The bug-fix spec also holds Kiro's own task records, including property-test results.
+I used Kiro IDE only. I did not try Kiro CLI, Kiro Web or Kiro Crew. Everything Kiro-related is in [`.kiro/`](../.kiro): specs, steering, hooks, two custom agents and an MCP config. The bug-fix spec also holds Kiro's own task records, including property-test results.
 
 ## Spec-driven development
 
-I wrote 8 specs. Three were the first build: `core-engine` (GitHub data, score, API), `ai-autopsy` (prompt, safety checks, RESURRECT.md) and `seance-ui`. The other five each came from a real problem:
+I wrote 12 specs: 8 before the Kiroween week and 4 during it (see "The Kiroween week" below). Three were the first build: `core-engine` (GitHub data, score, API), `ai-autopsy` (prompt, safety checks, RESURRECT.md) and `seance-ui`. The other five each came from a real problem:
 
 - `status-and-hardening`: renamed repos, forks and a daily cap.
 - `pulls-disabled-404-fix`: repos with pull requests turned off failed with a 502.
@@ -19,10 +19,12 @@ The order was spec, then tests, then code, but only from `readme-signal-precisio
 Spec-first was slower at the start, but it caught bugs early. Later specs edited earlier ones with "was / now" notes, so the specs stayed accurate.
 
 ## Steering
+Four files. The first three are older; `external-apis.md` is new.
 
 - `product.md`: no login, no database, two pages, and never invent facts. Show "unknown" instead.
 - `tech.md`: stack, server-only secrets, Zod on every input, typed errors, no silent catches. It names Google as the default AI provider.
 - `voice.md`: the coroner voice, a next step in every error, and ghost lines of at most 15 words.
+- `external-apis.md`: one rule list for every call to GitHub, deps.dev, npm and the AI providers. Fixed hosts, an injectable fetch, a 10 second timeout, Zod on every body, a typed error class per client, safe logs, and a cache that never keeps a partial answer. It has `inclusion: fileMatch` on `src/server/**`, so it loads only when I work on network code. The registry clients and the two review agents were written against it.
 
 ## Hooks
 
@@ -47,9 +49,29 @@ The properties live in the specs. Examples:
 - Every AI error maps to one reason and never leaks a key.
 
 For the bug fix, fast-check found a shrunk counterexample before the fix.
+In the Kiroween week I kept a rule: run the mutation check against a clean baseline first. One early run looked as if it caught a bug, but a test was already failing. Totals this week: 34 deliberate bugs for the recovery plan, 17 for the ecosystem record and 10 for the timeline.
+Two bugs in my own tests came from fast-check. A property that returned vitest's `expect(...)` was treated as async, so it "failed" on a pure function. The fix is a block body that returns nothing. And a coverage guard now fails a test if a generator stops producing the cases it exists for.
 
 I also broke the code on purpose, then restored the files byte for byte. That was 20 bugs across 4 specs (6, 5, 5 and 4). 19 were caught on the first try. One was not. In `signal-depth`, "use the oldest date instead of the freshest" passed all 9 tests, because the property rarely produced an old date to fill a gap. I added a second property that always adds one and raised the first to 500 cases. Then 2 tests failed, as they should.
 
-## Not used
+## The Kiroween week
+Four features, each spec first, then pure logic with property tests, then the network code, then the UI.
+- **`community-fixes`:** open pull requests and forks that change real code.
+- **`recovery-architect`:** an AI plan where every action cites an evidence ID that code wrote. Code drops any action that cites an ID that does not exist.
+- **`ecosystem-record`:** deps.dev and npm facts about the packages a repository publishes.
+- **`death-timeline`:** dated facts and labelled trends from data already on the page.
 
-Custom agents and powers. `.kiro/agents` and `.kiro/powers` don't exist. All three hooks use the agent action, with no command hooks.
+Each spec was edited after the code to record where the result differs from the design. The `ecosystem-record` design ends with a list of 12 such differences. The honesty rule shaped every one of them. A request that fails is "unavailable", a 404 is "not found", and neither is ever shown as zero.
+
+## Custom agents
+Two read-only agents in [`.kiro/agents`](../.kiro/agents), made with Kiro's custom agent creator.
+- `security-reviewer` reads a diff against a checklist and answers PASS, PASS WITH NOTES or FAIL with file and line.
+- `test-reviewer` maps each acceptance criterion and property of a spec to a test, marks it COVERED, WEAK or MISSING, and proposes deliberate bugs.
+
+What they found:
+- The first review of the recovery plan was a **FAIL** with one high finding: text written by the AI could end up inside an evidence ID. The fix: IDs are built by code from a verified GitHub address, never from AI text. A second review passed with notes.
+- The review of the ecosystem record passed with notes. Five were fixed. The response size was checked after the whole body was read, and counted characters, not bytes. A version or advisory ID of `..` would have been resolved away by a URL path. An advisory with an unusable ID was dropped from the count. An empty package list read "deps.dev did not answer" when it had answered. A comment claimed the AI prompt held no registry text, but it holds the package name. Two notes were left open on purpose, because they affect every route: the rate limit keys on a header a caller can set, and there is no overall deadline for one record.
+- The `test-reviewer` listed 16 mutations that the tests would miss. It was right: for example, nothing tested a 429 or a network error at the service level, or that the 30 minute cache time was wired in. I added about 40 tests, then ran the mutations. All 17 were caught.
+
+## Not used
+Kiro powers. All three hooks use the agent action, with no command hooks.

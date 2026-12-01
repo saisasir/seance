@@ -7,6 +7,7 @@ import type { Report, ReportAutopsy } from "@/lib/report";
 import type { RepoStatus } from "@/lib/status";
 import { CaseFile } from "./CaseFile";
 import { CommunityFixes } from "./CommunityFixes";
+import { DeathTimeline } from "./DeathTimeline";
 import { EcosystemRecord } from "./EcosystemRecord";
 import { RecoveryPlan } from "./RecoveryPlan";
 import type { ReportParts } from "./reportParts";
@@ -165,6 +166,7 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
           sampleCommits={vitals.samples.commits}
           limitReached={vitals.samples.commitLimitReached}
         />
+        <DeathTimeline vitals={vitals} />
       </Section>
 
       <Section id="score" title={copy.scoreTitle} status={status}>

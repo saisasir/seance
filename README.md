@@ -18,6 +18,10 @@ Screenshots: see the demo video.
 - **Revival Score:** a 0 to 100 score from seven visible parts: recent human commits, issue responsiveness, active forks, license, backlog, not being archived, and CI status. Each part shows its points.
 - **Honest data:** bot commits are ignored for dates and counts, the sample size is shown, and sample limits are called out. Renamed repositories show their canonical name, and forks link to their parent.
 - **AI autopsy with checks:** an AI model (Google Gemini by default, or Claude) writes the cause of death, the resurrection steps and the evidence. Code then checks the output: a made-up time of death becomes "unknown", and suggested alternatives are kept only if GitHub search finds them.
+- **Death timeline:** under the commits chart, a list of dated facts from GitHub (created, last commit by a person, latest release, last merged pull request, last push) in order, then what has no date (archived, none found, unknown), then readings of the commit sample, labelled as inferred. It never states a date of death.
+- **Community fixes waiting:** open pull requests and forks that change source, tests or dependencies, with what changed and why it matters. Bots, drafts and docs-only changes are left out. The page recommends reviewing pull requests, adopting a fork, or neither, and says what it could not check.
+- **Ecosystem record:** what [deps.dev](https://deps.dev) and npm say about the packages this repository publishes: latest version and its age, deprecation, known security advisories (linked to OSV), licence, weekly npm downloads, and the OpenSSF Scorecard. A value a source did not give reads "unknown", never zero, and the page never says "safe".
+- **Recovery plan:** a button drafts a plan from the evidence above. Every action cites evidence IDs that code wrote, and code removes any action that cites something that does not exist, any link and any invented pull request number. Download it as `RECOVERY_PLAN.md` or JSON.
 - **Downloads and sharing:** a `RESURRECT.md` checklist and a share link that regenerates the report.
 - **Example graves:** three one-click examples: atom/atom and ariya/phantomjs (dead) and douglascrockford/JSON-js (complete). Each has a saved report in `src/lib/sampleReports/`, generated from live GitHub data and the AI on 2026-11-30. A saved report is served only when the live request fails because GitHub cannot be reached or the daily AI budget is used up. If only the AI step fails, you get the live numbers without the AI-written sections instead. The saved reports are a snapshot, so they can go out of date. Run `npm run samples` to refresh them.
 - **Dark mode:** a switch on both pages turns the parchment case file into a Halloween night: black and violet paper, orange pumpkins, bats, a moon, and cobwebs. It follows your system setting the first time, and your choice is saved in your own browser only.
@@ -65,6 +69,8 @@ Secrets come only from environment variables. Put local values in `.env.local`, 
 - **What Séance keeps:** it has no database, no accounts and no files it writes. A finished report sits in the server's memory for 10 minutes so a repeat request does not cost another AI call, then it is dropped. A restart clears it sooner. Your host, for example Vercel, keeps its own request logs under its own policy.
 - **Google's free tier:** with `AI_PROVIDER=google` on the free tier, Google may use prompts and responses to improve its products. The data sent is public, but check Google's current terms. If you use Anthropic, check its terms instead.
 - **Keys:** `GOOGLE_API_KEY`, `ANTHROPIC_API_KEY` and `GITHUB_TOKEN` live only in environment variables. They are never in the code, never sent to the browser, and never logged. `/api/health` reports only whether `GITHUB_TOKEN` is set.
+- **Registries:** the ecosystem record sends the repository's owner and name to deps.dev, and the names of the packages it found to deps.dev and npm. Nothing else leaves the server. A registry answer is kept in memory for 6 hours, a finished record for 30 minutes.
+- **The recovery plan:** it sends the AI provider the same public facts as the autopsy, as a list of numbered evidence lines. It sends no text a stranger wrote except what the autopsy already sends. It reads only what is already in the server's cache, so it starts no extra request to GitHub or a registry.
 - **In your browser:** the dark mode choice is saved in your own browser's local storage, and nowhere else.
 
 ## Deploy on Vercel
@@ -83,6 +89,9 @@ Note: each serverless instance keeps its own cache, rate limit and daily AI coun
 - **The AI check verifies numbers, not meaning:** code checks that dates and figures match the data and that suggested alternatives exist on GitHub. It cannot check that the AI's explanation is right, so read the cause of death as a well-sourced opinion.
 - **CI status reads GitHub Actions only:** projects that use other CI services show CI as unknown.
 - **Per server instance:** the report cache, the rate limit (10 requests a minute per IP) and the daily AI cap are kept in each server instance's memory. On a serverless host with several instances, the daily cap is a ceiling per instance, not one global number.
+- **The timeline has no release history:** it shows the latest release, not the list, and it cannot say when a repository was archived. Its trends are readings of at most 100 commits.
+- **The ecosystem record covers published packages:** it describes the packages deps.dev maps to the repository, at most 3 of them, and the latest version of each. It does not check the dependencies listed in the repository's own manifest. Weekly downloads exist for npm only, so they read "unknown" for other registries. A repository with no mapped package says so, which does not prove it has none.
+- **The recovery plan is an opinion:** code checks every citation, date and pull request number, but it cannot check that the advice is good. One plan costs one to two AI calls and counts against the daily limit. The plan route is limited to 5 a minute per IP and 12 a minute across all callers.
 - **Public repositories only:** private repositories are not supported.
 
 ## Run the tests
@@ -118,18 +127,17 @@ To test the idea on a real dead project, Séance diagnosed [tj/co](https://githu
 - **Honest limits:** it is a case study, not a published package, and for new code the guide in its README says to use `async`/`await`. Séance suggested no alternatives for `co`, so none are listed.
 
 ## Built with Kiro
-
 This project was built with [Kiro](https://kiro.dev), in spec-driven steps:
-
-- **Specs (8), in [`.kiro/specs`](.kiro/specs):** one folder per feature, each with requirements (or a bug-fix analysis), a design and a task list: `core-engine`, `ai-autopsy`, `seance-ui`, `status-and-hardening`, `pulls-disabled-404-fix`, `readme-signal-precision`, `deprecated-signal-precision` and `signal-depth`.
-- **Steering (3), in [`.kiro/steering`](.kiro/steering):** `product.md` (scope and the honesty rule: show "unknown", never invent facts), `tech.md` (stack, server-only secrets, typed errors) and `voice.md` (the coroner voice, with a next step in every error).
+- **Specs (12), in [`.kiro/specs`](.kiro/specs):** one folder per feature, each with requirements (or a bug-fix analysis), a design and a task list: `core-engine`, `ai-autopsy`, `seance-ui`, `status-and-hardening`, `pulls-disabled-404-fix`, `readme-signal-precision`, `deprecated-signal-precision`, `signal-depth`, `community-fixes`, `recovery-architect`, `ecosystem-record` and `death-timeline`. The last four were built during the Kiroween week, and each records the places where the finished code differs from the first design.
+- **Steering (4), in [`.kiro/steering`](.kiro/steering):** `product.md` (scope and the honesty rule: show "unknown", never invent facts), `tech.md` (stack, server-only secrets, typed errors), `voice.md` (the coroner voice, with a next step in every error) and `external-apis.md` (rules for every call to GitHub, deps.dev, npm and the AI providers: fixed hosts, timeouts, validation, safe logs, caching). It loads only when a file in `src/server` is open.
+- **Custom agents (2), in [`.kiro/agents`](.kiro/agents):** `security-reviewer` reads a diff and reports PASS, PASS WITH NOTES or FAIL against a checklist (secrets, SSRF, prompt injection, output safety, abuse and cost). `test-reviewer` maps every acceptance criterion and correctness property of a spec to tests and proposes deliberate bugs to try. Both are read-only: they never edit a file.
 - **Hooks (3), in [`.kiro/hooks`](.kiro/hooks):** on every file save, `test-on-save` runs the related tests, `voice-check` checks UI text against the voice rules, and `secret-guard` scans for hard-coded secrets.
 - **MCP (GitHub):** [`.kiro/settings/mcp.json`](.kiro/settings/mcp.json) connects Kiro to GitHub's MCP server. It reads its token from an environment variable, so no token is in the file.
-- **Property-based testing, with deliberate-bug checks:** the pure rules in `src/lib` (status, score, README phrases, parsing) are tested with fast-check properties. Four specs record deliberate-bug checks: the code was broken on purpose, one rule at a time, to confirm the tests fail (20 bugs in all: 6, 5, 5 and 4). 19 were caught on the first try. In `signal-depth`, the "oldest date instead of the freshest" bug was not caught at first, so its test was strengthened until it was. The bug-fix spec also used a fast-check counterexample to reproduce the pull-requests-disabled bug before fixing it. See the "Deliberate bug" notes in each spec's `design.md`.
-- **Not used:** custom agents and Kiro powers. Nothing in this project was built with either.
-
+- **Property-based testing, with deliberate-bug checks:** the pure rules in `src/lib` are tested with fast-check properties. After each feature, the code was broken on purpose, one rule at a time, to confirm that a test fails. The recovery plan had 34 such checks and the ecosystem record 17, and all were caught. Two reviews found real defects that the first round of tests missed. See [How I used Kiro](docs/KIRO_WRITEUP.md).
+- **Not used:** Kiro powers.
 For the full story, including what the hooks caught and what did not work, read [How I used Kiro](docs/KIRO_WRITEUP.md).
+## Third-party work
+The `case-studies/co-revived` folder is a port of [tj/co](https://github.com/tj/co) 4.6.0 (MIT, Copyright (c) 2014 TJ Holowaychuk). The original copyright notice is kept in `case-studies/co-revived/LICENSE`. It is a case study that Séance's own report pointed to, written for this project. It is not part of the web app. Everything else in this repository is original work for this project, built with the packages listed in `package.json`. The data comes from the GitHub, deps.dev and npm public APIs.## License
 
 ## License
-
 MIT. See [LICENSE](LICENSE).
