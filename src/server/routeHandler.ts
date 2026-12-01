@@ -1,6 +1,6 @@
 import "server-only";
 import { EngineError } from "@/lib/errors";
-import type { SlidingWindowRateLimiter } from "@/lib/rateLimit";
+import type { RateLimitDecision } from "@/lib/rateLimit";
 import type { Result } from "@/lib/result";
 import { vitalsRequestSchema } from "@/lib/schemas";
 
@@ -8,7 +8,8 @@ export type UrlRouteDeps<T> = {
   /** Prefix for log lines, such as "vitals". */
   name: string;
   run: (url: string) => Promise<Result<T, EngineError>>;
-  limiter: SlidingWindowRateLimiter;
+  /** Any object that can decide yes or no for a key: a sliding window, or several of them layered. */
+  limiter: { check(key: string): RateLimitDecision };
   log?: (message: string) => void;
 };
 
@@ -30,13 +31,36 @@ export function clientIp(headers: Headers): string {
 /** A request body is `{ "url": "..." }`, and a URL is at most 2,048 characters. 32 KB leaves room for JSON escapes. */
 export const MAX_BODY_BYTES = 32 * 1024;
 
+/**
+ * Reads the body as text, and stops as soon as it passes the cap, counted in bytes. A body sent in chunks with no
+ * content-length is therefore never held in memory in full. Returns null when the body is too big.
+ */
+async function readCapped(request: Request): Promise<string | null> {
+  if (request.body === null) return "";
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let total = 0;
+  let text = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_BODY_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+  return text + decoder.decode();
+}
+
 async function readJson(request: Request): Promise<{ ok: true; body: unknown } | { ok: false }> {
   // Refuse a declared oversize body before reading any of it.
   const declared = Number(request.headers.get("content-length"));
   if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return { ok: false };
   try {
-    const text = await request.text();
-    if (text.length > MAX_BODY_BYTES) return { ok: false };
+    const text = await readCapped(request);
+    if (text === null) return { ok: false };
     return { ok: true, body: JSON.parse(text) };
   } catch (e) {
     // Malformed JSON or an unreadable body is the client's problem: report it as INVALID_REQUEST.

@@ -30,4 +30,10 @@ export const communityHandler = createUrlRouteHandler({
   limiter: engine.partsLimiter,
 });
 
+export const planHandler = createUrlRouteHandler({
+  name: "plan",
+  run: (url) => engine.plan.getPlan(url),
+  limiter: engine.planLimiter,
+});
+
 export const healthHandler = createHealthHandler({ env });

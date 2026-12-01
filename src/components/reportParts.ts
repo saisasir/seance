@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import { communityReportSchema, type CommunityReport } from "@/lib/communityFixes";
+import { planReportSchema, type PlanReport } from "@/lib/recoveryPlan";
 import { apiErrorSchema } from "@/lib/report";
 import { err, ok, type Result } from "@/lib/result";
 import type { UiError } from "./reportApi";
@@ -12,7 +13,7 @@ type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
 /** Loads one section. The page binds the repository URL; the section passes its abort signal. */
 export type PartLoader<T> = (signal: AbortSignal) => Promise<Result<T, UiError>>;
 
-export type ReportParts = { community?: PartLoader<CommunityReport> };
+export type ReportParts = { community?: PartLoader<CommunityReport>; plan?: PartLoader<PlanReport> };
 
 async function readJson(res: Response): Promise<unknown> {
   try {
@@ -24,7 +25,7 @@ async function readJson(res: Response): Promise<unknown> {
 }
 
 export async function fetchPart<S extends z.ZodType>(
-  part: "community",
+  part: "community" | "plan",
   schema: S,
   url: string,
   options: { fetch?: FetchLike; signal?: AbortSignal } = {},
@@ -47,7 +48,10 @@ export async function fetchPart<S extends z.ZodType>(
     return parsed.success ? ok(parsed.data) : err({ code: "INTERNAL_ERROR" });
   }
   const apiError = apiErrorSchema.safeParse(body);
-  if (apiError.success) return err({ code: apiError.data.error.code });
+  if (apiError.success) {
+    const { code, reason } = apiError.data.error;
+    return err(code === "AI_FAILED" && reason ? { code, aiReason: reason } : { code });
+  }
   return err({ code: res.status === 429 ? "RATE_LIMITED" : "INTERNAL_ERROR" });
 }
 
@@ -55,5 +59,6 @@ export async function fetchPart<S extends z.ZodType>(
 export function reportPartsFor(url: string, options: { fetch?: FetchLike } = {}): ReportParts {
   return {
     community: (signal) => fetchPart("community", communityReportSchema, url, { ...options, signal }),
+    plan: (signal) => fetchPart("plan", planReportSchema, url, { ...options, signal }),
   };
 }

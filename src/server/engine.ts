@@ -1,6 +1,6 @@
 import "server-only";
 import { DailyCounter } from "@/lib/dailyCap";
-import { SlidingWindowRateLimiter } from "@/lib/rateLimit";
+import { SlidingWindowRateLimiter, type RateLimitDecision } from "@/lib/rateLimit";
 import type { Report } from "@/lib/report";
 import type { SavedReports } from "@/lib/sampleReports";
 import type { VitalSigns } from "@/lib/schemas";
@@ -9,7 +9,9 @@ import { createAlternativesVerifier } from "./alternativesVerifier";
 import { createAnthropicClient, withDailyCap, type AnthropicClient } from "./anthropic";
 import { createAutopsyGenerator, createAutopsyService } from "./autopsyService";
 import { createCommunityService } from "./communityService";
+import { createRecoveryPlanService } from "./recoveryPlanService";
 import type { CommunityReport } from "@/lib/communityFixes";
+import type { PlanReport } from "@/lib/recoveryPlan";
 import type { ServerEnv } from "./env";
 import { createGeminiClient } from "./gemini";
 import { createGitHubClient, type FetchFn } from "./github";
@@ -35,11 +37,13 @@ export function createEngine(options: { env: ServerEnv; fetch: FetchFn; savedRep
   const dailyCap = new DailyCounter(env.DAILY_AI_LIMIT);
 
   const vitals = createVitalsService({ github, cache: new TtlCache<VitalSigns>(TEN_MINUTES, 500) });
+  /** Shared with the recovery plan, which reads it (never writes) for the verified alternatives. */
+  const reportCache = new TtlCache<Report>(TEN_MINUTES, 500);
   const autopsy = createAutopsyService({
     vitals,
     generator: createAutopsyGenerator({ client: withDailyCap(createAiClient(env, fetch), dailyCap) }),
     alternatives: createAlternativesVerifier({ github }),
-    cache: new TtlCache<Report>(TEN_MINUTES, 500),
+    cache: reportCache,
     dailyCap,
     ...(savedReports && { savedReports }),
   });
@@ -47,8 +51,32 @@ export function createEngine(options: { env: ServerEnv; fetch: FetchFn; savedRep
   /** Report sections that load after the certificate (.kiro/specs/community-fixes). */
   const community = createCommunityService({ vitals, github, cache: new TtlCache<CommunityReport>(TEN_MINUTES, 500) });
 
+  /** The recovery plan (.kiro/specs/recovery-architect). Its own AI client shares the daily counter with the autopsy's. */
+  const plan = createRecoveryPlanService({
+    vitals,
+    community,
+    reports: reportCache,
+    client: withDailyCap(createAiClient(env, fetch), dailyCap),
+    cache: new TtlCache<PlanReport>(TEN_MINUTES, 200),
+    dailyCap,
+  });
+
   /** Shared by /api/vitals and /api/autopsy: 10 requests per minute per IP across both. */
   const limiter = new SlidingWindowRateLimiter(10, 60 * 1000);
+
+  /**
+   * Every plan costs an AI call, so it has the tightest limits: 5 a minute per IP, and 12 a minute across all callers.
+   * The shared ceiling matters because a client can rotate its x-forwarded-for header to dodge a per-IP limit. It is
+   * checked second, so a caller who is already over their own limit does not use up a shared slot.
+   */
+  const planPerIp = new SlidingWindowRateLimiter(5, 60 * 1000);
+  const planShared = new SlidingWindowRateLimiter(12, 60 * 1000);
+  const planLimiter = {
+    check(ip: string): RateLimitDecision {
+      const own = planPerIp.check(ip);
+      return own.allowed ? planShared.check("all-callers") : own;
+    },
+  };
 
   /**
    * Shared by the /api/report/* sections, separate from the autopsy limit. 20 a minute per IP: one uncached community
@@ -56,5 +84,5 @@ export function createEngine(options: { env: ServerEnv; fetch: FetchFn; savedRep
    */
   const partsLimiter = new SlidingWindowRateLimiter(20, 60 * 1000);
 
-  return { github, vitals, autopsy, community, limiter, partsLimiter, dailyCap };
+  return { github, vitals, autopsy, community, plan, limiter, partsLimiter, planLimiter, dailyCap };
 }

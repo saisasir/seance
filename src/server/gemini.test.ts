@@ -64,6 +64,13 @@ describe("Gemini client, with a mocked Google endpoint", () => {
     expect(JSON.stringify(call!.body)).not.toContain(FAKE_KEY);
   });
 
+  it("sends the max_tokens a request asks for, and 1200 when it asks for none (recovery plan)", async () => {
+    const { fetch, sent } = fake(answer("{}"), answer("{}"));
+    await client(fetch).complete({ ...REQUEST, maxTokens: 4000 });
+    await client(fetch).complete(REQUEST);
+    expect(sent.map((s) => s.body.max_tokens)).toEqual([4000, 1200]);
+  });
+
   it("maps a cut-off reply to max_tokens, so the generator adds its retry note", async () => {
     const { fetch } = fake(answer('{"causeOf', "length"));
     expect((await client(fetch).complete(REQUEST)).stopReason).toBe("max_tokens");

@@ -34,7 +34,7 @@ export function createGeminiClient(options: GeminiClientOptions): AnthropicClien
   const { fetch: fetchFn, apiKey, model, timeoutMs = AI_TIMEOUT_MS, baseUrl = GEMINI_BASE_URL } = options;
 
   return {
-    async complete({ system, messages }) {
+    async complete({ system, messages, maxTokens = MAX_TOKENS }) {
       if (!apiKey) throw new AnthropicError("missing_key");
 
       let res: Response;
@@ -46,7 +46,7 @@ export function createGeminiClient(options: GeminiClientOptions): AnthropicClien
             model,
             messages: [{ role: "system", content: system }, ...messages],
             temperature: TEMPERATURE,
-            max_tokens: MAX_TOKENS,
+            max_tokens: maxTokens,
             response_format: { type: "json_object" },
           }),
           signal: AbortSignal.timeout(timeoutMs),

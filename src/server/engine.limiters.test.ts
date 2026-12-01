@@ -22,6 +22,36 @@ describe("engine rate limiters", () => {
     expect(limiter.check("1.2.3.4").allowed).toBe(false);
   });
 
+  it("limits recovery plans to 5 a minute for one caller", () => {
+    const { planLimiter } = engine();
+    for (let i = 0; i < 5; i++) expect(planLimiter.check("1.2.3.4").allowed).toBe(true);
+    const blocked = planLimiter.check("1.2.3.4");
+    expect(blocked.allowed).toBe(false);
+    if (!blocked.allowed) expect(blocked.retryAfterSeconds).toBeGreaterThan(0);
+  });
+
+  it("limits recovery plans to 12 a minute across all callers, so a rotating header cannot drain the AI budget", () => {
+    const { planLimiter } = engine();
+    for (let i = 0; i < 12; i++) expect(planLimiter.check(`10.0.0.${i}`).allowed).toBe(true);
+    expect(planLimiter.check("10.0.0.99").allowed).toBe(false);
+  });
+
+  it("does not charge the shared allowance for a caller who is already over their own limit", () => {
+    const { planLimiter } = engine();
+    for (let i = 0; i < 5; i++) planLimiter.check("1.2.3.4"); // uses 5 of the 12 shared slots
+    for (let i = 0; i < 50; i++) expect(planLimiter.check("1.2.3.4").allowed).toBe(false); // refused, no slot used
+    for (let i = 0; i < 7; i++) expect(planLimiter.check(`10.0.0.${i}`).allowed).toBe(true); // the 7 left
+    expect(planLimiter.check("10.0.0.50").allowed).toBe(false);
+  });
+
+  it("keeps the plan limits apart from the autopsy and section limits", () => {
+    const { planLimiter, limiter, partsLimiter } = engine();
+    for (let i = 0; i < 5; i++) planLimiter.check("1.2.3.4");
+    expect(planLimiter.check("1.2.3.4").allowed).toBe(false);
+    expect(limiter.check("1.2.3.4").allowed).toBe(true);
+    expect(partsLimiter.check("1.2.3.4").allowed).toBe(true);
+  });
+
   it("does not let ten autopsies use up the report sections' allowance", () => {
     const { limiter, partsLimiter } = engine();
     for (let i = 0; i < 12; i++) limiter.check("1.2.3.4");

@@ -216,6 +216,15 @@ describe("request shape", () => {
     expect(Object.keys(req.body).sort()).toEqual(["max_tokens", "messages", "model", "system", "thinking"]);
   });
 
+  it("sends the max_tokens a request asks for, and 1200 when it asks for none (recovery plan)", async () => {
+    const fake = fakeAnthropic([textReply("{}"), textReply("{}")]);
+    const client = createAnthropicClient({ fetch: fake.fetch, apiKey: API_KEY, model: MODEL });
+    const req = { system: "s", messages: [{ role: "user" as const, content: "u" }] };
+    await client.complete({ ...req, maxTokens: 4000 });
+    await client.complete(req);
+    expect(fake.sent.map((s) => s.body.max_tokens)).toEqual([4000, 1200]);
+  });
+
   it("uses the configured model with its options", async () => {
     const { generator, sent } = setup([textReply(VALID_JSON)], { model: "claude-haiku-4-5" });
     await generator.generate(vitals);

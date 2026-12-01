@@ -13,6 +13,8 @@ Rule for every task: it is merged only when the related tests, `npm test`, `npm 
 
 ### Milestone 1: A meaningful resurrection plan (December 1 to 2)
 
+**Status: done.** M1.1 steering, M1.2 agents, M1.4 community fixes and M1.5 recovery plan are built, tested and reviewed. M1.3 was built as one static route per section (`/api/report/community`, `/api/report/plan`) instead of one `[part]` route, with no shared upstream client yet because nothing needed it. M1.6 changed: the plan has its own `RECOVERY_PLAN.md` and JSON downloads, and `RESURRECT.md` is unchanged (see `.kiro/specs/recovery-architect`, resolved conflict 5). M1.7: `security-reviewer` and `test-reviewer` each ran on both features; the plan feature had a security review, a re-review and three rounds of deliberate-bug checks (34 mutations, all caught).
+
 The core already works: a URL gives status, score, cause of death and 3 to 6 resurrection steps. This milestone turns those steps into a real recovery plan, backed by evidence.
 
 | # | Task | Roadmap ref | Kiro evidence |

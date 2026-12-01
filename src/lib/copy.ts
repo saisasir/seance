@@ -31,6 +31,7 @@ export const SECTION_IDS = [
   "steps",
   "forks",
   "community",
+  "plan",
   "alternatives",
   "evidence",
 ] as const;
@@ -49,6 +50,7 @@ export const GHOST_LINES: Record<SectionId, string> = {
   steps: "Bring a flashlight and take these in order.",
   forks: "Some relatives are still breathing, and they have forks.",
   community: "Somebody may already have stitched this body back together.",
+  plan: "A plan is only as honest as the evidence behind it.",
   alternatives: "If this grave feels too deep, visit the neighbors.",
   evidence: "I show my work, because ghosts have standards.",
 };
@@ -71,6 +73,41 @@ export const GHOST_LINES_BY_STATUS: Record<RepoStatus, Partial<Record<SectionId,
     community: "The patient lives, so these patches belong upstream.",
   },
 };
+
+/** The recovery plan (.kiro/specs/recovery-architect). Facts stay plain; see voice.md. */
+export const PLAN_COPY = {
+  title: "Recovery plan",
+  intro:
+    "Séance drafts a plan from the evidence above. Each action cites the facts it rests on, and code checks every citation.",
+  cost: "This asks the AI analyst and takes a few seconds.",
+  button: "Draft recovery plan",
+  loading: "Drafting the recovery plan...",
+  retry: "Draft again",
+  notRequested: "The recovery plan was not loaded. Reload the page to summon it.",
+  checkedNote: "Evidence IDs were checked by code. The wording of the plan is the AI's opinion, so check it against the evidence.",
+  downloadMd: "Download RECOVERY_PLAN.md",
+  downloadJson: "Download plan as JSON",
+  downloadStarted: "Download started. The plan is yours.",
+  removed: (n: number) =>
+    `Code discarded ${n} AI suggestion${n === 1 ? "" : "s"} that cited evidence which does not exist or mentioned an unknown pull request.`,
+  lowered: (n: number) =>
+    `Code lowered ${n} critical priorit${n === 1 ? "y" : "ies"} to high, because no blocking evidence was cited.`,
+  actionsHeading: "Actions",
+  risksHeading: "Risks",
+  unknownsHeading: "What could not be checked",
+  stepsLabel: "Steps",
+  evidenceLabel: "Evidence",
+  priority: { critical: "Critical", high: "High", medium: "Medium", low: "Low" },
+  area: {
+    dependencies: "Dependencies",
+    security: "Security",
+    community: "Community",
+    testing: "Testing",
+    deployment: "Deployment",
+    maintenance: "Maintenance",
+    architecture: "Architecture",
+  },
+} as const;
 
 /** Community fixes waiting (.kiro/specs/community-fixes). Facts stay plain; see voice.md. */
 export const COMMUNITY_COPY = {
