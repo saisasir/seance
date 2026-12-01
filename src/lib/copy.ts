@@ -149,6 +149,7 @@ export const ECOSYSTEM_COPY = {
     "Sources: deps.dev (package versions, advisories, OpenSSF Scorecard) and npm (weekly downloads). Only the latest version of each package is read. This is a record of published packages, not a scan of this repository's own dependencies. deps.dev also maps packages that other people built from copies of the repository, so a package named like the repository comes first, and you should open a package page before you trust a name.",
 } as const;/** The death timeline (.kiro/specs/death-timeline). Facts stay plain; see voice.md. */
 export const TIMELINE_COPY = {
+  title: "Project timeline",
   eventsHeading: "Dated events",
   noEvents: "GitHub returned no usable date for this repository, so no event can be listed.",
   verified: "Verified",

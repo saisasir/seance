@@ -20,7 +20,7 @@ export function Simulator({ vitals }: { vitals: VitalSigns }) {
 
   if (!matches) {
     return (
-      <p className="mt-6 text-sm text-ink-soft" data-testid="simulator-off">
+      <p className="rounded-sm border-2 border-line-strong bg-paper p-4 text-sm text-ink-soft" data-testid="simulator-off">
         {SIMULATOR_COPY.off}
       </p>
     );
@@ -28,7 +28,7 @@ export function Simulator({ vitals }: { vitals: VitalSigns }) {
   const toggle = (id: ScenarioId) => setTicked((now) => (now.includes(id) ? now.filter((x) => x !== id) : [...now, id]));
   const changed = result.parts.filter((p) => p.after !== p.before);
   return (
-    <div className="mt-8 space-y-4 rounded-sm border-2 border-line-strong bg-paper p-4" data-testid="simulator">
+    <div className="min-w-0 space-y-4 rounded-sm border-2 border-line-strong bg-paper p-4 sm:p-5" data-testid="simulator">
       <h3 className="font-typewriter text-lg font-bold">{SIMULATOR_COPY.title}</h3>
       <p>{SIMULATOR_COPY.intro}</p>
       <p className="text-sm text-ink-soft" data-testid="simulator-hypothetical">

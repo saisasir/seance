@@ -8,11 +8,14 @@ export function Section({
   id,
   title,
   status = "dead",
+  className = "",
   children,
 }: {
   id: SectionId;
   title: string;
   status?: RepoStatus;
+  /** Extra classes, for a section that sits in a grid. */
+  className?: string;
   children: ReactNode;
 }) {
   const headingId = `section-${id}`;
@@ -22,9 +25,9 @@ export function Section({
       aria-labelledby={headingId}
       data-section={id}
       data-emphasis={featured ? "featured" : "standard"}
-      className={`scroll-mt-24 overflow-hidden rounded-sm border-2 bg-paper-light p-5 shadow-card sm:p-6 ${
+      className={`scroll-mt-24 min-w-0 overflow-hidden rounded-sm border-2 bg-paper-light p-5 shadow-card sm:p-6 ${
         featured ? "border-rust" : "border-line-strong"
-      }`}
+      } ${className}`}
     >
       <div className="flex items-center gap-3 border-b-2 border-dashed border-line pb-3">
         {featured && <span aria-hidden="true" className="h-7 w-2 bg-rust" />}

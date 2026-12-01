@@ -159,14 +159,17 @@ describe("status evidence (signal-depth)", () => {
   it("lists every signal with its direction in words, plus the strength badge and its note", () => {
     const report = reportFixture();
     renderReport(report);
-    const table = screen.getByTestId("status-evidence");
-    expect(within(table).getAllByRole("columnheader").map((th) => th.textContent)).toEqual(["Signal", "Finding", "Reading"]);
-    // The first row is the header row, so the signals start at index 1.
-    const rows = within(table).getAllByRole("row").slice(1);
+    // Was a table with Signal, Finding and Reading columns. Now a list of cards, so it fits a narrow card and never
+    // scrolls sideways. Each item still names the signal, the finding and the reading in words.
+    const list = screen.getByTestId("status-evidence");
+    expect(list.tagName).toBe("UL");
+    expect(list.getAttribute("aria-label")).toBe("Signals the status rules weighed");
+    const rows = within(list).getAllByRole("listitem");
     expect(rows).toHaveLength(report.vitals.statusEvidence.length);
     expect(rows[1]?.textContent).toContain("Last human commit");
     expect(rows[1]?.textContent).toContain("10 days ago");
     expect(rows[1]?.textContent).toContain("Sign of life");
+    expect(rows.every((row) => row.getAttribute("data-direction") !== null)).toBe(true);
     expect(screen.getByTestId("evidence-note").textContent).toBe(report.vitals.evidenceNote);
     expect(screen.getByTestId("evidence-strength").textContent).toBe(`Evidence: ${report.vitals.evidenceStrength}`);
   });
@@ -284,13 +287,58 @@ describe("alternatives", () => {
 describe("resurrection simulator", () => {
   // .kiro/specs/resurrection-simulator, Requirement 8: only a dead project gets a simulator.
   const shown = () => document.querySelector('[data-testid="simulator"], [data-testid="simulator-off"]') !== null;
-  it("appears under the score of a dead project, inside the score section", () => {
+  // Was inside the score section. The score card is narrow now, so the simulator sits in the row below the three cards.
+  it("appears for a dead project, in the row below the score card", () => {
     renderReport(reportFixture({ status: "dead" }));
     expect(shown()).toBe(true);
-    expect(section("score").querySelector('[data-testid="simulator"], [data-testid="simulator-off"]')).not.toBeNull();
+    expect(section("score").querySelector('[data-testid="simulator"], [data-testid="simulator-off"]')).toBeNull();
+    expect(screen.getByTestId("report-tools").querySelector('[data-testid="simulator"], [data-testid="simulator-off"]')).not.toBeNull();
   });
   it.each(["alive", "complete"] as const)("does not appear for a %s project, whose score reads as health", (status) => {
     renderReport(reportFixture({ status }));
     expect(shown()).toBe(false);
+  });
+});
+describe("card layout", () => {
+  const cards = () => screen.getByTestId("report-cards");
+  it("puts status evidence, commits per year and the score side by side in one grid, in that order", () => {
+    renderReport(reportFixture({ status: "dead" }));
+    const ids = [...cards().querySelectorAll(":scope > [data-section]")].map((el) => el.getAttribute("data-section"));
+    expect(ids).toEqual(["signals", "timeline", "score"]);
+    expect(cards().className).toContain("xl:grid-cols-3");
+    expect(cards().className).toContain("md:grid-cols-2");
+  });
+  it("keeps the headings of the three cards, and adds no new heading of level 2", () => {
+    renderReport(reportFixture({ status: "dead" }));
+    const headings = within(cards()).getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(headings).toEqual(["Status evidence", "Commits per year", "Revival Score"]);
+  });
+  it("moves the timeline of dated facts and the simulator out of the cards, side by side, for a dead project", () => {
+    renderReport(reportFixture({ status: "dead" }));
+    const tools = screen.getByTestId("report-tools");
+    expect(within(tools).getByTestId("death-timeline")).toBeTruthy();
+    expect(tools.querySelector('[data-testid="simulator"], [data-testid="simulator-off"]')).not.toBeNull();
+    expect(cards().querySelector('[data-testid="death-timeline"]')).toBeNull();
+    expect(cards().querySelector('[data-testid="simulator"], [data-testid="simulator-off"]')).toBeNull();
+  });
+  it("gives the timeline the whole row when there is no simulator", () => {
+    renderReport(reportFixture({ status: "alive" }));
+    const tools = screen.getByTestId("report-tools");
+    expect(tools.querySelector('[data-testid="simulator"], [data-testid="simulator-off"]')).toBeNull();
+    expect(screen.getByTestId("death-timeline").parentElement?.className).toContain("lg:col-span-2");
+  });
+  it("shows the cards in the same order for every status", () => {
+    for (const status of ["dead", "alive", "complete"] as const) {
+      const { unmount } = renderReport(reportFixture({ status }));
+      expect([...cards().children].map((el) => el.getAttribute("data-section"))).toEqual(["signals", "timeline", "score"]);
+      unmount();
+    }
+  });
+});
+describe("card layout: the commit readings", () => {
+  it("sit in the commits-per-year card, under the chart", () => {
+    renderReport(reportFixture({ status: "dead" }));
+    expect(section("timeline").querySelector('[data-testid="commit-readings"]')).not.toBeNull();
+    expect(screen.getByTestId("death-timeline").querySelector('[data-testid="commit-readings"]')).toBeNull();
   });
 });

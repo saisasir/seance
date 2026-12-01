@@ -4,7 +4,7 @@ import { expectNoA11yViolations } from "../../test/dom";
 import { daysAgo, vitalsFixture } from "../../test/fixtures";
 import { TIMELINE_COPY } from "@/lib/copy";
 import type { VitalSigns } from "@/lib/schemas";
-import { DeathTimeline } from "./DeathTimeline";
+import { CommitReadings, DeathTimeline } from "./DeathTimeline";
 // .kiro/specs/death-timeline, Requirement 8: readable without the chart, honest about what is known.
 const vitals = (overrides: Partial<VitalSigns> = {}): VitalSigns => ({ ...vitalsFixture(), ...overrides });
 describe("DeathTimeline", () => {
@@ -28,8 +28,9 @@ describe("DeathTimeline", () => {
     expect(undated.textContent).toContain("Latest release: unknown. GitHub did not answer.");
     expect(undated.textContent).not.toContain("Latest release: none found");
   });
+  // Was inside DeathTimeline. The readings now sit under the commits chart, in CommitReadings.
   it("labels the trends as readings of a sample, and says they are not a date of death", () => {
-    render(<DeathTimeline vitals={vitals()} />);
+    render(<CommitReadings vitals={vitals()} />);
     expect(screen.getByTestId("timeline-basis").textContent).toContain("Inferred from a sample of");
     expect(screen.getByTestId("timeline-basis").textContent).toContain(TIMELINE_COPY.inferred);
     expect(within(screen.getByTestId("timeline-trends")).getAllByRole("listitem").length).toBeGreaterThan(0);
@@ -39,12 +40,24 @@ describe("DeathTimeline", () => {
     expect(screen.getByTestId("timeline-quiet").textContent).toBe("800 days since the freshest activity (the last human commit).");
   });
   it("says no trend can be read when the sample holds no commit, and shows no trend list", () => {
-    render(<DeathTimeline vitals={vitals({ commitsPerYear: [2022, 2023, 2024, 2025, 2026].map((year) => ({ year, commits: 0 })) })} />);
+    render(<CommitReadings vitals={vitals({ commitsPerYear: [2022, 2023, 2024, 2025, 2026].map((year) => ({ year, commits: 0 })) })} />);
     expect(screen.queryByTestId("timeline-trends")).toBeNull();
     expect(screen.getByTestId("timeline-basis").textContent).toContain("no trend can be read");
   });
   it("never claims a death", () => {
     const { container } = render(<DeathTimeline vitals={vitals({ archived: true })} />);
     expect(container.textContent).not.toMatch(/\b(died|death of|abandoned)\b/i);
+  });
+});
+describe("the timeline card and the readings are separate", () => {
+  it("keeps the readings out of the timeline card", () => {
+    render(<DeathTimeline vitals={vitals()} />);
+    expect(screen.queryByTestId("timeline-trends")).toBeNull();
+    expect(screen.queryByTestId("timeline-basis")).toBeNull();
+  });
+  it("shows the readings under the commits chart, in the card of the chart", async () => {
+    const { container } = render(<CommitReadings vitals={vitals()} />);
+    expect(screen.getByTestId("commit-readings")).toBeTruthy();
+    await expectNoA11yViolations(container);
   });
 });

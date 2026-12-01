@@ -12,7 +12,7 @@ export function ScoreBreakdown({ breakdown, activitySource }: { breakdown: Break
   return (
     <div className="mt-6">
       <p className="text-sm text-ink-soft">{SCORE_EXPLAINER}</p>
-      <dl className="mt-3 grid gap-x-8 sm:grid-cols-2" data-testid="score-breakdown">
+      <dl className="mt-3" data-testid="score-breakdown">
         {PARTS.map((part) => (
           <div key={part} className="flex items-baseline justify-between gap-3 border-b-2 border-dashed border-line px-1 py-2">
             <dt className="min-w-0 text-sm">

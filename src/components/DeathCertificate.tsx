@@ -7,7 +7,7 @@ import type { Report, ReportAutopsy } from "@/lib/report";
 import type { RepoStatus } from "@/lib/status";
 import { CaseFile } from "./CaseFile";
 import { CommunityFixes } from "./CommunityFixes";
-import { DeathTimeline } from "./DeathTimeline";
+import { CommitReadings, DeathTimeline } from "./DeathTimeline";
 import { Simulator } from "./Simulator";
 import { EcosystemRecord } from "./EcosystemRecord";
 import { RecoveryPlan } from "./RecoveryPlan";
@@ -156,26 +156,36 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
         <VitalSignsList vitals={vitals} />
       </Section>
 
-      <Section id="signals" title="Status evidence" status={status}>
-        <StatusEvidence vitals={vitals} />
-        {!autopsy && <CheckOnGitHub vitals={vitals} />}
-      </Section>
-
-      <Section id="timeline" title="Commits per year" status={status}>
-        <TimelineChart
-          data={vitals.commitsPerYear}
-          sampleCommits={vitals.samples.commits}
-          limitReached={vitals.samples.commitLimitReached}
-        />
-        <DeathTimeline vitals={vitals} />
-      </Section>
-
-      <Section id="score" title={copy.scoreTitle} status={status}>
-        <Gauge score={vitals.revival.score} label={vitals.revival.label} title={copy.scoreTitle} />
-        <ScoreBreakdown breakdown={vitals.revival.breakdown} activitySource={vitals.activitySource} />
-        {status === "dead" && <Simulator vitals={vitals} />}
-      </Section>
-
+      {/* Three cards side by side on a wide screen, two on a tablet, one on a phone. The same order in every case. */}
+      <div className="grid items-stretch gap-6 md:grid-cols-2 xl:-mx-24 xl:grid-cols-3 xl:gap-5" data-testid="report-cards">
+        <Section id="signals" title="Status evidence" status={status} className="md:col-span-2 xl:col-span-1">
+          <StatusEvidence vitals={vitals} />
+          {!autopsy && <CheckOnGitHub vitals={vitals} />}
+        </Section>
+        <Section id="timeline" title="Commits per year" status={status}>
+          <TimelineChart
+            data={vitals.commitsPerYear}
+            sampleCommits={vitals.samples.commits}
+            limitReached={vitals.samples.commitLimitReached}
+          />
+          <CommitReadings vitals={vitals} />
+        </Section>
+        <Section id="score" title={copy.scoreTitle} status={status}>
+          <Gauge score={vitals.revival.score} label={vitals.revival.label} title={copy.scoreTitle} />
+          <ScoreBreakdown breakdown={vitals.revival.breakdown} activitySource={vitals.activitySource} />
+        </Section>
+      </div>
+      {/* The timeline of dated facts and, for a dead project, the simulator, side by side on a wide screen. */}
+      <div className="grid items-start gap-6 lg:grid-cols-2" data-testid="report-tools">
+        <div className={status === "dead" ? "min-w-0" : "min-w-0 lg:col-span-2"}>
+          <DeathTimeline vitals={vitals} />
+        </div>
+        {status === "dead" && (
+          <div className="min-w-0">
+            <Simulator vitals={vitals} />
+          </div>
+        )}
+      </div>
       {autopsy && (
         <>
           <Section id="purpose" title="What it was meant to do" status={status}>

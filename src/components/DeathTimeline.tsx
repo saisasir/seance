@@ -10,7 +10,8 @@ import { buildTimeline } from "@/lib/timeline";
 export function DeathTimeline({ vitals }: { vitals: VitalSigns }) {
   const timeline = buildTimeline(vitals);
   return (
-    <div className="mt-6 space-y-5" data-testid="death-timeline">
+    <div className="min-w-0 space-y-5 rounded-sm border-2 border-line-strong bg-paper p-4 sm:p-5" data-testid="death-timeline">
+      <h3 className="font-typewriter text-xl font-bold">{TIMELINE_COPY.title}</h3>
       <div>
         <h3 className="font-typewriter text-lg font-bold">{TIMELINE_COPY.eventsHeading}</h3>
         <ol className="mt-3 space-y-2 border-l-2 border-line-strong pl-4" data-testid="timeline-events">
@@ -37,22 +38,32 @@ export function DeathTimeline({ vitals }: { vitals: VitalSigns }) {
       <p data-testid="timeline-quiet" className="font-bold">
         {timeline.quiet}
       </p>
-      <div>
-        <h3 className="font-typewriter text-lg font-bold">{TIMELINE_COPY.trendsHeading}</h3>
-        {timeline.trends.length > 0 && (
-          <ul className="mt-2 list-disc space-y-1 pl-6" data-testid="timeline-trends">
-            {timeline.trends.map((t) => (
-              <li key={t.id} data-trend={t.id}>
-                {t.text}
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className="mt-2 text-sm text-ink-soft" data-testid="timeline-basis">
-          {timeline.basis} {TIMELINE_COPY.inferred}
-        </p>
-      </div>
       <p className="text-sm text-ink-soft">{TIMELINE_COPY.method}</p>
+    </div>
+  );
+}
+
+/**
+ * What the commit sample suggests, under the commits-per-year chart. These are readings, not facts, and the text says
+ * so and says how many commits they rest on.
+ */
+export function CommitReadings({ vitals }: { vitals: VitalSigns }) {
+  const timeline = buildTimeline(vitals);
+  return (
+    <div className="mt-5 border-t-2 border-dashed border-line pt-4" data-testid="commit-readings">
+      <h3 className="font-typewriter text-lg font-bold">{TIMELINE_COPY.trendsHeading}</h3>
+      {timeline.trends.length > 0 && (
+        <ul className="mt-2 list-disc space-y-1 pl-6" data-testid="timeline-trends">
+          {timeline.trends.map((t) => (
+            <li key={t.id} data-trend={t.id}>
+              {t.text}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-2 text-sm text-ink-soft" data-testid="timeline-basis">
+        {timeline.basis} {TIMELINE_COPY.inferred}
+      </p>
     </div>
   );
 }
