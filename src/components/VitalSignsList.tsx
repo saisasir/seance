@@ -1,3 +1,4 @@
+import { SHOW_FIRST_VITALS, showAll } from "@/lib/copy";
 import { formatIsoDate, formatPercent, formatYearsSince } from "@/lib/format";
 import type { OptionalSignal, VitalSigns } from "@/lib/schemas";
 import type { CiStatus, CommitTrend } from "@/lib/status";
@@ -51,30 +52,39 @@ function backlogText(v: VitalSigns): string {
 
 export function VitalSignsList({ vitals }: { vitals: VitalSigns }) {
   const license = vitals.metadata.license;
+  const items: { label: string; value: string }[] = [
+    { label: "Last human commit", value: formatIsoDate(vitals.lastRealCommitDate) },
+    { label: "Years since last human commit", value: formatYearsSince(vitals.daysSinceLastRealCommit) },
+    { label: "Unanswered issues", value: formatPercent(vitals.percentUnansweredIssues) },
+    { label: "Archived", value: vitals.archived ? "Yes" : "No" },
+    { label: "License", value: license ? license.name : "None detected" },
+    { label: "Open backlog", value: backlogText(vitals) },
+    { label: "Last release", value: optionalDate(vitals, "release", vitals.lastReleaseDate, "None published") },
+    { label: "Last merged pull request", value: optionalDate(vitals, "mergedPulls", vitals.lastMergedPullRequestDate, "None among recently closed") },
+    { label: "People committing in the last year", value: vitals.distinctContributors12m === null ? "unknown" : String(vitals.distinctContributors12m) },
+    { label: "Commit trend", value: TREND_TEXT[vitals.commitTrend] },
+    { label: "Closed issues", value: formatPercent(vitals.issueCloseRate) },
+    { label: "CI on the default branch", value: vitals.unavailableSignals.includes("ci") ? GITHUB_SILENT : CI_TEXT[vitals.ciStatus] },
+  ];
+  const notes = sampleNotes(vitals);
   return (
-    <div>
+    <div data-testid="vital-signs">
       <dl className="grid gap-3 sm:grid-cols-2">
-        <Item label="Last human commit" value={formatIsoDate(vitals.lastRealCommitDate)} />
-        <Item label="Years since last human commit" value={formatYearsSince(vitals.daysSinceLastRealCommit)} />
-        <Item label="Unanswered issues" value={formatPercent(vitals.percentUnansweredIssues)} />
-        <Item label="Archived" value={vitals.archived ? "Yes" : "No"} />
-        <Item label="License" value={license ? license.name : "None detected"} />
-        <Item label="Open backlog" value={backlogText(vitals)} />
-        <Item label="Last release" value={optionalDate(vitals, "release", vitals.lastReleaseDate, "None published")} />
-        <Item
-          label="Last merged pull request"
-          value={optionalDate(vitals, "mergedPulls", vitals.lastMergedPullRequestDate, "None among recently closed")}
-        />
-        <Item
-          label="People committing in the last year"
-          value={vitals.distinctContributors12m === null ? "unknown" : String(vitals.distinctContributors12m)}
-        />
-        <Item label="Commit trend" value={TREND_TEXT[vitals.commitTrend]} />
-        <Item label="Closed issues" value={formatPercent(vitals.issueCloseRate)} />
-        <Item label="CI on the default branch" value={vitals.unavailableSignals.includes("ci") ? GITHUB_SILENT : CI_TEXT[vitals.ciStatus]} />
+        {items.slice(0, SHOW_FIRST_VITALS).map((item) => (
+          <Item key={item.label} label={item.label} value={item.value} />
+        ))}
       </dl>
+      <details data-testid="vital-signs-rest">
+        <summary className="mt-3 cursor-pointer font-typewriter text-sm font-bold text-rust-dark underline underline-offset-4">{showAll(items.length)}</summary>
+        <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+          {items.slice(SHOW_FIRST_VITALS).map((item) => (
+            <Item key={item.label} label={item.label} value={item.value} />
+          ))}
+        </dl>
+      </details>
+      {/* The sampling notes stay in view: they say what the numbers cannot show. */}
       <ul className="mt-3 space-y-1 text-sm text-ink-soft" data-testid="sample-notes">
-        {sampleNotes(vitals).map((note) => (
+        {notes.map((note) => (
           <li key={note}>{note}</li>
         ))}
       </ul>

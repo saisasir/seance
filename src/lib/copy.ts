@@ -175,6 +175,10 @@ export const SIMULATOR_COPY = {
 } as const;
 /** The summary of the folded score parts, under the gauge. */
 export const SCORE_PARTS_TOGGLE = "See the 7 parts";
+/** The control that opens the rest of a long list. It always says how many there are. */
+export const showAll = (n: number): string => `Show all (${n})`;
+export const SHOW_FIRST_EVIDENCE = 4;
+export const SHOW_FIRST_VITALS = 6;
 export function ghostLine(section: SectionId, status: RepoStatus = "dead"): string {
   return GHOST_LINES_BY_STATUS[status][section] ?? GHOST_LINES[section];
 }

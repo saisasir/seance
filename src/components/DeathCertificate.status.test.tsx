@@ -162,10 +162,11 @@ describe("status evidence (signal-depth)", () => {
     renderReport(report);
     // Was a table with Signal, Finding and Reading columns. Now a list of cards, so it fits a narrow card and never
     // scrolls sideways. Each item still names the signal, the finding and the reading in words.
+    // Was one list. report-layout stage 2: the first 4 are in the list and the rest are in a folded second list, so all
+    // of them are in the page. The test id is on the wrapper of both.
     const list = screen.getByTestId("status-evidence");
-    expect(list.tagName).toBe("UL");
-    expect(list.getAttribute("aria-label")).toBe("Signals the status rules weighed");
-    const rows = within(list).getAllByRole("listitem");
+    expect(list.querySelector("ul")?.getAttribute("aria-label")).toBe("Signals the status rules weighed");
+    const rows = [...list.querySelectorAll("li")];
     expect(rows).toHaveLength(report.vitals.statusEvidence.length);
     expect(rows[1]?.textContent).toContain("Last human commit");
     expect(rows[1]?.textContent).toContain("10 days ago");
@@ -402,5 +403,34 @@ describe("the jump buttons (report-layout)", () => {
   it("are a labelled navigation", () => {
     renderReport(reportFixture({ status: "dead" }));
     expect(screen.getByRole("navigation", { name: "Jump to a section" })).toBeTruthy();
+  });
+});
+describe("folded lists (report-layout stage 2)", () => {
+  it("shows the first 4 status signals and folds the rest under a control that says how many there are", () => {
+    const report = reportFixture({ status: "dead" });
+    renderReport(report);
+    const total = report.vitals.statusEvidence.length;
+    const rest = screen.getByTestId("status-evidence-rest") as HTMLDetailsElement;
+    expect(total).toBeGreaterThan(4);
+    expect(rest.open).toBe(false);
+    expect(rest.querySelector("summary")?.textContent).toBe(`Show all (${total})`);
+    expect(rest.querySelectorAll("li")).toHaveLength(total - 4);
+    expect(within(screen.getByTestId("status-evidence")).getAllByRole("list")[0]?.querySelectorAll("li")).toHaveLength(4);
+  });
+  it("shows the first 6 vital signs and folds the other 6, and keeps the sampling notes in view", () => {
+    renderReport(reportFixture({ status: "dead" }));
+    const rest = screen.getByTestId("vital-signs-rest") as HTMLDetailsElement;
+    expect(rest.open).toBe(false);
+    expect(rest.querySelector("summary")?.textContent).toBe("Show all (12)");
+    expect(rest.querySelectorAll("dt")).toHaveLength(6);
+    const notes = screen.getByTestId("sample-notes");
+    expect(rest.contains(notes)).toBe(false);
+    expect(notes.querySelectorAll("li").length).toBeGreaterThan(0);
+  });
+  it("keeps every unknown in the page, folded or not", () => {
+    renderReport(reportFixture({ status: "dead", ciStatus: "unknown", commitTrend: "unknown" }));
+    const text = screen.getByTestId("vital-signs").textContent ?? "";
+    expect(text).toContain("CI on the default branch");
+    expect(text.match(/unknown/g)?.length).toBeGreaterThanOrEqual(2);
   });
 });

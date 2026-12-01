@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { COMMUNITY_COPY, ECOSYSTEM_COPY, evidenceBadge, PLAN_COPY, SCORE_PARTS_TOGGLE, STATUS_COPY } from "@/lib/copy";
 import { formatIsoDate, tombstoneYears, yearOf } from "@/lib/format";
 import type { Report, ReportAutopsy } from "@/lib/report";
@@ -17,7 +17,7 @@ import { GhostGuide } from "./GhostGuide";
 import { DownloadButton, DownloadUnavailable, ShareButton } from "./ReportActions";
 import { ReportNotices } from "./ReportNotices";
 import { ScoreBreakdown } from "./ScoreBreakdown";
-import { Section } from "./Section";
+import { OpenRequestContext, Section } from "./Section";
 import { StatusEvidence } from "./StatusEvidence";
 import { TimelineChart } from "./TimelineChart";
 import { Tombstone } from "./Tombstone";
@@ -88,6 +88,20 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
   }, []);
 
   const when = headerDate(report);
+  // A jump button asks a folded card (on a phone) to open. See OpenRequestContext.
+  const [request, setRequest] = useState<{ headingId: string | null; n: number }>({ headingId: null, n: 0 });
+  // The summary bar shows only after the verdict has scrolled out of view, so it never repeats what is on screen.
+  const heroRef = useRef<HTMLElement>(null);
+  const [showBar, setShowBar] = useState(false);
+  useEffect(() => {
+    const el = heroRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry) setShowBar(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   const years =
     status === "alive" ? `Since ${yearOf(vitals.metadata.createdAt) ?? "unknown"}` : tombstoneYears(vitals.metadata.createdAt, vitals.lastRealCommitDate);
 
@@ -103,8 +117,23 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
   return (
     // Plan E (.kiro/specs/report-layout): cards side by side, the verdict first. The wide area breaks out of the
     // page column on a wide screen only, and every group stacks in the same order on a tablet and a phone.
+    <OpenRequestContext.Provider value={request}>
     <div className="flex flex-col gap-6 sm:gap-8 xl:-mx-24" data-status={status}>
-      <section aria-labelledby="report-title" data-section="header" className="flex flex-col gap-5 sm:gap-6">
+      {/* A thin copy of the verdict that follows the reader. It repeats the page, so assistive technology skips it. */}
+      <div
+        aria-hidden="true"
+        data-testid="summary-bar"
+        className={`sticky top-16 z-20 -mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-sm border-2 border-line-strong bg-paper-light px-3 py-1.5 text-sm shadow-card ${showBar ? "" : "hidden"}`}
+      >
+        <span className={`rounded-sm border-2 px-2 font-typewriter font-bold uppercase ${STAMP_STYLE[status]}`}>{copy.badge}</span>
+        <span className="font-typewriter font-bold">
+          {copy.scoreTitle} {vitals.revival.score}/100
+        </span>
+        <span className="text-ink-soft">
+          {copy.timeLabel}: {when.date}
+        </span>
+      </div>
+      <section ref={heroRef} aria-labelledby="report-title" data-section="header" className="flex flex-col gap-5 sm:gap-6">
         <GhostGuide section="header" status={status} />
         <ReportNotices report={report} />
         <div className="grid items-start gap-5 lg:grid-cols-[19rem_1fr]" data-testid="report-hero">
@@ -184,6 +213,7 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
           <a
             key={j.href}
             href={j.href}
+            onClick={() => setRequest((r) => ({ headingId: j.href.slice(1), n: r.n + 1 }))}
             className="rounded-md border-2 border-line-strong bg-paper px-4 py-1.5 font-typewriter text-sm font-bold text-ink shadow-card transition hover:bg-paper-deep focus-visible:outline-3 focus-visible:outline-offset-2"
           >
             {j.label}
@@ -192,11 +222,11 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
       </nav>
       {/* Health: three cards side by side on a wide screen, two on a tablet, one on a phone. */}
       <div className="grid items-stretch gap-5 md:grid-cols-2 xl:grid-cols-3" data-testid="report-cards">
-        <Section id="signals" compact title="Status evidence" status={status} className="md:col-span-2 xl:col-span-1">
+        <Section id="signals" collapsible compact title="Status evidence" status={status} className="md:col-span-2 xl:col-span-1">
           <StatusEvidence vitals={vitals} />
           {!autopsy && <CheckOnGitHub vitals={vitals} />}
         </Section>
-        <Section id="timeline" compact title="Commits per year" status={status}>
+        <Section id="timeline" collapsible compact title="Commits per year" status={status}>
           <TimelineChart
             data={vitals.commitsPerYear}
             sampleCommits={vitals.samples.commits}
@@ -204,16 +234,16 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
           />
           <CommitReadings vitals={vitals} />
         </Section>
-        <Section id="vitals" compact title="Vital signs" status={status} className="md:col-span-2 xl:col-span-1">
+        <Section id="vitals" collapsible compact title="Vital signs" status={status} className="md:col-span-2 xl:col-span-1">
           <VitalSignsList vitals={vitals} />
         </Section>
       </div>
       {autopsy && (
         <div className="grid items-stretch gap-5 md:grid-cols-2 xl:grid-cols-3" data-testid="report-fix">
-          <Section id="purpose" compact title="What it was meant to do" status={status}>
+          <Section id="purpose" collapsible compact title="What it was meant to do" status={status}>
             <p className="break-words">{autopsy.whatItWasMeantToDo}</p>
           </Section>
-          <Section id="broke" compact title={copy.brokeTitle} status={status}>
+          <Section id="broke" collapsible compact title={copy.brokeTitle} status={status}>
             <ul className={LIST}>
               {autopsy.whatBrokeIt.map((item) => (
                 <li key={item}>{item}</li>
@@ -233,7 +263,7 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
         </div>
       )}
       <div className="grid items-stretch gap-5 md:grid-cols-2 xl:grid-cols-3" data-testid="report-people">
-        <Section id="forks" compact title="Living forks" status={status}>
+        <Section id="forks" collapsible compact title="Living forks" status={status}>
           {vitals.activeForks.length === 0 ? (
             <p>No fork pushed in the last year turned up in the sample. Nobody is carrying the torch, as far as we can see.</p>
           ) : (
@@ -253,10 +283,10 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
             Checked the 5 most recently pushed forks among the newest 100. Active means pushed within the last year.
           </p>
         </Section>
-        <Section id="community" compact title={COMMUNITY_COPY.title} status={status}>
+        <Section id="community" collapsible compact title={COMMUNITY_COPY.title} status={status}>
           <CommunityFixes load={parts.community} />
         </Section>
-        <Section id="ecosystem" compact title={ECOSYSTEM_COPY.title} status={status} className="md:col-span-2 xl:col-span-1">
+        <Section id="ecosystem" collapsible compact title={ECOSYSTEM_COPY.title} status={status} className="md:col-span-2 xl:col-span-1">
           <EcosystemRecord load={parts.ecosystem} />
         </Section>
       </div>
@@ -271,11 +301,12 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
           </div>
         )}
       </div>
-      <Section id="plan" title={PLAN_COPY.title} status={status}>
+      <Section id="plan" collapsible title={PLAN_COPY.title} status={status}>
         <RecoveryPlan load={parts.plan} />
       </Section>
       {autopsy && <CoronerSections autopsy={autopsy} vitals={vitals} status={status} />}
     </div>
+    </OpenRequestContext.Provider>
   );
 }/** Repository link, so every claim can be checked on GitHub. */
 function CheckOnGitHub({ vitals }: { vitals: Report["vitals"] }) {
@@ -296,7 +327,7 @@ function CoronerSections({ autopsy, vitals, status }: { autopsy: ReportAutopsy; 
   const unverified = autopsy.modernAlternatives.filter((alt) => !alt.verified);
   return (
     <div className="grid items-stretch gap-5 xl:grid-cols-3" data-testid="report-more">
-      <Section id="alternatives" compact title="Modern alternatives" status={status}>
+      <Section id="alternatives" collapsible compact title="Modern alternatives" status={status}>
         {verified.length === 0 ? (
           <p>No verified alternatives found.</p>
         ) : (
@@ -334,7 +365,7 @@ function CoronerSections({ autopsy, vitals, status }: { autopsy: ReportAutopsy; 
         </p>
       </Section>
 
-      <Section id="evidence" compact title="Evidence" status={status} className="xl:col-span-2">
+      <Section id="evidence" collapsible compact title="Evidence" status={status} className="xl:col-span-2">
         <ul className={LIST}>
           {autopsy.evidence.map((item) => (
             <li key={item}>{item}</li>

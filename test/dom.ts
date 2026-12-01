@@ -39,6 +39,47 @@ export function mockReducedMotion(reduce: boolean): void {
 }
 
 /**
+ * Fakes matchMedia for the report: `phone` decides whether "(max-width: 767px)" matches, and motion is always reduced
+ * so typed text shows at once. Use it before render.
+ */
+export function mockScreen(options: { phone: boolean }): void {
+  vi.stubGlobal(
+    "matchMedia",
+    (query: string): MediaQueryList =>
+      ({
+        matches: query.includes("prefers-reduced-motion") ? true : query.includes("max-width: 767px") ? options.phone : false,
+        media: query,
+        onchange: null,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+        dispatchEvent: () => false,
+      }) as MediaQueryList,
+  );
+}
+/** Fakes IntersectionObserver and gives the test the function that reports a change. */
+export function mockIntersectionObserver(): { report: (entry: { isIntersecting: boolean; top: number }) => void } {
+  let callback: IntersectionObserverCallback = () => {};
+  class FakeObserver {
+    constructor(cb: IntersectionObserverCallback) {
+      callback = cb;
+    }
+    observe(): void {}
+    disconnect(): void {}
+    unobserve(): void {}
+    takeRecords(): IntersectionObserverEntry[] {
+      return [];
+    }
+  }
+  vi.stubGlobal("IntersectionObserver", FakeObserver);
+  return {
+    report: ({ isIntersecting, top }) =>
+      act(() => {
+        callback([{ isIntersecting, boundingClientRect: { top } } as IntersectionObserverEntry], {} as IntersectionObserver);
+      }),
+  };
+}/**
  * Runs axe-core on the rendered DOM. Color contrast needs a real layout engine, so palette.test.ts and a
  * browser check cover it. The "region" rule wants landmarks, which the app layout provides, not each component.
  */

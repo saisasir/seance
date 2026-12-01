@@ -11,3 +11,11 @@
 
 ## Not changed
 No data, request, route, score rule or text of a ghost line.
+
+## As built: stages 2 and 3
+
+- **Show all:** status evidence shows 4 signals and vital signs show 6, the rest in a native `<details>` with "Show all (N)". The sampling notes stay in view, because they say what the numbers cannot show.
+- **Phone:** a card with `collapsible` folds into a bar at 767px and narrower, and opens with a tap. Score, cause and resurrection steps stay open. The server renders every card open, so nothing is hidden without JavaScript. The folded content stays in the page, only `hidden`.
+- **Jump buttons open folded cards** through `OpenRequestContext`. A second click opens the card again after the reader folded it.
+- **Summary bar:** a thin copy of the status, score and date that shows after the verdict scrolls out of view. It is `aria-hidden`, because it only repeats the page.
+- **Not folded on a phone:** the project timeline and the simulator are cards of their own, not sections. They stay open.
