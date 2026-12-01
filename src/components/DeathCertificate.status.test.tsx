@@ -73,6 +73,7 @@ describe("complete layout", () => {
       "What is broken",
       "Next steps",
       "Living forks",
+      "Community fixes waiting",
       "Modern alternatives",
       "Evidence",
     ]);
@@ -176,7 +177,8 @@ describe("a report without the coroner's notes (signal-depth Requirement 5.3)", 
     expect(note.textContent).toContain(AI_NOTES_UNAVAILABLE);
     expect(note.textContent).toContain(AI_REASON_COPY[reason].happened);
     expect(note.textContent).toContain(AI_REASON_COPY[reason].nextStep);
-    expect(h2s()).toEqual(["Vital signs", "Status evidence", "Commits per year", "Revival Score", "Living forks"]);
+    // community-fixes: the community section comes from GitHub, not the AI, so it stays.
+    expect(h2s()).toEqual(["Vital signs", "Status evidence", "Commits per year", "Revival Score", "Living forks", "Community fixes waiting"]);
     for (const id of ["cause", "purpose", "broke", "steps", "alternatives", "evidence"]) {
       expect(document.querySelector(`[data-section="${id}"]`)).toBeNull();
     }

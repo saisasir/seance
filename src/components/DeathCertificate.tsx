@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { evidenceBadge, STATUS_COPY } from "@/lib/copy";
+import { COMMUNITY_COPY, evidenceBadge, STATUS_COPY } from "@/lib/copy";
 import { formatIsoDate, tombstoneYears, yearOf } from "@/lib/format";
 import type { Report, ReportAutopsy } from "@/lib/report";
 import type { RepoStatus } from "@/lib/status";
 import { CaseFile } from "./CaseFile";
+import { CommunityFixes } from "./CommunityFixes";
+import type { ReportParts } from "./reportParts";
 import { Gauge } from "./Gauge";
 import { GhostGuide } from "./GhostGuide";
 import { DownloadButton, DownloadUnavailable, ShareButton } from "./ReportActions";
@@ -69,7 +71,8 @@ function headerDate(report: Report): { date: string; detail: string } {
   };
 }
 
-export function DeathCertificate({ report }: { report: Report }) {
+/** `parts` loads the sections that arrive after the certificate. Without it (tests, saved views) they say so. */
+export function DeathCertificate({ report, parts = {} }: { report: Report; parts?: ReportParts }) {
   const { vitals, autopsy } = report;
   const status = vitals.status;
   const copy = STATUS_COPY[status];
@@ -213,6 +216,10 @@ export function DeathCertificate({ report }: { report: Report }) {
         <p className="mt-3 text-sm text-ink-soft">
           Checked the 5 most recently pushed forks among the newest 100. Active means pushed within the last year.
         </p>
+      </Section>
+
+      <Section id="community" title={COMMUNITY_COPY.title} status={status}>
+        <CommunityFixes load={parts.community} />
       </Section>
 
       {autopsy && <CoronerSections autopsy={autopsy} vitals={vitals} status={status} />}

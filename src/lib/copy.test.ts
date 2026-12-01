@@ -6,9 +6,9 @@ import { STATUSES } from "./status";
 const words = (s: string) => s.trim().split(/\s+/);
 
 describe("ghost guide lines", () => {
-  // Was 11. signal-depth added the "signals" (status evidence) section.
-  it("has exactly one line for each of the 12 sections", () => {
-    expect(SECTION_IDS).toHaveLength(12);
+  // Was 11, then 12 after signal-depth added "signals". community-fixes added "community".
+  it("has exactly one line for each of the 13 sections", () => {
+    expect(SECTION_IDS).toHaveLength(13);
     expect(Object.keys(GHOST_LINES).sort()).toEqual([...SECTION_IDS].sort());
   });
 

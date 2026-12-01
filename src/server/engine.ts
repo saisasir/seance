@@ -8,6 +8,8 @@ import { TtlCache } from "@/lib/ttlCache";
 import { createAlternativesVerifier } from "./alternativesVerifier";
 import { createAnthropicClient, withDailyCap, type AnthropicClient } from "./anthropic";
 import { createAutopsyGenerator, createAutopsyService } from "./autopsyService";
+import { createCommunityService } from "./communityService";
+import type { CommunityReport } from "@/lib/communityFixes";
 import type { ServerEnv } from "./env";
 import { createGeminiClient } from "./gemini";
 import { createGitHubClient, type FetchFn } from "./github";
@@ -42,8 +44,17 @@ export function createEngine(options: { env: ServerEnv; fetch: FetchFn; savedRep
     ...(savedReports && { savedReports }),
   });
 
+  /** Report sections that load after the certificate (.kiro/specs/community-fixes). */
+  const community = createCommunityService({ vitals, github, cache: new TtlCache<CommunityReport>(TEN_MINUTES, 500) });
+
   /** Shared by /api/vitals and /api/autopsy: 10 requests per minute per IP across both. */
   const limiter = new SlidingWindowRateLimiter(10, 60 * 1000);
 
-  return { github, vitals, autopsy, limiter, dailyCap };
+  /**
+   * Shared by the /api/report/* sections, separate from the autopsy limit. 20 a minute per IP: one uncached community
+   * request can cost about 20 GitHub calls (9 for the vital signs on another instance, 11 of its own).
+   */
+  const partsLimiter = new SlidingWindowRateLimiter(20, 60 * 1000);
+
+  return { github, vitals, autopsy, community, limiter, partsLimiter, dailyCap };
 }

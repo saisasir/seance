@@ -30,6 +30,7 @@ export const SECTION_IDS = [
   "broke",
   "steps",
   "forks",
+  "community",
   "alternatives",
   "evidence",
 ] as const;
@@ -47,6 +48,7 @@ export const GHOST_LINES: Record<SectionId, string> = {
   broke: "Nobody dies of one thing, except perhaps neglect.",
   steps: "Bring a flashlight and take these in order.",
   forks: "Some relatives are still breathing, and they have forks.",
+  community: "Somebody may already have stitched this body back together.",
   alternatives: "If this grave feels too deep, visit the neighbors.",
   evidence: "I show my work, because ghosts have standards.",
 };
@@ -66,8 +68,26 @@ export const GHOST_LINES_BY_STATUS: Record<RepoStatus, Partial<Record<SectionId,
     cause: "Here is what keeps this one out of my morgue.",
     broke: "Even the living have aches, so here they are.",
     steps: "No shovel needed, just some care and attention.",
+    community: "The patient lives, so these patches belong upstream.",
   },
 };
+
+/** Community fixes waiting (.kiro/specs/community-fixes). Facts stay plain; see voice.md. */
+export const COMMUNITY_COPY = {
+  title: "Community fixes waiting",
+  loading: "Searching the crypt for unmerged fixes...",
+  notRequested: "Community fixes were not loaded. Reload the page to summon them.",
+  retry: "Search again",
+  emptyHeading: "No fixes waiting in the sample.",
+  pullsUnknown: "GitHub did not answer the pull request list, so open pull requests are unknown. Reload in a few minutes.",
+  notCheckedNext: "Check those on GitHub.",
+  notCheckedReason: {
+    unavailable: "GitHub did not answer",
+    "branch-missing": "no branch with the default branch's name",
+  },
+  method:
+    "Only changes to source, tests or dependencies count. Bots, drafts, and docs-only or CI-only changes are left out. Every link goes to GitHub.",
+} as const;
 
 export function ghostLine(section: SectionId, status: RepoStatus = "dead"): string {
   return GHOST_LINES_BY_STATUS[status][section] ?? GHOST_LINES[section];

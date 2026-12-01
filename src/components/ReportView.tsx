@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { formatRepoUrl, parseRepoUrl } from "@/lib/repoUrl";
 import type { Report } from "@/lib/report";
 import { DeathCertificate } from "./DeathCertificate";
 import { ErrorScreen } from "./ErrorScreen";
 import { LoadingScreen } from "./LoadingScreen";
 import { fetchReport, type UiError } from "./reportApi";
+import { reportPartsFor } from "./reportParts";
 
 type LoadState = { status: "loading" } | { status: "error"; error: UiError } | { status: "ready"; report: Report };
 
@@ -21,6 +22,8 @@ export function ReportView({ owner, repo, onHome }: { owner: string; repo: strin
 function ReportLoader({ url, onHome }: { url: string; onHome: () => void }) {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<LoadState>({ status: "loading" });
+  // Stable per URL, so a section's loader does not change identity and refetch on every render.
+  const parts = useMemo(() => reportPartsFor(url), [url]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -40,5 +43,5 @@ function ReportLoader({ url, onHome }: { url: string; onHome: () => void }) {
   if (state.status === "error") {
     return <ErrorScreen code={state.error.code} aiReason={state.error.aiReason} onRetry={retry} onHome={onHome} />;
   }
-  return <DeathCertificate report={state.report} />;
+  return <DeathCertificate report={state.report} parts={parts} />;
 }

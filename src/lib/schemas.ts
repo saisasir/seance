@@ -120,6 +120,50 @@ export const gitHubSearchSchema = z.object({
 });
 export type GitHubSearchItem = z.infer<typeof gitHubSearchSchema>["items"][number];
 
+// ---- Community fixes (.kiro/specs/community-fixes). Zod strips patches and every field not listed. ----
+
+/** GET /pulls?state=open&sort=updated. Recently updated open pull requests. */
+export const gitHubOpenPullsSchema = z.array(
+  z.object({
+    number: z.number().int().positive(),
+    title: z.string(),
+    user: gitHubUser,
+    draft: z.boolean().optional(),
+    created_at: isoDate,
+    updated_at: isoDate,
+  }),
+);
+export type GitHubOpenPull = z.infer<typeof gitHubOpenPullsSchema>[number];
+
+const changedFile = z.object({
+  filename: z.string().min(1),
+  additions: count,
+  deletions: count,
+});
+export type GitHubChangedFile = z.infer<typeof changedFile>;
+
+/** GET /pulls/{number}/files. */
+export const gitHubPullFilesSchema = z.array(changedFile);
+
+/** GET /compare/{base}...{head}. Only the fields the community section reads. */
+export const gitHubCompareSchema = z.object({
+  status: z.string(),
+  ahead_by: count,
+  total_commits: count,
+  commits: z.array(
+    z.object({
+      sha: z.string().min(1),
+      author: z.object({ login: z.string(), type: z.string() }).nullable().optional(),
+      commit: z.object({
+        message: z.string(),
+        author: z.object({ name: z.string().optional(), date: isoDate.optional() }).nullable(),
+      }),
+    }),
+  ),
+  files: z.array(changedFile).optional(),
+});
+export type GitHubCompare = z.infer<typeof gitHubCompareSchema>;
+
 // ---- API request ----
 
 export const vitalsRequestSchema = z.object({ url: z.string().max(10_000) });

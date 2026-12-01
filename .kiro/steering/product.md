@@ -1,20 +1,34 @@
 # Séance: Product
 
-Séance is a web app. A developer pastes a public GitHub repo URL and gets an "Autopsy Report" for an abandoned project.
+Séance is a web app. A developer pastes a public GitHub repo URL and gets an "Autopsy Report": whether the project is dead, finished or alive, whether it is worth reviving, and a recovery plan.
+
+## The five questions every report answers
+1. What happened to this software?
+2. Why did it become inactive?
+3. Is a community already reviving it?
+4. Can it realistically be brought back?
+5. What should a developer do next?
 
 ## The report contains
 - Cause of death
 - What the project was meant to do
 - Revival Score (0-100)
 - Next steps
+- Community fixes waiting: open pull requests and forks with real code changes
+- Recovery plan: an on-demand, AI-written plan that cites only evidence Séance collected
+- Ecosystem record, death timeline and living alternatives, when built (see IMPLEMENTATION_ROADMAP.md)
 
 ## Audience
 Developers deciding whether to depend on, fork, or revive an old project.
 
 ## Scope rules
 - No login, no database.
-- Two pages only: one input page, one report page.
+- Pages: one input page, one report page. A third page, `/checkup` for dependency lists, is allowed. No others.
 - Reject any feature that adds accounts, payments, or background jobs.
+- Never store user input (URLs or pasted manifests) beyond the in-memory caches that already exist.
 
 ## Honesty rule
 The app must never invent facts. If data is missing, show "unknown" instead of guessing. This applies to AI-generated text as well as GitHub data.
+- Missing data is never proof of safety: "no advisories found" and "advisories unknown" are different statements.
+- AI text may only cite evidence Séance collected. Code removes any reference it cannot match, and builds every link itself.
+- Hypothetical results (for example a simulator) are labelled hypothetical and never change the real score.

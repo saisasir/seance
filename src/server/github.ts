@@ -1,11 +1,22 @@
 import "server-only";
 import type { z } from "zod";
+import {
+  COMPARE_COMMITS_PER_PAGE,
+  OPEN_PULL_SAMPLE,
+  pickCandidatePulls,
+  PULL_FILES_LIMIT,
+  type CommunityRaw,
+  type ForkCompareResult,
+} from "@/lib/communityFixes";
 import type { RepoRef } from "@/lib/repoUrl";
 import {
   gitHubClosedPullsSchema,
   gitHubCommitsSchema,
+  gitHubCompareSchema,
   gitHubForksSchema,
   gitHubIssuesSchema,
+  gitHubOpenPullsSchema,
+  gitHubPullFilesSchema,
   gitHubPullsSchema,
   gitHubReadmeSchema,
   gitHubReleaseSchema,
@@ -57,6 +68,11 @@ type Optional<T> = { value: T } | null;
 
 export type GitHubClient = {
   fetchSnapshot(ref: RepoRef): Promise<RepoSnapshot>;
+  /**
+   * Community fixes: recently updated open pull requests, files for the top candidates, and a compare against
+   * each fork. At most 11 calls. Never rejects for GitHub problems: failed parts come back as null or "unavailable".
+   */
+  fetchCommunity(ref: RepoRef, options: { defaultBranch: string; forks: readonly string[] }): Promise<CommunityRaw>;
   /** Repository search. Returns no items (not an error) when GitHub says the query names no repository. */
   searchRepositories(query: string, options?: { sortByStars?: boolean }): Promise<GitHubSearchItem[]>;
 };
@@ -243,6 +259,65 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
         ciRuns: ciRuns?.value ?? [],
         unavailable,
       };
+    },
+
+    async fetchCommunity({ owner, repo }, { defaultBranch, forks }) {
+      const enc = encodeURIComponent;
+      const base = `/repos/${enc(owner)}/${enc(repo)}`;
+
+      /** Any GitHubError gives null and one safe line. Other errors are bugs and are thrown. */
+      async function soft<T>(what: string, run: () => Promise<T>): Promise<T | null> {
+        try {
+          return await run();
+        } catch (e) {
+          if (!(e instanceof GitHubError)) throw e;
+          log(`github: community ${what} unavailable code=${e.code} status=${e.status ?? "none"}`);
+          return null;
+        }
+      }
+
+      const pullsP = soft("pulls", async () => {
+        const params = new URLSearchParams({ state: "open", sort: "updated", direction: "desc", per_page: String(OPEN_PULL_SAMPLE) });
+        const res = await get(`${base}/pulls?${params.toString()}`, JSON_ACCEPT);
+        if (res.status === 404) return []; // Pull requests are disabled.
+        if (!res.ok) fail(res);
+        return (await parseJson(res, gitHubOpenPullsSchema)).slice(0, OPEN_PULL_SAMPLE);
+      });
+
+      const filesP = pullsP.then((pulls) =>
+        Promise.all(
+          pickCandidatePulls(pulls ?? []).map(async (p) => ({
+            number: p.number,
+            files: await soft("pull files", async () => {
+              const res = await get(`${base}/pulls/${p.number}/files?per_page=${PULL_FILES_LIMIT}`, JSON_ACCEPT);
+              if (!res.ok) fail(res);
+              return parseJson(res, gitHubPullFilesSchema);
+            }),
+          })),
+        ),
+      );
+
+      // Compare the fork's branch with the same name as the upstream default branch (resolved conflict 1).
+      const branch = enc(defaultBranch);
+      const forksP = Promise.all(
+        forks.slice(0, 5).map(async (fullName): Promise<CommunityRaw["forks"][number]> => {
+          const forkOwner = enc(fullName.split("/")[0] ?? "");
+          const result = await soft<ForkCompareResult>("compare", async () => {
+            const path = `${base}/compare/${enc(owner)}:${branch}...${forkOwner}:${branch}?per_page=${COMPARE_COMMITS_PER_PAGE}`;
+            const res = await get(path, JSON_ACCEPT);
+            if (res.status === 404 || res.status === 422) {
+              await res.body?.cancel();
+              return { kind: "branch-missing" };
+            }
+            if (!res.ok) fail(res);
+            return { kind: "ok", compare: await parseJson(res, gitHubCompareSchema) };
+          });
+          return { fullName, result: result ?? { kind: "unavailable" } };
+        }),
+      );
+
+      const [pulls, pullFiles, forkResults] = await Promise.all([pullsP, filesP, forksP]);
+      return { pulls, pullFiles, forks: forkResults };
     },
 
     async searchRepositories(query, { sortByStars = false } = {}) {

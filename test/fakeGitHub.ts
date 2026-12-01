@@ -2,7 +2,21 @@ import type { FetchFn } from "../src/server/github";
 import { commitAt, daysAgo, repoMeta } from "./fixtures";
 
 /** "releases", "mergedPulls" (closed pull requests), and "actions" are the optional signal-depth requests. */
-export type Kind = "repo" | "commits" | "issues" | "pulls" | "forks" | "readme" | "search" | "releases" | "mergedPulls" | "actions";
+/** "openPulls", "pullFiles" and "compare" are the community-fixes requests. */
+export type Kind =
+  | "repo"
+  | "commits"
+  | "issues"
+  | "pulls"
+  | "forks"
+  | "readme"
+  | "search"
+  | "releases"
+  | "mergedPulls"
+  | "actions"
+  | "openPulls"
+  | "pullFiles"
+  | "compare";
 export type Reply = () => Response | Promise<Response>;
 
 export const json = (body: unknown, status = 200) => () =>
@@ -33,6 +47,10 @@ export const defaults: Record<Kind, Reply> = {
   releases: () => Response.json({ message: "Not Found" }, { status: 404 }),
   mergedPulls: json([]),
   actions: json({ total_count: 0, workflow_runs: [] }),
+  // Community fixes default to "nothing there": no open pull requests, and forks identical to upstream.
+  openPulls: json([]),
+  pullFiles: json([]),
+  compare: json({ status: "identical", ahead_by: 0, total_commits: 0, commits: [], files: [] }),
 };
 
 /** Which endpoint a URL is for: /repos/{o}/{r}/{kind}, /repos/{o}/{r}, or /search/repositories. */
@@ -41,7 +59,9 @@ export function kindOf(url: string): Kind {
   const parts = u.pathname.split("/");
   if (parts[1] === "search") return "search";
   const kind = parts[4] ?? "repo";
+  if (kind === "pulls" && parts[6] === "files") return "pullFiles";
   if (kind === "pulls" && u.searchParams.get("state") === "closed") return "mergedPulls";
+  if (kind === "pulls" && u.searchParams.get("sort") === "updated") return "openPulls";
   return kind as Kind;
 }
 

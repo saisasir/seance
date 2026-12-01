@@ -27,9 +27,17 @@ export function clientIp(headers: Headers): string {
   return headers.get("x-real-ip")?.trim() || "unknown";
 }
 
+/** A request body is `{ "url": "..." }`, and a URL is at most 2,048 characters. 32 KB leaves room for JSON escapes. */
+export const MAX_BODY_BYTES = 32 * 1024;
+
 async function readJson(request: Request): Promise<{ ok: true; body: unknown } | { ok: false }> {
+  // Refuse a declared oversize body before reading any of it.
+  const declared = Number(request.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return { ok: false };
   try {
-    return { ok: true, body: JSON.parse(await request.text()) };
+    const text = await request.text();
+    if (text.length > MAX_BODY_BYTES) return { ok: false };
+    return { ok: true, body: JSON.parse(text) };
   } catch (e) {
     // Malformed JSON or an unreadable body is the client's problem: report it as INVALID_REQUEST.
     if (e instanceof SyntaxError || e instanceof TypeError) return { ok: false };

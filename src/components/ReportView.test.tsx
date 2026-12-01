@@ -28,6 +28,9 @@ function setup(owner = "acme", repo = "widget") {
 
 const headline = () => screen.findByRole("heading", { level: 1 });
 
+/** community-fixes: the certificate also asks /api/report/community, so count the autopsy calls on their own. */
+const autopsyCalls = (fetchMock: ReturnType<typeof stubFetch>) => fetchMock.mock.calls.filter(([url]) => url === "/api/autopsy");
+
 describe("ReportView", () => {
   beforeEach(() => mockReducedMotion(true));
 
@@ -39,7 +42,7 @@ describe("ReportView", () => {
     expect((await headline()).textContent).toBe("Proof of Lifeacme/widget");
     expect(screen.queryByTestId("loading-message")).toBeNull();
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(autopsyCalls(fetchMock)).toHaveLength(1);
     const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toBe("/api/autopsy");
     expect(init?.method).toBe("POST");
@@ -82,7 +85,20 @@ describe("ReportView", () => {
     await user.click(screen.getByRole("button", { name: "Try again" }));
 
     expect((await headline()).textContent).toBe("Proof of Lifeacme/widget");
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(autopsyCalls(fetchMock)).toHaveLength(2);
+  });
+
+  it("asks for the community section only after the certificate is shown", async () => {
+    const fetchMock = stubFetch(jsonResponse(reportFixture()), apiError("RATE_LIMITED", 429));
+    setup();
+    await headline();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    const [url, init] = fetchMock.mock.calls[1]!;
+    expect(url).toBe("/api/report/community");
+    expect(JSON.parse(String(init?.body))).toEqual({ url: "https://github.com/acme/widget" });
+    // A failed section never replaces the certificate: it shows its own error with a next step.
+    expect(await screen.findByText(ERROR_COPY.RATE_LIMITED.headline)).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Proof of Lifeacme/widget");
   });
 
   it("sends the user home, without asking again, when the repo was not found", async () => {

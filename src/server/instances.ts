@@ -24,4 +24,10 @@ export const autopsyHandler = createUrlRouteHandler({
   limiter: engine.limiter,
 });
 
+export const communityHandler = createUrlRouteHandler({
+  name: "community",
+  run: (url) => engine.community.getCommunity(url),
+  limiter: engine.partsLimiter,
+});
+
 export const healthHandler = createHealthHandler({ env });
