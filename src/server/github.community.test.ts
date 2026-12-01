@@ -32,7 +32,7 @@ const compareBody = {
 const run = (overrides: Partial<Record<Kind, Reply>> = {}, forks = FORKS, defaultBranch = "main") => {
   const gh = fakeGitHub(overrides);
   const log = vi.fn<(m: string) => void>();
-  const client = createGitHubClient({ fetch: gh.fetch, log });
+  const client = createGitHubClient({ fetch: gh.fetch, log, retryDelayMs: 0 });
   return { gh, log, fetch: () => client.fetchCommunity(ref, { defaultBranch, forks }) };
 };
 
@@ -120,7 +120,8 @@ describe("fetchCommunity failures never reject and never guess", () => {
     let n = 0;
     const { fetch } = run({
       openPulls: json([openPull(1), openPull(2)]),
-      pullFiles: () => (n++ === 0 ? status(500)() : json([{ filename: "a.py", additions: 1, deletions: 1 }])()),
+      // Was: the first call fails once. A 500 is now retried once, so the first pull request fails twice: calls 0 and 2.
+      pullFiles: () => ([0, 2].includes(n++) ? status(500)() : json([{ filename: "a.py", additions: 1, deletions: 1 }])()),
     });
     const raw = await fetch();
     expect(raw.pullFiles.filter((p) => p.files === null)).toHaveLength(1);

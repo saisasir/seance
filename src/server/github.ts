@@ -61,6 +61,8 @@ export type GitHubClientOptions = {
   baseUrl?: string;
   /** Gets one safe line when an optional request fails. Never the token or a response body. */
   log?: (message: string) => void;
+  /** Wait before the one retry of a transient 5xx answer. Tests set 0. */
+  retryDelayMs?: number;
 };
 
 /** An optional request's answer, or null when GitHub did not answer usably. */
@@ -81,9 +83,11 @@ const JSON_ACCEPT = "application/vnd.github+json";
 const RAW_ACCEPT = "application/vnd.github.raw+json";
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 const MAX_REDIRECTS = 3;
+/** Statuses that are GitHub's own short outages. A request that gets one is tried once more. */
+const TRANSIENT_STATUSES = new Set([500, 502, 503, 504]);
 
 export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
-  const { fetch: fetchFn, token, timeoutMs = 10_000, baseUrl = "https://api.github.com", log = console.warn } = options;
+  const { fetch: fetchFn, token, timeoutMs = 10_000, baseUrl = "https://api.github.com", log = console.warn, retryDelayMs = 300 } = options;
   const apiOrigin = new URL(baseUrl).origin;
 
   /**
@@ -100,6 +104,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
     const signal = AbortSignal.timeout(timeoutMs);
 
     let url = `${baseUrl}${path}`;
+    let retried = false;
     for (let hop = 0; ; hop++) {
       let res: Response;
       try {
@@ -107,6 +112,14 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
       } catch (cause) {
         // fetch only throws for network failures and timeouts.
         throw new GitHubError("NETWORK_ERROR", null, { cause });
+      }
+      if (TRANSIENT_STATUSES.has(res.status) && !retried) {
+        // One retry for a short GitHub outage, so one bad answer does not end a report. The same time limit applies.
+        retried = true;
+        await res.body?.cancel();
+        await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+        hop -= 1;
+        continue;
       }
       if (!REDIRECT_STATUSES.has(res.status)) return res;
 
