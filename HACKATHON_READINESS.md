@@ -60,7 +60,7 @@ Do these on the deployed URL, not on localhost. Tick each one.
 - [ ] Keyboard only: tab to the form, submit, tab through the report. Focus is always visible.
 - [ ] Dark mode toggle works on both pages.
 - [ ] 375 px wide: no sideways scrolling, the tombstone and the score gauge fit.
-- [ ] If the AI quota is used up, the report still shows the numbers and says the AI notes are unavailable. This is designed behaviour, not a bug.
+- [ ] If the AI quota is used up, an example grave (atom/atom, ariya/phantomjs, JSON-js) shows its saved report with a note that gives its date. Any other repository shows the numbers and says the AI notes are unavailable. Both are designed behaviour, not a bug. Run `npm run samples` once with a working key if you want the saved reports refreshed.
 
 ## 5. Video script, under 3 minutes (about 400 spoken words)
 
@@ -95,5 +95,5 @@ The app, the README and the Devpost text do not claim any of these.
 ## 8. If something breaks on the last day
 
 - Revert to the last commit that passed: `git log --oneline`, then `git revert <commit>`. Do not force-push.
-- If the AI key is out of quota, the report still works without the AI sections. Say so in the video if it happens.
+- If the AI key is out of quota, the three example graves still show their saved reports. Record the video on one of them.
 - If GitHub rate-limits you, wait a few minutes or set `GITHUB_TOKEN`.

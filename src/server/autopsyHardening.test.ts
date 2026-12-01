@@ -271,8 +271,8 @@ describe("saved example fallback", () => {
     savedExample: { savedAt: "2026-11-28T10:00:00Z" },
   });
 
-  // Was also "when the AI fails". signal-depth: an AI failure with good GitHub data shows the live numbers
-  // without the coroner's notes, which beats an old saved copy. See the next test.
+  // Was also "when the AI fails", then removed by signal-depth, and now back for example graves only: see the
+  // test after this one. Any other repository still shows live numbers without the coroner's notes.
   it.each([
     ["GitHub rate-limits", { snapFails: new GitHubError("GITHUB_RATE_LIMITED", 403) }],
     ["the daily cap is reached", { dailyLimit: 0 }],
@@ -290,13 +290,33 @@ describe("saved example fallback", () => {
     expect(log.mock.calls.flat().join("\n")).toContain("served saved example for acme/widget");
   });
 
-  it("shows live numbers without the coroner's notes, not the saved copy, when only the AI fails", async () => {
-    const { post } = setup({ replies: ["not json"], saved: { "acme/widget": saved() } });
+  // Was: live numbers without the notes, not the saved copy, when only the AI fails. Now an example grave gets its
+  // saved report (a demo must not end on a page with no notes), and every other repository still gets the live numbers.
+  it.each<[string, (Autopsy | string | Error)[], string]>([
+    ["the AI is out of quota", [new AnthropicError("http", 429, "rate_limit_error")], "QUOTA"],
+    ["the AI sends a bad answer", ["not json"], "BAD_ANSWER"],
+  ])("serves the saved report of an example grave when %s", async (_name, replies, reason) => {
+    const { post, log } = setup({ replies, saved: { "acme/widget": saved() } });
+    const r = report((await post()).body);
+    expect(r.savedExample).toEqual({ savedAt: "2026-11-28T10:00:00Z" });
+    expect(r.autopsy?.causeOfDeath).toBe("A saved autopsy.");
+    expect(r.aiAvailable).toBe(true);
+    expect(log.mock.calls.flat().join("\n")).toContain(`served saved example for acme/widget after AI ${reason}`);
+  });
+  it("still shows live numbers without the coroner's notes for a repository that has no saved report", async () => {
+    const { post } = setup({ replies: ["not json"], saved: { "acme/other": saved() } });
     const r = report((await post()).body);
     expect(r.savedExample).toBeUndefined();
     expect(r.aiAvailable).toBe(false);
     expect(r.aiFailure).toEqual({ reason: "BAD_ANSWER" });
     expect(r.vitals.statusReasons).not.toEqual(["Saved."]);
+  });
+  it("does not cache the saved copy after an AI failure, so the next request tries the AI again", async () => {
+    const { post } = setup({ replies: [new AnthropicError("http", 429, "rate_limit_error"), validAutopsy()], saved: { "acme/widget": saved() } });
+    expect(report((await post()).body).savedExample).toBeDefined();
+    const second = report((await post()).body);
+    expect(second.savedExample).toBeUndefined();
+    expect(second.aiAvailable).toBe(true);
   });
 
   it("matches the example case-insensitively", async () => {

@@ -97,7 +97,15 @@ export function createAutopsyService(deps: AutopsyServiceDeps): AutopsyService {
     if (!a.ok && a.error.code === "DAILY_LIMIT") return err(dailyLimit());
 
     if (!a.ok) {
-      // The numbers never depend on the AI: show the live vital signs, status, score, and evidence without the
+      // An example grave has a saved report with the coroner's notes. When the AI is out of quota or down, that beats
+      // a report with no notes (kiroween: a demo must not end on an empty page). It is not cached, so the next request
+      // tries the AI again, and the page says it is a saved copy.
+      const saved = savedReports?.get(key) ?? null;
+      if (saved) {
+        log(`autopsy: served saved example for ${key} after AI ${a.error.aiReason ?? "BAD_ANSWER"}`);
+        return ok(saved);
+      }
+      // Any other repository: the numbers never depend on the AI: show the live vital signs, status, score, and evidence without the
       // coroner's notes. Not cached, so the next request tries the AI again. The VitalSigns cache still saves
       // GitHub the trip. See .kiro/specs/signal-depth, Requirement 5.3.
       const reason = a.error.aiReason ?? "BAD_ANSWER";
@@ -130,9 +138,8 @@ export function createAutopsyService(deps: AutopsyServiceDeps): AutopsyService {
       const result = await live(url, key);
       if (result.ok) return result;
 
-      // Example graves keep working when GitHub or the daily budget fails. An AI failure no longer reaches here:
-      // live numbers without the coroner's notes beat an old saved copy (signal-depth). Saved copies are not
-      // cached, so the next request tries the live path again.
+      // Example graves keep working when GitHub, the AI or the daily budget fails. Saved copies are not cached, so the
+      // next request tries the live path again.
       const saved = savedReports?.get(key) ?? null;
       if (saved) {
         log(`autopsy: served saved example for ${key} after ${result.error.code}`);
