@@ -9,6 +9,7 @@ export function Section({
   title,
   status = "dead",
   className = "",
+  compact = false,
   children,
 }: {
   id: SectionId;
@@ -16,6 +17,8 @@ export function Section({
   status?: RepoStatus;
   /** Extra classes, for a section that sits in a grid. */
   className?: string;
+  /** For a card in a grid: a smaller heading, less padding and a smaller ghost guide. */
+  compact?: boolean;
   children: ReactNode;
 }) {
   const headingId = `section-${id}`;
@@ -25,20 +28,22 @@ export function Section({
       aria-labelledby={headingId}
       data-section={id}
       data-emphasis={featured ? "featured" : "standard"}
-      className={`scroll-mt-24 min-w-0 overflow-hidden rounded-sm border-2 bg-paper-light p-5 shadow-card sm:p-6 ${
+      className={`scroll-mt-24 min-w-0 overflow-hidden rounded-sm border-2 bg-paper-light shadow-card ${
+        compact ? "p-4" : "p-5 sm:p-6"
+      } ${
         featured ? "border-rust" : "border-line-strong"
       } ${className}`}
     >
-      <div className="flex items-center gap-3 border-b-2 border-dashed border-line pb-3">
-        {featured && <span aria-hidden="true" className="h-7 w-2 bg-rust" />}
-        <h2 id={headingId} className="font-typewriter text-2xl font-bold text-ink sm:text-[1.7rem]">
+      <div className="flex items-center gap-3 border-b-2 border-dashed border-line pb-2">
+        {featured && <span aria-hidden="true" className={`w-2 bg-rust ${compact ? "h-6" : "h-7"}`} />}
+        <h2 id={headingId} className={`font-typewriter font-bold text-ink ${compact ? "text-xl" : "text-2xl sm:text-[1.7rem]"}`}>
           {featured ? <span className="marked px-1">{title}</span> : title}
         </h2>
       </div>
-      <div className="mt-4">
-        <GhostGuide section={id} status={status} />
+      <div className={compact ? "mt-3" : "mt-4"}>
+        <GhostGuide section={id} status={status} compact={compact} />
       </div>
-      <div className="mt-5">{children}</div>
+      <div className={compact ? "mt-4" : "mt-5"}>{children}</div>
     </section>
   );
 }

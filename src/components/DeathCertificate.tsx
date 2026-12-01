@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { COMMUNITY_COPY, ECOSYSTEM_COPY, evidenceBadge, PLAN_COPY, STATUS_COPY } from "@/lib/copy";
+import { COMMUNITY_COPY, ECOSYSTEM_COPY, evidenceBadge, PLAN_COPY, SCORE_PARTS_TOGGLE, STATUS_COPY } from "@/lib/copy";
 import { formatIsoDate, tombstoneYears, yearOf } from "@/lib/format";
 import type { Report, ReportAutopsy } from "@/lib/report";
 import type { RepoStatus } from "@/lib/status";
@@ -37,7 +37,7 @@ const STAMP_STYLE: Record<RepoStatus, string> = {
 /** The case file that opens the report. Every status uses it; only the stamp color changes. Non-dead cards stay marked calm. */
 function HeaderCard({ status, tab, children }: { status: RepoStatus; tab: string; children: ReactNode }) {
   return (
-    <CaseFile tab={tab} className="mx-auto w-full max-w-2xl">
+    <CaseFile tab={tab} className="w-full">
       <div data-card={status === "dead" ? undefined : "calm"} className="text-center">
         {children}
       </div>
@@ -91,78 +91,112 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
   const years =
     status === "alive" ? `Since ${yearOf(vitals.metadata.createdAt) ?? "unknown"}` : tombstoneYears(vitals.metadata.createdAt, vitals.lastRealCommitDate);
 
+  const jump = [
+    { href: "#section-signals", label: "Health" },
+    ...(autopsy ? [{ href: "#section-steps", label: "The fix" }] : []),
+    { href: "#section-community", label: "Community" },
+    { href: "#section-ecosystem", label: "Ecosystem" },
+    { href: "#section-plan", label: "Recovery plan" },
+    ...(status === "dead" ? [{ href: "#simulator", label: "Simulator" }] : []),
+    { href: autopsy ? "#section-alternatives" : "#section-forks", label: "More" },
+  ];
   return (
-    <div className="flex flex-col gap-8 sm:gap-10" data-status={status}>
+    // Plan E (.kiro/specs/report-layout): cards side by side, the verdict first. The wide area breaks out of the
+    // page column on a wide screen only, and every group stacks in the same order on a tablet and a phone.
+    <div className="flex flex-col gap-6 sm:gap-8 xl:-mx-24" data-status={status}>
       <section aria-labelledby="report-title" data-section="header" className="flex flex-col gap-5 sm:gap-6">
         <GhostGuide section="header" status={status} />
         <ReportNotices report={report} />
-        <HeaderCard status={status} tab={`Case file · ${status}`}>
-          {/* Only dead reports get a tombstone. Complete and alive ones never do. */}
-          {status === "dead" && <Tombstone owner={vitals.owner} repo={vitals.repo} years={years} className="mx-auto mb-4" />}
-          <h1 id="report-title" ref={headingRef} tabIndex={-1} className="outline-none">
-            <span className="block text-sm font-bold uppercase tracking-[0.3em] text-ink-soft">{copy.certificate}</span>
-            <span className="mt-2 block break-words font-typewriter text-3xl font-bold sm:text-5xl">
-              {vitals.owner}/{vitals.repo}
-            </span>
-          </h1>
-          <p className="mt-3 text-lg text-ink-soft">{years}</p>
-          <p
-            data-testid="status-badge"
-            className={`mx-auto mt-5 w-fit -rotate-2 rounded-sm border-4 border-double px-5 py-1.5 font-typewriter text-xl font-bold uppercase tracking-[0.15em] ${STAMP_STYLE[status]}`}
-          >
-            {copy.badge}
-          </p>
-        </HeaderCard>
-        <div className="grid gap-5 rounded-sm border-2 border-line-strong bg-paper-light p-5 shadow-card sm:grid-cols-[1fr_auto] sm:p-6">
-          <div className="min-w-0">
-            <p className="text-sm font-bold uppercase tracking-wider text-ink-soft">{copy.timeLabel}</p>
-            <p className="font-typewriter text-2xl font-bold">
-              <span className="marked px-1">{when.date}</span>
+        <div className="grid items-start gap-5 lg:grid-cols-[19rem_1fr]" data-testid="report-hero">
+          <HeaderCard status={status} tab={`Case file \u00b7 ${status}`}>
+            {/* Only dead reports get a tombstone. Complete and alive ones never do. */}
+            {status === "dead" && <Tombstone owner={vitals.owner} repo={vitals.repo} years={years} className="mx-auto mb-4" />}
+            <h1 id="report-title" ref={headingRef} tabIndex={-1} className="outline-none">
+              <span className="block text-sm font-bold uppercase tracking-[0.3em] text-ink-soft">{copy.certificate}</span>
+              <span className="mt-2 block break-words font-typewriter text-3xl font-bold">
+                {vitals.owner}/{vitals.repo}
+              </span>
+            </h1>
+            <p className="mt-3 text-lg text-ink-soft">{years}</p>
+            <p
+              data-testid="status-badge"
+              className={`mx-auto mt-5 w-fit -rotate-2 rounded-sm border-4 border-double px-5 py-1.5 font-typewriter text-xl font-bold uppercase tracking-[0.15em] ${STAMP_STYLE[status]}`}
+            >
+              {copy.badge}
             </p>
-            <p className="mt-1 break-words text-ink-soft">{when.detail}</p>
+          </HeaderCard>
+          <div className="grid min-w-0 gap-5">
+            <div
+              className={`grid items-stretch gap-5 md:grid-cols-2 xl:grid-cols-[14rem_1fr]`}
+              data-testid="report-verdict"
+            >
+              <Section id="score" compact title={copy.scoreTitle} status={status}>
+                <Gauge score={vitals.revival.score} label={vitals.revival.label} title={copy.scoreTitle} />
+                <details className="mt-3">
+                  <summary className="cursor-pointer font-typewriter text-sm font-bold text-rust-dark underline underline-offset-4">
+                    {SCORE_PARTS_TOGGLE}
+                  </summary>
+                  <ScoreBreakdown breakdown={vitals.revival.breakdown} activitySource={vitals.activitySource} />
+                </details>
+              </Section>
+              {autopsy && (
+                <Section id="cause" compact title={copy.causeTitle} status={status}>
+                  <Typewriter key={autopsy.causeOfDeath} text={autopsy.causeOfDeath} className="font-mono text-sm leading-relaxed" />
+                </Section>
+              )}
+              <div className={`min-w-0 rounded-sm border-2 border-line-strong bg-paper-light p-4 shadow-card ${autopsy ? "md:col-span-2" : ""}`}>
+                <p className="text-sm font-bold uppercase tracking-wider text-ink-soft">{copy.timeLabel}</p>
+                <p className="font-typewriter text-2xl font-bold">
+                  <span className="marked px-1">{when.date}</span>
+                </p>
+                <p className="mt-1 break-words text-sm text-ink-soft">{when.detail}</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <p data-testid="evidence-strength" className="rounded-sm border-2 border-ink bg-paper px-3 py-1 text-sm font-bold text-ink">
+                    {evidenceBadge(vitals.evidenceStrength)}
+                  </p>
+                  {autopsy && (
+                    <p className="rounded-sm border-2 border-tab-ink bg-tab px-3 py-1 text-sm font-bold text-tab-ink">
+                      Confidence: {autopsy.confidence}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-bold uppercase tracking-wider text-ink-soft">Why the status is {status}</p>
+              <ul className="mt-2 grid gap-3 md:grid-cols-3" data-testid="status-reasons">
+                {vitals.statusReasons.map((reason) => (
+                  <li key={reason} className="break-words border-l-4 border-rust bg-paper-light px-3 py-2 text-sm shadow-card">
+                    {reason}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:gap-4">
+              <ShareButton owner={vitals.owner} repo={vitals.repo} />
+              {!autopsy && <DownloadUnavailable />}
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2 self-start sm:flex-col sm:items-end">
-            <p data-testid="evidence-strength" className="rounded-sm border-2 border-ink bg-paper px-3 py-1 text-sm font-bold text-ink">
-              {evidenceBadge(vitals.evidenceStrength)}
-            </p>
-            {autopsy && (
-              <p className="rounded-sm border-2 border-tab-ink bg-tab px-3 py-1 text-sm font-bold text-tab-ink">
-                Confidence: {autopsy.confidence}
-              </p>
-            )}
-          </div>
-          <div className="min-w-0 sm:col-span-2">
-            <p className="text-sm font-bold uppercase tracking-wider text-ink-soft">Why the status is {status}</p>
-            <ul className={`${LIST} mt-2`} data-testid="status-reasons">
-              {vitals.statusReasons.map((reason) => (
-                <li key={reason}>{reason}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-        <div className="grid grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:gap-4">
-          <ShareButton owner={vitals.owner} repo={vitals.repo} />
-          {!autopsy && <DownloadUnavailable />}
         </div>
       </section>
-
-      {autopsy && (
-        <Section id="cause" title={copy.causeTitle} status={status}>
-          <Typewriter key={autopsy.causeOfDeath} text={autopsy.causeOfDeath} className="font-mono text-base leading-relaxed" />
-        </Section>
-      )}
-
-      <Section id="vitals" title="Vital signs" status={status}>
-        <VitalSignsList vitals={vitals} />
-      </Section>
-
-      {/* Three cards side by side on a wide screen, two on a tablet, one on a phone. The same order in every case. */}
-      <div className="grid items-stretch gap-6 md:grid-cols-2 xl:-mx-24 xl:grid-cols-3 xl:gap-5" data-testid="report-cards">
-        <Section id="signals" title="Status evidence" status={status} className="md:col-span-2 xl:col-span-1">
+      <nav aria-label="Jump to a section" className="flex flex-wrap gap-2" data-testid="jump-nav">
+        {jump.map((j) => (
+          <a
+            key={j.href}
+            href={j.href}
+            className="rounded-md border-2 border-line-strong bg-paper px-4 py-1.5 font-typewriter text-sm font-bold text-ink shadow-card transition hover:bg-paper-deep focus-visible:outline-3 focus-visible:outline-offset-2"
+          >
+            {j.label}
+          </a>
+        ))}
+      </nav>
+      {/* Health: three cards side by side on a wide screen, two on a tablet, one on a phone. */}
+      <div className="grid items-stretch gap-5 md:grid-cols-2 xl:grid-cols-3" data-testid="report-cards">
+        <Section id="signals" compact title="Status evidence" status={status} className="md:col-span-2 xl:col-span-1">
           <StatusEvidence vitals={vitals} />
           {!autopsy && <CheckOnGitHub vitals={vitals} />}
         </Section>
-        <Section id="timeline" title="Commits per year" status={status}>
+        <Section id="timeline" compact title="Commits per year" status={status}>
           <TimelineChart
             data={vitals.commitsPerYear}
             sampleCommits={vitals.samples.commits}
@@ -170,37 +204,23 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
           />
           <CommitReadings vitals={vitals} />
         </Section>
-        <Section id="score" title={copy.scoreTitle} status={status}>
-          <Gauge score={vitals.revival.score} label={vitals.revival.label} title={copy.scoreTitle} />
-          <ScoreBreakdown breakdown={vitals.revival.breakdown} activitySource={vitals.activitySource} />
+        <Section id="vitals" compact title="Vital signs" status={status} className="md:col-span-2 xl:col-span-1">
+          <VitalSignsList vitals={vitals} />
         </Section>
       </div>
-      {/* The timeline of dated facts and, for a dead project, the simulator, side by side on a wide screen. */}
-      <div className="grid items-start gap-6 lg:grid-cols-2" data-testid="report-tools">
-        <div className={status === "dead" ? "min-w-0" : "min-w-0 lg:col-span-2"}>
-          <DeathTimeline vitals={vitals} />
-        </div>
-        {status === "dead" && (
-          <div className="min-w-0">
-            <Simulator vitals={vitals} />
-          </div>
-        )}
-      </div>
       {autopsy && (
-        <>
-          <Section id="purpose" title="What it was meant to do" status={status}>
+        <div className="grid items-stretch gap-5 md:grid-cols-2 xl:grid-cols-3" data-testid="report-fix">
+          <Section id="purpose" compact title="What it was meant to do" status={status}>
             <p className="break-words">{autopsy.whatItWasMeantToDo}</p>
           </Section>
-
-          <Section id="broke" title={copy.brokeTitle} status={status}>
+          <Section id="broke" compact title={copy.brokeTitle} status={status}>
             <ul className={LIST}>
               {autopsy.whatBrokeIt.map((item) => (
                 <li key={item}>{item}</li>
               ))}
             </ul>
           </Section>
-
-          <Section id="steps" title={copy.stepsTitle} status={status}>
+          <Section id="steps" compact title={copy.stepsTitle} status={status} className="md:col-span-2 xl:col-span-1">
             <ol className="list-decimal space-y-2 pl-6 marker:font-bold marker:text-rust-dark [&>li]:break-words">
               {autopsy.resurrectionSteps.map((step) => (
                 <li key={step}>{step}</li>
@@ -210,48 +230,54 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
               <DownloadButton report={report} autopsy={autopsy} />
             </div>
           </Section>
-        </>
+        </div>
       )}
-
-      <Section id="forks" title="Living forks" status={status}>
-        {vitals.activeForks.length === 0 ? (
-          <p>No fork pushed in the last year turned up in the sample. Nobody is carrying the torch, as far as we can see.</p>
-        ) : (
-          <ul className="space-y-2">
-            {vitals.activeForks.map((fork) => (
-              <li key={fork.fullName} className="break-words">
-                <a href={fork.url} target="_blank" rel="noopener noreferrer" className={LINK}>
-                  {fork.fullName}
-                  <span className="sr-only"> (opens in a new tab)</span>
-                </a>
-                <span className="text-ink-soft"> · last push {formatIsoDate(fork.pushedAt)}</span>
-              </li>
-            ))}
-          </ul>
+      <div className="grid items-stretch gap-5 md:grid-cols-2 xl:grid-cols-3" data-testid="report-people">
+        <Section id="forks" compact title="Living forks" status={status}>
+          {vitals.activeForks.length === 0 ? (
+            <p>No fork pushed in the last year turned up in the sample. Nobody is carrying the torch, as far as we can see.</p>
+          ) : (
+            <ul className="space-y-2">
+              {vitals.activeForks.map((fork) => (
+                <li key={fork.fullName} className="break-words">
+                  <a href={fork.url} target="_blank" rel="noopener noreferrer" className={LINK}>
+                    {fork.fullName}
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                  <span className="text-ink-soft"> · last push {formatIsoDate(fork.pushedAt)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-3 text-sm text-ink-soft">
+            Checked the 5 most recently pushed forks among the newest 100. Active means pushed within the last year.
+          </p>
+        </Section>
+        <Section id="community" compact title={COMMUNITY_COPY.title} status={status}>
+          <CommunityFixes load={parts.community} />
+        </Section>
+        <Section id="ecosystem" compact title={ECOSYSTEM_COPY.title} status={status} className="md:col-span-2 xl:col-span-1">
+          <EcosystemRecord load={parts.ecosystem} />
+        </Section>
+      </div>
+      {/* Tools: the timeline of dated facts and, for a dead project, the simulator. */}
+      <div className="grid items-start gap-5 xl:grid-cols-3" data-testid="report-tools">
+        <div className={status === "dead" ? "min-w-0 xl:col-span-1" : "min-w-0 xl:col-span-3"}>
+          <DeathTimeline vitals={vitals} />
+        </div>
+        {status === "dead" && (
+          <div id="simulator" className="min-w-0 scroll-mt-24 xl:col-span-2">
+            <Simulator vitals={vitals} />
+          </div>
         )}
-        <p className="mt-3 text-sm text-ink-soft">
-          Checked the 5 most recently pushed forks among the newest 100. Active means pushed within the last year.
-        </p>
-      </Section>
-
-      <Section id="community" title={COMMUNITY_COPY.title} status={status}>
-        <CommunityFixes load={parts.community} />
-      </Section>
-
-      <Section id="ecosystem" title={ECOSYSTEM_COPY.title} status={status}>
-        <EcosystemRecord load={parts.ecosystem} />
-      </Section>
-
+      </div>
       <Section id="plan" title={PLAN_COPY.title} status={status}>
         <RecoveryPlan load={parts.plan} />
       </Section>
-
       {autopsy && <CoronerSections autopsy={autopsy} vitals={vitals} status={status} />}
     </div>
   );
-}
-
-/** Repository link, so every claim can be checked on GitHub. */
+}/** Repository link, so every claim can be checked on GitHub. */
 function CheckOnGitHub({ vitals }: { vitals: Report["vitals"] }) {
   return (
     <p className="mt-4">
@@ -269,8 +295,8 @@ function CoronerSections({ autopsy, vitals, status }: { autopsy: ReportAutopsy; 
   const verified = autopsy.modernAlternatives.filter((alt) => alt.verified);
   const unverified = autopsy.modernAlternatives.filter((alt) => !alt.verified);
   return (
-    <>
-      <Section id="alternatives" title="Modern alternatives" status={status}>
+    <div className="grid items-stretch gap-5 xl:grid-cols-3" data-testid="report-more">
+      <Section id="alternatives" compact title="Modern alternatives" status={status}>
         {verified.length === 0 ? (
           <p>No verified alternatives found.</p>
         ) : (
@@ -308,7 +334,7 @@ function CoronerSections({ autopsy, vitals, status }: { autopsy: ReportAutopsy; 
         </p>
       </Section>
 
-      <Section id="evidence" title="Evidence" status={status}>
+      <Section id="evidence" compact title="Evidence" status={status} className="xl:col-span-2">
         <ul className={LIST}>
           {autopsy.evidence.map((item) => (
             <li key={item}>{item}</li>
@@ -316,6 +342,6 @@ function CoronerSections({ autopsy, vitals, status }: { autopsy: ReportAutopsy; 
         </ul>
         <CheckOnGitHub vitals={vitals} />
       </Section>
-    </>
+    </div>
   );
 }

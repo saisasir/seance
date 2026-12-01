@@ -6,12 +6,14 @@ import { GHOST_LINES, SECTION_IDS } from "@/lib/copy";
 import { DeathCertificate } from "./DeathCertificate";
 
 // "Status evidence" is new in signal-depth.
+// Was Cause of death, Vital signs, Status evidence, Commits per year, Revival Score. report-layout: the verdict comes
+// first, then the three health cards.
 const EXPECTED_HEADINGS = [
+  "Revival Score",
   "Cause of death",
-  "Vital signs",
   "Status evidence",
   "Commits per year",
-  "Revival Score",
+  "Vital signs",
   "What it was meant to do",
   "What broke it",
   "Resurrection steps",
@@ -249,7 +251,8 @@ describe("DeathCertificate", () => {
 
   it("only links to https://github.com", () => {
     renderReport();
-    const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
+    // The jump buttons link to places on this page. Every other link goes to GitHub.
+    const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href") ?? "").filter((href) => !href.startsWith("#"));
     expect(hrefs.length).toBeGreaterThan(0);
     for (const href of hrefs) expect(href).toMatch(/^https:\/\/github\.com\//);
   });

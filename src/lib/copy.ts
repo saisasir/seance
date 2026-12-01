@@ -19,13 +19,15 @@ export const LOADING_MESSAGES = [
 /** Fixed text for screen readers, so they hear one announcement instead of every rotating message. */
 export const LOADING_ANNOUNCEMENT = "Summoning the spirit. The autopsy is loading.";
 
+// In the order they appear in the page. Was cause, vitals, signals, timeline, score. report-layout: the verdict (score,
+// cause) comes first, then the three health cards (signals, timeline, vitals).
 export const SECTION_IDS = [
   "header",
+  "score",
   "cause",
-  "vitals",
   "signals",
   "timeline",
-  "score",
+  "vitals",
   "purpose",
   "broke",
   "steps",
@@ -171,6 +173,8 @@ export const SIMULATOR_COPY = {
   unavailable: "Not available",
   reset: "Clear the ticks",
 } as const;
+/** The summary of the folded score parts, under the gauge. */
+export const SCORE_PARTS_TOGGLE = "See the 7 parts";
 export function ghostLine(section: SectionId, status: RepoStatus = "dead"): string {
   return GHOST_LINES_BY_STATUS[status][section] ?? GHOST_LINES[section];
 }

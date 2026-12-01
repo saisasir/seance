@@ -63,12 +63,13 @@ describe("complete layout", () => {
     renderReport(complete());
     expect(document.querySelector('[data-card="calm"]')).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Certificate of Completionacme/widget");
+    // Was Why it is quiet first and Health score fifth. report-layout: the score and the verdict come first.
     expect(h2s()).toEqual([
+      "Health score",
       "Why it is quiet",
-      "Vital signs",
       "Status evidence",
       "Commits per year",
-      "Health score",
+      "Vital signs",
       "What it was meant to do",
       "What is broken",
       "Next steps",
@@ -106,7 +107,7 @@ describe("alive layout", () => {
   it("shows proof of life and the last pulse", () => {
     renderReport(reportFixture({ status: "alive" }));
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Proof of Lifeacme/widget");
-    expect(h2s()[0]).toBe("Why it is still breathing");
+    expect(h2s()[1]).toBe("Why it is still breathing");
     expect(section("header").textContent).toContain("Last pulse");
     expect(section("header").textContent).toContain("Since 2015");
   });
@@ -185,10 +186,10 @@ describe("a report without the coroner's notes (signal-depth Requirement 5.3)", 
     // community-fixes and recovery-architect: these sections come from GitHub and from code, not from the
     // coroner's notes, so they stay when the notes are missing.
     expect(h2s()).toEqual([
-      "Vital signs",
+      "Revival Score",
       "Status evidence",
       "Commits per year",
-      "Revival Score",
+      "Vital signs",
       "Living forks",
       "Community fixes waiting",
       "Ecosystem record",
@@ -301,17 +302,19 @@ describe("resurrection simulator", () => {
 });
 describe("card layout", () => {
   const cards = () => screen.getByTestId("report-cards");
-  it("puts status evidence, commits per year and the score side by side in one grid, in that order", () => {
+  // Was status evidence, commits per year and the score. report-layout: the score moved up into the verdict, and the
+  // vital signs took its place in this row.
+  it("puts status evidence, commits per year and the vital signs side by side in one grid, in that order", () => {
     renderReport(reportFixture({ status: "dead" }));
     const ids = [...cards().querySelectorAll(":scope > [data-section]")].map((el) => el.getAttribute("data-section"));
-    expect(ids).toEqual(["signals", "timeline", "score"]);
+    expect(ids).toEqual(["signals", "timeline", "vitals"]);
     expect(cards().className).toContain("xl:grid-cols-3");
     expect(cards().className).toContain("md:grid-cols-2");
   });
-  it("keeps the headings of the three cards, and adds no new heading of level 2", () => {
+  it("has the three headings, and no extra heading of level 2", () => {
     renderReport(reportFixture({ status: "dead" }));
     const headings = within(cards()).getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-    expect(headings).toEqual(["Status evidence", "Commits per year", "Revival Score"]);
+    expect(headings).toEqual(["Status evidence", "Commits per year", "Vital signs"]);
   });
   it("moves the timeline of dated facts and the simulator out of the cards, side by side, for a dead project", () => {
     renderReport(reportFixture({ status: "dead" }));
@@ -325,12 +328,12 @@ describe("card layout", () => {
     renderReport(reportFixture({ status: "alive" }));
     const tools = screen.getByTestId("report-tools");
     expect(tools.querySelector('[data-testid="simulator"], [data-testid="simulator-off"]')).toBeNull();
-    expect(screen.getByTestId("death-timeline").parentElement?.className).toContain("lg:col-span-2");
+    expect(screen.getByTestId("death-timeline").parentElement?.className).toContain("xl:col-span-3");
   });
   it("shows the cards in the same order for every status", () => {
     for (const status of ["dead", "alive", "complete"] as const) {
       const { unmount } = renderReport(reportFixture({ status }));
-      expect([...cards().children].map((el) => el.getAttribute("data-section"))).toEqual(["signals", "timeline", "score"]);
+      expect([...cards().children].map((el) => el.getAttribute("data-section"))).toEqual(["signals", "timeline", "vitals"]);
       unmount();
     }
   });
@@ -340,5 +343,64 @@ describe("card layout: the commit readings", () => {
     renderReport(reportFixture({ status: "dead" }));
     expect(section("timeline").querySelector('[data-testid="commit-readings"]')).not.toBeNull();
     expect(screen.getByTestId("death-timeline").querySelector('[data-testid="commit-readings"]')).toBeNull();
+  });
+});
+describe("the verdict hero (report-layout)", () => {
+  const hero = () => screen.getByTestId("report-hero");
+  it("puts the case file, the score, the cause and the time of death together, and the reasons under them", () => {
+    renderReport(reportFixture({ status: "dead" }));
+    const verdict = within(hero()).getByTestId("report-verdict");
+    expect([...verdict.querySelectorAll(":scope > [data-section]")].map((el) => el.getAttribute("data-section"))).toEqual(["score", "cause"]);
+    expect(within(hero()).getByTestId("tombstone")).toBeTruthy();
+    expect(within(hero()).getByTestId("status-badge")).toBeTruthy();
+    expect(within(hero()).getByTestId("evidence-strength")).toBeTruthy();
+    expect(within(hero()).getByTestId("status-reasons").children.length).toBeGreaterThan(0);
+  });
+  it("shows no cause card, and no gap, when there are no coroner's notes", () => {
+    renderReport(vitalsOnlyReportFixture({ status: "dead", statusReasons: ["Dead for a reason."] }, "QUOTA"));
+    const verdict = within(hero()).getByTestId("report-verdict");
+    expect([...verdict.querySelectorAll(":scope > [data-section]")].map((el) => el.getAttribute("data-section"))).toEqual(["score"]);
+    // The time card sits next to the score instead of spanning under a cause card that is not there.
+    expect(verdict.lastElementChild?.className).not.toContain("md:col-span-2");
+  });
+  it("folds the seven score parts under the gauge, and still holds all of them in the page", () => {
+    renderReport(reportFixture({ status: "dead" }));
+    const details = section("score").querySelector("details");
+    expect(details?.textContent).toContain("See the 7 parts");
+    expect(details?.open).toBe(false);
+    expect(within(details as HTMLElement).getAllByRole("term", { hidden: true })).toHaveLength(7);
+  });
+  it("gives every status the same hero, with the stamp color of its own verdict", () => {
+    for (const status of ["dead", "alive", "complete"] as const) {
+      const { unmount } = renderReport(reportFixture({ status }));
+      expect(screen.getByTestId("report-hero")).toBeTruthy();
+      expect(screen.getByTestId("status-badge").className).toContain(status === "dead" ? "border-rust" : status === "alive" ? "border-tab-ink" : "border-ink");
+      unmount();
+    }
+  });
+});
+describe("the jump buttons (report-layout)", () => {
+  const links = () => within(screen.getByTestId("jump-nav")).getAllByRole("link");
+  it("link to places that exist on the page", () => {
+    renderReport(reportFixture({ status: "dead" }));
+    expect(links().length).toBeGreaterThanOrEqual(6);
+    for (const a of links()) {
+      const id = (a.getAttribute("href") ?? "").slice(1);
+      expect(id).not.toBe("");
+      expect(document.getElementById(id), `no element with id ${id}`).not.toBeNull();
+    }
+  });
+  it("name the groups in the page order", () => {
+    renderReport(reportFixture({ status: "dead" }));
+    expect(links().map((a) => a.textContent)).toEqual(["Health", "The fix", "Community", "Ecosystem", "Recovery plan", "Simulator", "More"]);
+  });
+  it("leave out the simulator link when there is no simulator, and the fix link when there are no notes", () => {
+    renderReport(vitalsOnlyReportFixture({ status: "alive" }, "QUOTA"));
+    expect(links().map((a) => a.textContent)).toEqual(["Health", "Community", "Ecosystem", "Recovery plan", "More"]);
+    for (const a of links()) expect(document.getElementById((a.getAttribute("href") ?? "").slice(1))).not.toBeNull();
+  });
+  it("are a labelled navigation", () => {
+    renderReport(reportFixture({ status: "dead" }));
+    expect(screen.getByRole("navigation", { name: "Jump to a section" })).toBeTruthy();
   });
 });
