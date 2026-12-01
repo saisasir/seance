@@ -8,6 +8,7 @@ import type { RepoStatus } from "@/lib/status";
 import { CaseFile } from "./CaseFile";
 import { CommunityFixes } from "./CommunityFixes";
 import { DeathTimeline } from "./DeathTimeline";
+import { Simulator } from "./Simulator";
 import { EcosystemRecord } from "./EcosystemRecord";
 import { RecoveryPlan } from "./RecoveryPlan";
 import type { ReportParts } from "./reportParts";
@@ -172,6 +173,7 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
       <Section id="score" title={copy.scoreTitle} status={status}>
         <Gauge score={vitals.revival.score} label={vitals.revival.label} title={copy.scoreTitle} />
         <ScoreBreakdown breakdown={vitals.revival.breakdown} activitySource={vitals.activitySource} />
+        {status === "dead" && <Simulator vitals={vitals} />}
       </Section>
 
       {autopsy && (

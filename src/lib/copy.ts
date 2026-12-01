@@ -156,6 +156,20 @@ export const TIMELINE_COPY = {
   inferred: "These are readings, not facts, and they are not a date of death.",
   method: "Dates come from GitHub. Release history, issue dates and the date of archiving are not read, so they are not shown.",
 } as const;
+/** The resurrection simulator (.kiro/specs/resurrection-simulator). Facts stay plain; see voice.md. */
+export const SIMULATOR_COPY = {
+  title: "Resurrection simulator",
+  intro: "Tick the fixes you would make and see what the same score rules would give.",
+  hypothetical: "Hypothetical. This is arithmetic on the score rules above, not a prediction that the fixes would work.",
+  groupLabel: "Fixes to try",
+  off: "The simulator cannot rebuild this score from the vital signs, so it is off. Read the score breakdown above instead.",
+  real: "Real score",
+  simulated: "If you made these fixes",
+  noChange: "Nothing ticked changes the score.",
+  gain: (n: number) => `That is ${n} point${n === 1 ? "" : "s"} more.`,
+  unavailable: "Not available",
+  reset: "Clear the ticks",
+} as const;
 export function ghostLine(section: SectionId, status: RepoStatus = "dead"): string {
   return GHOST_LINES_BY_STATUS[status][section] ?? GHOST_LINES[section];
 }

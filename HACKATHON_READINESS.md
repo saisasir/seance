@@ -1,0 +1,99 @@
+# Hackathon readiness: Kiroween 2026, category Resurrection
+
+Written 2026-12-01. Check the dates against your own clock.
+
+| What | When |
+| --- | --- |
+| Feature freeze (my own rule) | Dec 3, 23:59 IST |
+| **Submission deadline** | **Dec 4, 2:00 pm Pacific = Dec 5, 3:30 am IST** |
+
+The official rules page returned an error when I tried to read it, so the checklist below comes from the summary you gave me. Read the rules page yourself before you submit and fix anything that differs.
+
+## 1. What is done and checked in this repository
+
+| Item | State |
+| --- | --- |
+| Code builds | `npm run build` passes. `npm run typecheck` passes. All tests pass (see the last run in this session). |
+| Licence | MIT, `LICENSE` in the root, copyright 2026 saisasir. |
+| `.kiro/` in the root and tracked by git | Yes. Not in `.gitignore`. Specs, steering, hooks, agents and the MCP config are all tracked. |
+| No secrets in the repo | `.env` and `.env.local` are ignored. `.env.example` has empty values. The secret-guard hook found only fake test strings. |
+| Third-party work disclosed | README, "Third-party work": `case-studies/co-revived` is a port of tj/co (MIT). The original notice is kept in its `LICENSE`. |
+| Kiro usage written up | `docs/KIRO_WRITEUP.md` and the README section "Built with Kiro". Real usage only: specs, steering, hooks, two custom agents, MCP config. Powers were not used, and it says so. |
+| Devpost text | `docs/DEVPOST.md`. |
+| Honesty rule | Every new section shows "unknown" for missing data. Tests check this. |
+
+## 2. What only you can do
+
+1. **Set `GITHUB_TOKEN`** in `.env.local` and in Vercel. A public read-only token is enough. Without it GitHub allows 60 requests an hour, and one report costs about 20, so three reports empty the budget. This is the most likely thing to break a live demo.
+2. **Push** the three local commits (`git push origin main`). Nothing has been pushed yet.
+3. **Make the repository public** and open it in a private window to confirm you can see `.kiro/` and `LICENSE` without logging in.
+4. **Deploy on Vercel** (section 3).
+5. **Check the layout** at 375 px and at 1280 px wide, in light and dark mode.
+6. **Record the video**, under 3 minutes (section 5).
+7. **Submit on Devpost**: paste from `docs/DEVPOST.md`, add the live URL, the repository URL and the video link, and choose the category Resurrection.
+
+## 3. Deploy checklist (Vercel)
+
+1. Import the GitHub repository as a Next.js project. Keep the defaults.
+2. Environment variables, for Production and Preview:
+   - `GOOGLE_API_KEY` (from https://aistudio.google.com/apikey)
+   - `GITHUB_TOKEN`
+   - Optional: `AI_PROVIDER` (default `google`), `GOOGLE_MODEL` (default `gemini-3.1-flash-lite`), `DAILY_AI_LIMIT` (default 200).
+3. Deploy. Then open:
+   - `/api/ping` should return `{ "ok": true }`.
+   - `/api/health` should say the GitHub token is set.
+
+## 4. Smoke tests on the live site
+
+Do these on the deployed URL, not on localhost. Tick each one.
+
+- [ ] Home page loads. The three example graves are listed.
+- [ ] `atom/atom`: report loads. Status is dead. The simulator appears under the score.
+- [ ] `douglascrockford/JSON-js`: status is complete. No simulator. The calm layout shows.
+- [ ] A repository you have not tried: the loading text shows, then the report.
+- [ ] The community, ecosystem and recovery plan sections each load or show a clear message with a next step.
+- [ ] A package repository (for example `tj/co` or a small npm library) shows a package in the ecosystem record, with a link to its registry page.
+- [ ] A bad URL (`https://example.com/x/y`) shows an error that says what to do next.
+- [ ] A repository that does not exist shows "No body found at that address".
+- [ ] Download `RESURRECT.md`, and the recovery plan as `RECOVERY_PLAN.md`.
+- [ ] Share link: copy it, open it in a private window, the report appears.
+- [ ] Keyboard only: tab to the form, submit, tab through the report. Focus is always visible.
+- [ ] Dark mode toggle works on both pages.
+- [ ] 375 px wide: no sideways scrolling, the tombstone and the score gauge fit.
+- [ ] If the AI quota is used up, the report still shows the numbers and says the AI notes are unavailable. This is designed behaviour, not a bug.
+
+## 5. Video script, under 3 minutes (about 400 spoken words)
+
+1. **0:00 to 0:20, the problem.** "You find a useful library. The last commit was in 2016. Is it dead, finished, or just slow? Séance answers that."
+2. **0:20 to 0:50, the autopsy.** Paste `ariya/phantomjs`. Show the status, the reasons, the Revival Score and its seven parts. Say: "Every number comes from GitHub. The AI writes the story, and code checks it."
+3. **0:50 to 1:15, the honesty.** Point at a value that says "unknown". "If a source does not answer, Séance says so. It never guesses."
+4. **1:15 to 1:45, the resurrection.** In the simulator, tick the license, passing CI and a fresh commit. Show the score rise. "This is arithmetic on the visible rules, labelled hypothetical, and test coverage says 'not measured'."
+5. **1:45 to 2:10, the evidence.** Show the timeline, community fixes and the ecosystem record. "Dated facts, labelled readings, real advisories with links."
+6. **2:10 to 2:35, the recovery plan.** Draft the plan. Show one action and its evidence IDs. "Code removes any action that cites evidence that does not exist."
+7. **2:35 to 2:55, Kiro.** Show `.kiro/`: specs, steering, hooks, the two review agents. "The security reviewer failed my first plan. The fix is in the repository."
+8. **2:55 to 3:00, close.** Show the tj/co case study: "I used Séance to diagnose a dead library, then revived it."
+
+Rehearse once with a stopwatch. Do not record on a repository that has never been loaded, because a cold report can take longer.
+
+## 6. Not built, and not claimed
+
+- A comparison of living alternatives with strengths and limitations.
+- A page that checks a project's own `package.json` or `requirements.txt`.
+- Release history in the timeline, and the date a repository was archived.
+- Streaming reports. A "clinical mode".
+
+The app, the README and the Devpost text do not claim any of these.
+
+## 7. Known limits, left for after the hackathon
+
+- The rate limit keys on the first `x-forwarded-for` entry, which a caller can set. On Vercel the platform sets it, so the risk is low there.
+- One uncached ecosystem record can make up to 19 registry requests, each with its own 10 second timeout, and there is no overall deadline.
+- The limiter's map is pruned only past 10,000 keys.
+- `autopsyService.ts` logs the provider's error detail without the plain-word check that the plan service has.
+- Each serverless instance keeps its own cache, rate limit and daily AI count.
+
+## 8. If something breaks on the last day
+
+- Revert to the last commit that passed: `git log --oneline`, then `git revert <commit>`. Do not force-push.
+- If the AI key is out of quota, the report still works without the AI sections. Say so in the video if it happens.
+- If GitHub rate-limits you, wait a few minutes or set `GITHUB_TOKEN`.

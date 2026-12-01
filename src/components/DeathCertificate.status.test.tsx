@@ -281,3 +281,16 @@ describe("alternatives", () => {
     expect(within(alts).queryAllByRole("link")).toHaveLength(0);
   });
 });
+describe("resurrection simulator", () => {
+  // .kiro/specs/resurrection-simulator, Requirement 8: only a dead project gets a simulator.
+  const shown = () => document.querySelector('[data-testid="simulator"], [data-testid="simulator-off"]') !== null;
+  it("appears under the score of a dead project, inside the score section", () => {
+    renderReport(reportFixture({ status: "dead" }));
+    expect(shown()).toBe(true);
+    expect(section("score").querySelector('[data-testid="simulator"], [data-testid="simulator-off"]')).not.toBeNull();
+  });
+  it.each(["alive", "complete"] as const)("does not appear for a %s project, whose score reads as health", (status) => {
+    renderReport(reportFixture({ status }));
+    expect(shown()).toBe(false);
+  });
+});

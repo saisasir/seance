@@ -6,7 +6,7 @@ I used Kiro IDE only. I did not try Kiro CLI, Kiro Web or Kiro Crew. Everything 
 
 ## Spec-driven development
 
-I wrote 12 specs: 8 before the Kiroween week and 4 during it (see "The Kiroween week" below). Three were the first build: `core-engine` (GitHub data, score, API), `ai-autopsy` (prompt, safety checks, RESURRECT.md) and `seance-ui`. The other five each came from a real problem:
+I wrote 13 specs: 8 before the Kiroween week and 5 during it (see "The Kiroween week" below). Three were the first build: `core-engine` (GitHub data, score, API), `ai-autopsy` (prompt, safety checks, RESURRECT.md) and `seance-ui`. The other five each came from a real problem:
 
 - `status-and-hardening`: renamed repos, forks and a daily cap.
 - `pulls-disabled-404-fix`: repos with pull requests turned off failed with a 502.
@@ -49,17 +49,18 @@ The properties live in the specs. Examples:
 - Every AI error maps to one reason and never leaks a key.
 
 For the bug fix, fast-check found a shrunk counterexample before the fix.
-In the Kiroween week I kept a rule: run the mutation check against a clean baseline first. One early run looked as if it caught a bug, but a test was already failing. Totals this week: 34 deliberate bugs for the recovery plan, 17 for the ecosystem record and 10 for the timeline.
+In the Kiroween week I kept a rule: run the mutation check against a clean baseline first. One early run looked as if it caught a bug, but a test was already failing. Totals this week: 34 deliberate bugs for the recovery plan, 17 for the ecosystem record, 10 for the timeline and 13 for the simulator. One more change to the simulator survived because the surrounding code made it a no-op, so I deleted that dead code instead of writing a test for it.
 Two bugs in my own tests came from fast-check. A property that returned vitest's `expect(...)` was treated as async, so it "failed" on a pure function. The fix is a block body that returns nothing. And a coverage guard now fails a test if a generator stops producing the cases it exists for.
 
 I also broke the code on purpose, then restored the files byte for byte. That was 20 bugs across 4 specs (6, 5, 5 and 4). 19 were caught on the first try. One was not. In `signal-depth`, "use the oldest date instead of the freshest" passed all 9 tests, because the property rarely produced an old date to fill a gap. I added a second property that always adds one and raised the first to 500 cases. Then 2 tests failed, as they should.
 
 ## The Kiroween week
-Four features, each spec first, then pure logic with property tests, then the network code, then the UI.
+Five features, each spec first, then pure logic with property tests, then the network code, then the UI.
 - **`community-fixes`:** open pull requests and forks that change real code.
 - **`recovery-architect`:** an AI plan where every action cites an evidence ID that code wrote. Code drops any action that cites an ID that does not exist.
 - **`ecosystem-record`:** deps.dev and npm facts about the packages a repository publishes.
 - **`death-timeline`:** dated facts and labelled trends from data already on the page.
+- **`resurrection-simulator`:** the score rules applied to a copy of the inputs with some fixes ticked, in the browser, labelled hypothetical.
 
 Each spec was edited after the code to record where the result differs from the design. The `ecosystem-record` design ends with a list of 12 such differences. The honesty rule shaped every one of them. A request that fails is "unavailable", a 404 is "not found", and neither is ever shown as zero.
 
