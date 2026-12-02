@@ -1,4 +1,4 @@
-import { act } from "@testing-library/react";
+import { act, fireEvent, within } from "@testing-library/react";
 import axe from "axe-core";
 import { expect, vi } from "vitest";
 
@@ -88,4 +88,9 @@ export async function expectNoA11yViolations(container: HTMLElement): Promise<vo
     rules: { "color-contrast": { enabled: false }, region: { enabled: false } },
   });
   expect(results.violations.map((v) => `${v.id}: ${v.help} -> ${v.nodes.map((n) => n.html).join(" | ")}`)).toEqual([]);
+}
+
+/** Opens a card across its row, the way a reader does: by pressing its "Show more" button. */
+export function openCard(card: HTMLElement): void {
+  fireEvent.click(within(card).getByRole("button", { name: /^Show more/ }));
 }

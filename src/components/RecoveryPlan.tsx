@@ -16,8 +16,8 @@ const BUTTON =
 const PRIORITY_STYLE: Record<(typeof PRIORITIES)[number], string> = {
   critical: "border-rust bg-paper-light text-rust-dark",
   high: "border-ink bg-paper text-ink",
-  medium: "border-line-strong bg-paper text-ink",
-  low: "border-line-strong bg-paper text-ink-soft",
+  medium: "border-ink dark:border-line-strong bg-paper text-ink",
+  low: "border-ink dark:border-line-strong bg-paper text-ink-soft",
 };
 
 type State =
@@ -118,7 +118,7 @@ function PlanBody({ report }: { report: PlanReport }) {
           return (
             <ul key={priority} className="mt-3 space-y-4" data-testid={`plan-${priority}`}>
               {actions.map((a) => (
-                <li key={`${priority}-${a.title}`} className="rounded-sm border-2 border-line-strong bg-paper p-4" data-priority={priority}>
+                <li key={`${priority}-${a.title}`} className="rounded-sm border-2 border-ink dark:border-line-strong bg-paper p-4" data-priority={priority}>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className={`rounded-sm border-2 px-2 py-0.5 text-xs font-bold uppercase tracking-wider ${PRIORITY_STYLE[priority]}`}>
                       {PLAN_COPY.priority[priority]}
@@ -146,7 +146,7 @@ function PlanBody({ report }: { report: PlanReport }) {
           <h3 className="font-typewriter text-lg font-bold">{PLAN_COPY.risksHeading}</h3>
           <ul className="mt-3 space-y-3" data-testid="plan-risks">
             {plan.risks.map((r) => (
-              <li key={r.risk} className="rounded-sm border-2 border-line-strong bg-paper p-4">
+              <li key={r.risk} className="rounded-sm border-2 border-ink dark:border-line-strong bg-paper p-4">
                 <p className="break-words">{r.risk}</p>
                 <EvidenceList ids={r.evidence} byId={byId} />
               </li>

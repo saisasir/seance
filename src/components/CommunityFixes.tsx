@@ -1,5 +1,6 @@
 "use client";
 
+import { useCardMore } from "./Section";
 import { useCallback, useEffect, useState } from "react";
 import type { CommunityFinding, CommunityReport } from "@/lib/communityFixes";
 import { COMMUNITY_COPY, ERROR_COPY } from "@/lib/copy";
@@ -68,10 +69,13 @@ function CommunityBody({ report }: { report: CommunityReport }) {
   const pulls = report.findings.filter((f) => f.kind === "pull");
   const forks = report.findings.filter((f) => f.kind === "fork");
   const { recommendation } = report;
+  // The card shows the recommendation. "Show more" opens the pull requests and the forks beside it, in three columns.
+  const held = (pulls.length > 0 ? 1 : 0) + (forks.length > 0 ? 1 : 0);
+  const wide = useCardMore(held > 0 ? held : null);
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-3" data-testid="community-fixes">
-      <div className="rounded-sm border-2 border-rust bg-paper p-4" data-testid="community-recommendation" data-kind={recommendation.kind}>
+    <div className={`grid items-start gap-5 ${wide ? "lg:grid-cols-3" : ""}`} data-testid="community-fixes">
+      <div className="rounded-xl border-2 border-rust bg-paper p-4" data-testid="community-recommendation" data-kind={recommendation.kind}>
         <p className="text-sm font-bold uppercase tracking-wider text-ink-soft">Recommendation</p>
         <p className="mt-1 font-typewriter text-xl font-bold">{recommendation.title}</p>
         <p className="mt-1 break-words">{recommendation.detail}</p>
@@ -82,25 +86,27 @@ function CommunityBody({ report }: { report: CommunityReport }) {
 
       {report.findings.length === 0 && report.complete && <p className="font-bold lg:col-span-3">{COMMUNITY_COPY.emptyHeading}</p>}
 
-      {pulls.length > 0 && (
+      {wide && pulls.length > 0 && (
         <FindingList heading="Unmerged pull requests" findings={pulls} testId="community-pulls" />
       )}
-      {forks.length > 0 && <FindingList heading="Forks with code changes" findings={forks} testId="community-forks" />}
+      {wide && forks.length > 0 && <FindingList heading="Forks with code changes" findings={forks} testId="community-forks" />}
 
-      <div className="lg:col-span-3">
-        <Checked report={report} />
-      </div>
+      {wide && (
+        <div className="lg:col-span-3">
+          <Checked report={report} />
+        </div>
+      )}
     </div>
   );
 }
 
 function FindingList({ heading, findings, testId }: { heading: string; findings: CommunityFinding[]; testId: string }) {
   return (
-    <div>
+    <div className="rounded-xl border-2 border-ink bg-paper p-4 dark:border dark:border-line-strong">
       <h3 className="font-typewriter text-lg font-bold">{heading}</h3>
       <ul className="mt-3 space-y-4" data-testid={testId}>
         {findings.map((f) => (
-          <li key={f.id} data-finding={f.id} className="rounded-sm border-2 border-line-strong bg-paper p-4">
+          <li key={f.id} data-finding={f.id} className="rounded-sm border-2 border-ink dark:border-line-strong bg-paper p-4">
             <FindingCard finding={f} />
           </li>
         ))}

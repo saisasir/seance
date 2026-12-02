@@ -1,3 +1,4 @@
+import { openCard } from "../../test/dom";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { expectNoA11yViolations } from "../../test/dom";
@@ -23,6 +24,8 @@ describe("DeathTimeline", () => {
   });
   it("shows what has no date, and never says none found for a signal GitHub did not answer", () => {
     render(<DeathTimeline vitals={vitals({ archived: true, lastReleaseDate: null, unavailableSignals: ["release"] })} />);
+    // Was in view at once. Plan G: the undated facts open with "Show more".
+    openCard(document.body);
     const undated = screen.getByTestId("timeline-undated");
     expect(undated.textContent).toContain("Archived on GitHub, so it is read-only. GitHub does not say when.");
     expect(undated.textContent).toContain("Latest release: unknown. GitHub did not answer.");

@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { expectNoA11yViolations } from "../../test/dom";
+import { expectNoA11yViolations, openCard } from "../../test/dom";
 import { vitalsFixture } from "../../test/fixtures";
 import { SIMULATOR_COPY } from "@/lib/copy";
 import { revivalScore } from "@/lib/score";
@@ -55,6 +55,8 @@ describe("Simulator", () => {
     const v = dead();
     const before = v.revival.score;
     render(<Simulator vitals={v} />);
+    // Was all seven fixes in view. Plan G: five, and "Show more (2)" opens the other two.
+    openCard(document.body);
     await user.click(screen.getByRole("checkbox", { name: /Unarchive/ }));
     expect(v.revival.score).toBe(before);
     expect(screen.getByTestId("simulator-result").textContent).toContain(`${SIMULATOR_COPY.real}: ${before}.`);
@@ -63,6 +65,7 @@ describe("Simulator", () => {
     const user = userEvent.setup();
     const v = dead();
     render(<Simulator vitals={v} />);
+    openCard(document.body);
     expect(screen.getByTestId("note-test-coverage").textContent).toBe("Not measured: Séance does not measure test coverage, so this changes nothing.");
     await user.click(screen.getByRole("checkbox", { name: /Improve test coverage/ }));
     const result = screen.getByTestId("simulator-result");
@@ -93,6 +96,8 @@ describe("Simulator", () => {
   it("uses a labelled group of checkboxes", () => {
     render(<Simulator vitals={dead()} />);
     expect(screen.getByRole("group", { name: SIMULATOR_COPY.groupLabel })).toBeTruthy();
+    expect(screen.getAllByRole("checkbox")).toHaveLength(5);
+    openCard(document.body);
     expect(screen.getAllByRole("checkbox")).toHaveLength(7);
   });
 });

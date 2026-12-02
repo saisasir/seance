@@ -154,7 +154,7 @@ export function IconBadge({ name, large = false, tint }: { name: IconName; large
   return (
     <span
       aria-hidden="true"
-      className={`grid shrink-0 place-items-center rounded-full border-2 border-line-strong ${tint ?? "bg-paper-light"} leading-none text-ink shadow-[2px_2px_0_var(--ink-shadow)] dark:border dark:bg-tab dark:shadow-none ${
+      className={`grid shrink-0 place-items-center rounded-xl border-[3px] border-ink ${tint ?? "bg-paper-light"} leading-none text-ink shadow-[2px_2px_0_var(--ink-shadow)] dark:rounded-full dark:border dark:border-line-strong dark:bg-tab dark:shadow-none ${
         large ? "size-11 text-2xl" : "size-9 text-xl"
       }`}
     >

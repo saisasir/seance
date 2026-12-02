@@ -54,6 +54,23 @@ describe("an expandable card", () => {
     expect(card().getAttribute("data-wide")).toBeNull();
     expect(card().querySelector("[data-preview]")).not.toBeNull();
   });
+  it("drops the column spans of the closed card when it opens, so a card that was one of three really takes the whole row", async () => {
+    mockScreen({ phone: false });
+    contentHeight(PREVIEW_HEIGHT_PX + 200);
+    const user = userEvent.setup();
+    render(
+      <Section id="broke" title="What broke it" expandable className="md:col-span-2 xl:col-span-1">
+        {longList}
+      </Section>,
+    );
+    expect(card().className).toContain("xl:col-span-1");
+    await user.click(within(card()).getByRole("button", { name: new RegExp(SHOW_MORE) }));
+    expect(card().className).toContain("md:col-span-full");
+    expect(card().className).not.toContain("xl:col-span-1");
+    expect(card().className).not.toContain("md:col-span-2");
+    await user.click(within(card()).getByRole("button", { name: new RegExp(SHOW_LESS) }));
+    expect(card().className).toContain("xl:col-span-1");
+  });
   it("keeps the Show less button after the card gets shorter by opening wide", async () => {
     mockScreen({ phone: false });
     contentHeight(PREVIEW_HEIGHT_PX + 200);

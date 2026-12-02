@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { expectNoA11yViolations, mockReducedMotion } from "../../test/dom";
+import { expectNoA11yViolations, mockReducedMotion, openCard } from "../../test/dom";
 import { reportFixture, vitalsOnlyReportFixture } from "../../test/fixtures";
 import { NOTHING_BROKEN } from "@/lib/autopsyChecks";
 import {
@@ -164,6 +164,8 @@ describe("status evidence (signal-depth)", () => {
     // scrolls sideways. Each item still names the signal, the finding and the reading in words.
     // Was one list. report-layout stage 2: the first 4 are in the list and the rest are in a folded second list, so all
     // of them are in the page. The test id is on the wrapper of both.
+    // Plan G: four one-line rows, and "Show more" opens every signal with its detail.
+    openCard(section("signals"));
     const list = screen.getByTestId("status-evidence");
     expect(list.querySelector("ul")?.getAttribute("aria-label")).toBe("Signals the status rules weighed");
     const rows = [...list.querySelectorAll("li")];
@@ -329,7 +331,8 @@ describe("card layout", () => {
     renderReport(reportFixture({ status: "alive" }));
     const tools = screen.getByTestId("report-tools");
     expect(tools.querySelector('[data-testid="simulator"], [data-testid="simulator-off"]')).toBeNull();
-    expect(screen.getByTestId("death-timeline").parentElement?.className).toContain("xl:col-span-3");
+    // Was the class on a wrapper around the timeline. Plan G: the timeline box carries it.
+    expect(screen.getByTestId("death-timeline").className).toContain("xl:col-span-3");
   });
   it("shows the cards in the same order for every status", () => {
     for (const status of ["dead", "alive", "complete"] as const) {
@@ -407,30 +410,37 @@ describe("the jump buttons (report-layout)", () => {
   });
 });
 describe("folded lists (report-layout stage 2)", () => {
-  it("shows the first 4 status signals and folds the rest under a control that says how many there are", () => {
+  // Was a "Show all (N)" fold under the first four. Plan G: the card shows four one-line rows and a "Show more (N)" button
+  // that says how many it holds back. Opening the card shows every signal.
+  it("shows the first 4 status signals and holds the rest behind a control that says how many there are", () => {
     const report = reportFixture({ status: "dead" });
     renderReport(report);
     const total = report.vitals.statusEvidence.length;
-    const rest = screen.getByTestId("status-evidence-rest") as HTMLDetailsElement;
     expect(total).toBeGreaterThan(4);
-    expect(rest.open).toBe(false);
-    expect(rest.querySelector("summary")?.textContent).toBe(`Show all (${total})`);
-    expect(rest.querySelectorAll("li")).toHaveLength(total - 4);
-    expect(within(screen.getByTestId("status-evidence")).getAllByRole("list")[0]?.querySelectorAll("li")).toHaveLength(4);
+    const card = section("signals");
+    expect(within(card).getAllByRole("listitem")).toHaveLength(4);
+    const more = within(card).getByRole("button", { name: `Show more (${total - 4})` });
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    openCard(card);
+    expect(within(card).getAllByRole("listitem")).toHaveLength(total);
+    expect(within(card).getByRole("button", { name: "Show less" })).toBeTruthy();
   });
-  // Was the first 6 and the other 6. Plan G: four boxed numbers, as in the mockup, and the other 8 folded.
-  it("shows the first 4 vital signs and folds the other 8, and keeps the sampling notes in view", () => {
+  // Was the first 6 and the other 6 under "Show all (12)". Plan G: four boxes and "Show more (8)". The sampling notes stay
+  // in view either way, because they say what the numbers cannot show.
+  it("shows the first 4 vital signs, holds the other 8 behind Show more (8), and keeps the sampling notes in view", () => {
     renderReport(reportFixture({ status: "dead" }));
-    const rest = screen.getByTestId("vital-signs-rest") as HTMLDetailsElement;
-    expect(rest.open).toBe(false);
-    expect(rest.querySelector("summary")?.textContent).toBe("Show all (12)");
-    expect(rest.querySelectorAll("dt")).toHaveLength(8);
+    const card = section("vitals");
+    expect(within(card).getAllByRole("term")).toHaveLength(4);
+    expect(within(card).getByRole("button", { name: "Show more (8)" })).toBeTruthy();
     const notes = screen.getByTestId("sample-notes");
-    expect(rest.contains(notes)).toBe(false);
     expect(notes.querySelectorAll("li").length).toBeGreaterThan(0);
+    openCard(card);
+    expect(within(card).getAllByRole("term")).toHaveLength(12);
+    expect(screen.getByTestId("sample-notes")).toBe(notes);
   });
   it("keeps every unknown in the page, folded or not", () => {
     renderReport(reportFixture({ status: "dead", ciStatus: "unknown", commitTrend: "unknown" }));
+    openCard(section("vitals"));
     const text = screen.getByTestId("vital-signs").textContent ?? "";
     expect(text).toContain("CI on the default branch");
     expect(text.match(/unknown/g)?.length).toBeGreaterThanOrEqual(2);

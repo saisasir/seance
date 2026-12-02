@@ -1,9 +1,10 @@
 "use client";
 
+import { MoreList } from "./MoreList";
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { COMMUNITY_COPY, ECOSYSTEM_COPY, evidenceBadge, PLAN_COPY, SCORE_PARTS_TOGGLE, STATUS_COPY } from "@/lib/copy";
-import { formatIsoDate, tombstoneYears, yearOf } from "@/lib/format";
+import { formatIsoDate, formatShortDate, tombstoneYears, yearOf } from "@/lib/format";
 import type { Report, ReportAutopsy } from "@/lib/report";
 import type { RepoStatus } from "@/lib/status";
 import { CaseFile } from "./CaseFile";
@@ -20,7 +21,7 @@ import { ReportNotices } from "./ReportNotices";
 import { ScoreBreakdown } from "./ScoreBreakdown";
 import { Group } from "./Group";
 import { BarSlotsContext, JumpBar } from "./ReportBar";
-import { OpenRequestContext, Section } from "./Section";
+import { OpenRequestContext, Section, useCardMore } from "./Section";
 import { MORE_PILL } from "./styles";
 import { StatusEvidence } from "./StatusEvidence";
 import { TimelineChart } from "./TimelineChart";
@@ -164,7 +165,7 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
                   <Typewriter key={autopsy.causeOfDeath} text={autopsy.causeOfDeath} className="font-mono text-sm leading-relaxed" />
                 </Section>
               )}
-              <div className={`min-w-0 rounded-[1.25rem] border-[length:var(--frame-width)] border-line-strong bg-[#bfe8c8] p-4 shadow-card dark:bg-paper-light lg:-rotate-[0.5deg] ${autopsy ? "md:col-span-2 lg:col-span-1" : "lg:col-span-2"}`}>
+              <div className={`min-w-0 rounded-[1.25rem] border-[length:var(--frame-width)] border-ink dark:border-line-strong bg-[#bfe8c8] p-4 shadow-card dark:bg-paper-light lg:-rotate-[0.5deg] ${autopsy ? "md:col-span-2 lg:col-span-1" : "lg:col-span-2"}`}>
                 <p className="text-sm font-bold uppercase tracking-wider text-ink-soft">{copy.timeLabel}</p>
                 <p className="font-typewriter text-2xl font-bold">
                   {when.date}
@@ -186,7 +187,7 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
               <p className="text-sm font-bold uppercase tracking-wider text-ink-soft">Why the status is {status}</p>
               <ul className="mt-2 grid gap-3 md:grid-cols-3" data-testid="status-reasons">
                 {vitals.statusReasons.map((reason) => (
-                  <li key={reason} className="break-words rounded-xl border-[length:var(--frame-width)] border-line-strong border-l-[8px] border-l-rust bg-paper-light px-3 py-2 text-sm shadow-card">
+                  <li key={reason} className="break-words rounded-xl border-[length:var(--frame-width)] border-ink dark:border-line-strong border-l-[8px] border-l-rust bg-paper-light px-3 py-2 text-sm shadow-card">
                     {reason}
                   </li>
                 ))}
@@ -201,7 +202,7 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
       </section>      {/* Three cards side by side on a wide screen, two on a tablet, one on a phone. The same order in both color modes. */}
       <Group id="health" title="Health">
       <div className="grid items-start gap-5 md:grid-cols-2 xl:grid-cols-3" data-testid="report-cards">
-        <Section id="signals" collapsible compact title="Status evidence" status={status} className="md:col-span-2 xl:col-span-1">
+        <Section id="signals" own collapsible compact title="Status evidence" status={status} className="md:col-span-2 xl:col-span-1">
           <StatusEvidence vitals={vitals} />
           {!autopsy && <CheckOnGitHub vitals={vitals} />}
         </Section>
@@ -213,7 +214,7 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
           />
           <CommitReadings vitals={vitals} />
         </Section>
-        <Section id="vitals" expandable collapsible compact title="Vital signs" status={status} className="md:col-span-2 xl:col-span-1">
+        <Section id="vitals" own collapsible compact title="Vital signs" status={status} className="md:col-span-2 xl:col-span-1">
           <VitalSignsList vitals={vitals} />
         </Section>
       </div>
@@ -224,19 +225,26 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
           <Section id="purpose" expandable collapsible compact title="What it was meant to do" status={status}>
             <p className="break-words">{autopsy.whatItWasMeantToDo}</p>
           </Section>
-          <Section id="broke" expandable collapsible compact title={copy.brokeTitle} status={status}>
-            <ul className={LIST}>
-              {autopsy.whatBrokeIt.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
+          <Section id="broke" own collapsible compact title={copy.brokeTitle} status={status}>
+            <MoreList
+              items={autopsy.whatBrokeIt}
+              first={2}
+              keyOf={(item) => item}
+              render={(item) => item}
+              className={LIST}
+              wideClassName="md:columns-2 md:gap-x-10 xl:columns-3 [&>li]:break-inside-avoid"
+            />
           </Section>
-          <Section id="steps" expandable compact title={copy.stepsTitle} status={status} className="md:col-span-2 xl:col-span-1">
-            <ol className="list-decimal space-y-2 pl-6 marker:font-bold marker:text-rust-dark [&>li]:break-words">
-              {autopsy.resurrectionSteps.map((step) => (
-                <li key={step}>{step}</li>
-              ))}
-            </ol>
+          <Section id="steps" own compact title={copy.stepsTitle} status={status} className="md:col-span-2 xl:col-span-1">
+            <MoreList
+              ordered
+              items={autopsy.resurrectionSteps}
+              first={2}
+              keyOf={(step) => step}
+              render={(step) => step}
+              className="list-decimal space-y-2 pl-6 marker:font-bold marker:text-rust-dark [&>li]:break-words"
+              wideClassName="md:columns-2 md:gap-x-10 xl:columns-3 [&>li]:break-inside-avoid"
+            />
             <div className="mt-5">
               <DownloadButton report={report} autopsy={autopsy} />
             </div>
@@ -246,33 +254,16 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
       )}
       <Group id="people" title="People & packages">
       <div className="grid items-start gap-5 md:grid-cols-2 xl:grid-cols-3" data-testid="report-people">
-        <Section id="forks" expandable collapsible compact title="Living forks" status={status}>
-          {vitals.activeForks.length === 0 ? (
-            <p>No fork pushed in the last year turned up in the sample. Nobody is carrying the torch, as far as we can see.</p>
-          ) : (
-            <ul className="space-y-2">
-              {vitals.activeForks.map((fork) => (
-                <li key={fork.fullName} className="break-words">
-                  <a href={fork.url} target="_blank" rel="noopener noreferrer" className={LINK}>
-                    {fork.fullName}
-                    <span className="sr-only"> (opens in a new tab)</span>
-                  </a>
-                  <span className="text-ink-soft"> · last push {formatIsoDate(fork.pushedAt)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="mt-3 text-sm text-ink-soft">
-            Checked the 5 most recently pushed forks among the newest 100. Active means pushed within the last year.
-          </p>
+        <Section id="forks" own collapsible compact title="Living forks" status={status}>
+          <ForksList forks={vitals.activeForks} />
         </Section>
-        <Section id="ecosystem" expandable collapsible compact title={ECOSYSTEM_COPY.title} status={status}>
+        <Section id="ecosystem" own collapsible compact title={ECOSYSTEM_COPY.title} status={status}>
           <EcosystemRecord load={parts.ecosystem} />
         </Section>
         <Section id="plan" expandable collapsible compact title={PLAN_COPY.title} status={status} className="md:col-span-2 xl:col-span-1">
           <RecoveryPlan load={parts.plan} />
         </Section>
-        <Section id="community" expandable collapsible compact title={COMMUNITY_COPY.title} status={status} className="md:col-span-2 xl:col-span-3">
+        <Section id="community" own collapsible compact title={COMMUNITY_COPY.title} status={status} className="md:col-span-2 xl:col-span-3">
           <CommunityFixes load={parts.community} />
         </Section>
       </div>
@@ -280,12 +271,14 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
       {/* Tools: the timeline of dated facts and, for a dead project, the simulator. */}
       <Group id="tools" title="Tools">
       <div className="grid items-start gap-5 xl:grid-cols-3" data-testid="report-tools">
-        <div className={status === "dead" ? "min-w-0 xl:col-span-1" : "min-w-0 xl:col-span-3"}>
-          <DeathTimeline vitals={vitals} />
-        </div>
+        <DeathTimeline
+          vitals={vitals}
+          className={status === "dead" ? "xl:col-span-1" : "xl:col-span-3"}
+          wideClassName="md:col-span-full xl:col-span-3"
+        />
         {status === "dead" && (
           <div id="simulator" className="min-w-0 scroll-mt-40 xl:col-span-2">
-            <Simulator vitals={vitals} />
+            <Simulator vitals={vitals} wideClassName="" />
           </div>
         )}
       </div>
@@ -294,7 +287,40 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
     </div>
     </OpenRequestContext.Provider>
   );
-}/** Repository link, so every claim can be checked on GitHub. */
+}/** The forks pushed in the last year: three as one-line rows, all of them with the full date when the card opens. */
+function ForksList({ forks }: { forks: Report["vitals"]["activeForks"] }) {
+  const wide = useCardMore(forks.length > 3 ? forks.length - 3 : null);
+  if (forks.length === 0) {
+    return (
+      <>
+        <p>No fork pushed in the last year turned up in the sample. Nobody is carrying the torch, as far as we can see.</p>
+        <p className="mt-3 text-sm text-ink-soft">Checked the 5 most recently pushed forks among the newest 100. Active means pushed within the last year.</p>
+      </>
+    );
+  }
+  return (
+    <>
+      <ul className={wide ? "grid gap-x-10 md:grid-cols-2 xl:grid-cols-3" : ""}>
+        {(wide ? forks : forks.slice(0, 3)).map((fork) => (
+          <li key={fork.fullName} className="flex items-center justify-between gap-2 border-b-2 border-dashed border-line py-1.5 last:border-b-0">
+            <a href={fork.url} target="_blank" rel="noopener noreferrer" className={`min-w-0 break-words ${LINK}`}>
+              {fork.fullName}
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+            <span aria-hidden="true" className="shrink-0 rounded-full border-2 border-ink bg-white px-2.5 text-xs font-bold dark:border dark:border-line-strong dark:bg-transparent">
+              {formatShortDate(fork.pushedAt)}
+            </span>
+            <span className="sr-only">last push {formatIsoDate(fork.pushedAt)}</span>
+          </li>
+        ))}
+      </ul>
+      {wide && (
+        <p className="mt-3 text-sm text-ink-soft">Checked the 5 most recently pushed forks among the newest 100. Active means pushed within the last year.</p>
+      )}
+    </>
+  );
+}
+/** Repository link, so every claim can be checked on GitHub. */
 function CheckOnGitHub({ vitals }: { vitals: Report["vitals"] }) {
   return (
     <p className="mt-4">
@@ -314,53 +340,70 @@ function CoronerSections({ autopsy, vitals, status }: { autopsy: ReportAutopsy; 
   return (
     <Group id="more" title="More">
     <div className="grid items-start gap-5 xl:grid-cols-3" data-testid="report-more">
-      <Section id="alternatives" expandable collapsible compact title="Modern alternatives" status={status}>
-        {verified.length === 0 ? (
-          <p>No verified alternatives found.</p>
-        ) : (
-          <ul className="space-y-3" data-testid="verified-alternatives">
-            {verified.map((alt) => (
-              <li key={alt.name} className="break-words">
+      <Section id="alternatives" own collapsible compact title="Modern alternatives" status={status}>
+        <AlternativesBody verified={verified} unverified={unverified} />
+      </Section>
+
+      <Section id="evidence" own collapsible compact title="Evidence" status={status} className="xl:col-span-2">
+        <MoreList
+          items={autopsy.evidence}
+          first={3}
+          keyOf={(item) => item}
+          render={(item) => item}
+          className={LIST}
+          wideClassName="md:columns-2 md:gap-x-10 xl:columns-3 [&>li]:break-inside-avoid"
+        />
+        <CheckOnGitHub vitals={vitals} />
+      </Section>
+    </div>
+    </Group>
+  );
+}
+
+/** Each alternative is a name and a pill. What each one does opens with the card. */
+function AlternativesBody({ verified, unverified }: { verified: ReportAutopsy["modernAlternatives"]; unverified: ReportAutopsy["modernAlternatives"] }) {
+  const wide = useCardMore(0);
+  return (
+    <>
+      {verified.length === 0 ? (
+        <p>No verified alternatives found.</p>
+      ) : (
+        <ul data-testid="verified-alternatives">
+          {verified.map((alt) => (
+            <li key={alt.name} className="break-words border-b-2 border-dashed border-line py-1.5 last:border-b-0">
+              <div className="flex items-center justify-between gap-2">
                 {alt.url ? (
-                  <a href={alt.url} target="_blank" rel="noopener noreferrer" className={LINK}>
+                  <a href={alt.url} target="_blank" rel="noopener noreferrer" className={`font-bold ${LINK}`}>
                     {alt.name}
                     <span className="sr-only"> on GitHub (opens in a new tab)</span>
                   </a>
                 ) : (
                   <span className="font-semibold">{alt.name}</span>
                 )}
-                <span className="text-ink-soft"> — {alt.oneLiner}</span>
-                <span className="ml-2 rounded-sm border border-tab-ink bg-tab px-2 text-xs font-bold text-tab-ink">verified</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {unverified.length > 0 && (
-          <ul className="mt-3 space-y-3" data-testid="unverified-alternatives">
-            {unverified.map((alt) => (
-              <li key={alt.name} className="break-words">
-                <span className="font-semibold">{alt.name}</span>
-                <span className="text-ink-soft"> — {alt.oneLiner}</span>
-                <span className="ml-2 rounded-sm border border-line-strong px-2 text-xs font-bold">unverified</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className="mt-3 text-sm text-ink-soft">
-          The AI suggests these from general knowledge. Séance keeps only those it finds on GitHub as well-known public
-          repositories. Unverified means GitHub search was unavailable.
-        </p>
-      </Section>
-
-      <Section id="evidence" expandable collapsible compact title="Evidence" status={status} className="xl:col-span-2">
-        <ul className={LIST}>
-          {autopsy.evidence.map((item) => (
-            <li key={item}>{item}</li>
+                <span className="shrink-0 rounded-full border-2 border-ink bg-white px-2.5 text-xs font-bold dark:border dark:border-line-strong dark:bg-transparent">verified</span>
+              </div>
+              <p className={wide ? "mt-0.5 text-ink-soft" : "sr-only"}>{alt.oneLiner}</p>
+            </li>
           ))}
         </ul>
-        <CheckOnGitHub vitals={vitals} />
-      </Section>
-    </div>
-    </Group>
+      )}
+      {unverified.length > 0 && (
+        <ul className="mt-3" data-testid="unverified-alternatives">
+          {unverified.map((alt) => (
+            <li key={alt.name} className="break-words border-b-2 border-dashed border-line py-1.5 last:border-b-0">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold">{alt.name}</span>
+                <span className="shrink-0 rounded-full border-2 border-ink px-2.5 text-xs font-bold dark:border dark:border-line-strong">unverified</span>
+              </div>
+              <p className={wide ? "mt-0.5 text-ink-soft" : "sr-only"}>{alt.oneLiner}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-3 text-xs text-ink-soft">
+        The AI suggests these from general knowledge. S&eacute;ance keeps only those it finds on GitHub as well-known public
+        repositories. Unverified means GitHub search was unavailable.
+      </p>
+    </>
   );
 }

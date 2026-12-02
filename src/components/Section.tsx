@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { SECTION_IDS, SHOW_LESS, SHOW_MORE, type SectionId } from "@/lib/copy";
 import type { RepoStatus } from "@/lib/status";
 import { GhostGuide } from "./GhostGuide";
@@ -11,6 +11,21 @@ import { usePhone } from "./usePhone";
  * a second click on the same button opens the card again after the reader folded it.
  */
 export const OpenRequestContext = createContext<{ headingId: string | null; n: number }>({ headingId: null, n: 0 });
+/**
+ * A card that chooses its own short version (`own`) tells the card around it how many things it is holding back, and
+ * asks whether it is open wide. With no card around it (a test, for example) it is always "wide", so it shows everything.
+ */
+export const CardMoreContext = createContext<{ wide: boolean; register: (hidden: number | null) => void } | null>(null);
+/** Returns true when the whole content should show. Pass the number of things held back, or null when nothing is. */
+export function useCardMore(hidden: number | null): boolean {
+  const ctx = useContext(CardMoreContext);
+  const register = ctx?.register;
+  useEffect(() => {
+    register?.(hidden);
+    return () => register?.(null);
+  }, [register, hidden]);
+  return ctx?.wide ?? true;
+}
 /** The icon beside each heading. Each one says something about the card, in the Halloween spirit. */
 const SECTION_ICONS: Record<SectionId, IconName> = {
   header: "ghost",
@@ -37,6 +52,13 @@ const TONES = {
 } as const;
 /** Pastel fills for the icon badges in the light case file. At night every badge is the same violet. */
 const ICON_TINTS = ["bg-[#bfe3e4]", "bg-[#ffe45c]", "bg-[#d9c9f5]", "bg-[#bfe8c8]", "bg-[#ffc7b0]"] as const;
+/** An open card takes the whole row, so the column spans it had in the closed state (md:col-span-2, xl:col-span-1) must go. */
+function withoutColumnSpans(className: string): string {
+  return className
+    .split(" ")
+    .filter((c) => !c.includes("col-span"))
+    .join(" ");
+}
 /** An `expandable` card shows this much of its content, about eight lines, and offers "Show more" for the rest. */
 export const PREVIEW_HEIGHT_PX = 224;
 /**
@@ -53,6 +75,7 @@ export function Section({
   compact = false,
   collapsible = false,
   expandable = false,
+  own = false,
   previewHeight = PREVIEW_HEIGHT_PX,
   tone,
   children,
@@ -68,6 +91,8 @@ export function Section({
   collapsible?: boolean;
   /** Shows a preview of long content and a "Show more" button. The server renders it all, so nothing is hidden without JavaScript. */
   expandable?: boolean;
+  /** The content picks its own short version with useCardMore, and this card offers "Show more (n)" when it holds some back. */
+  own?: boolean;
   /** How tall the preview of an expandable card is, in pixels. A short tile in the hero uses less than a card in a row. */
   previewHeight?: number;
   /** A pastel fill for the card in the light case file. At night every card is the same dark violet. */
@@ -85,6 +110,9 @@ export function Section({
   const contentRef = useRef<HTMLDivElement>(null);
   const [tooLong, setTooLong] = useState(false);
   const [wide, setWide] = useState(false);
+  const [held, setHeld] = useState<number | null>(null);
+  const holding = own && held !== null;
+  const context = useMemo(() => ({ wide: own ? wide : true, register: setHeld }), [own, wide]);
   useEffect(() => {
     if (request.headingId === headingId) {
       setUserOpen(true);
@@ -109,6 +137,8 @@ export function Section({
     };
   }, [previewable, wide, previewHeight]);
   const clamped = previewable && tooLong && !wide;
+  const canOpen = (previewable && tooLong) || holding;
+  const openWide = canOpen && wide;
   const featured = id === "cause" || id === "score" || id === "steps";
   const titleNode = title;
   return (
@@ -117,10 +147,10 @@ export function Section({
       data-section={id}
       data-emphasis={featured ? "featured" : "standard"}
       data-folded={folded ? "true" : undefined}
-      data-wide={previewable && wide && tooLong ? "true" : undefined}
+      data-wide={openWide ? "true" : undefined}
       className={`scroll-mt-40 min-w-0 overflow-hidden rounded-[1.25rem] border-[length:var(--frame-width)] ${tone ? TONES[tone] : "bg-paper-light"} shadow-card ${
         compact ? "p-4" : "p-5 sm:p-6"
-      } ${featured ? "border-rust" : "border-line-strong"} ${className} ${previewable && wide && tooLong ? "md:col-span-full" : ""}`}
+      } ${featured ? "border-rust" : "border-ink dark:border-line-strong"} ${openWide ? `${withoutColumnSpans(className)} md:col-span-full` : className}`}
     >
       <div className={`flex items-center gap-3 ${folded ? "" : "border-b-[3px] border-dashed border-line pb-2.5 dark:border-b dark:border-dotted dark:border-line-strong"}`}>
         <IconBadge name={SECTION_ICONS[id]} tint={ICON_TINTS[SECTION_IDS.indexOf(id) % ICON_TINTS.length]} />
@@ -156,7 +186,7 @@ export function Section({
             style={clamped ? { maxHeight: previewHeight } : undefined}
             className={clamped ? "overflow-hidden" : undefined}
           >
-            {children}
+            <CardMoreContext.Provider value={context}>{children}</CardMoreContext.Provider>
           </div>
           {clamped && (
             <div
@@ -165,7 +195,7 @@ export function Section({
             />
           )}
         </div>
-        {previewable && tooLong && (
+        {canOpen && (
           <button
             type="button"
             aria-expanded={wide}
@@ -173,11 +203,49 @@ export function Section({
             onClick={() => setWide((w) => !w)}
             className={`mt-3 ${MORE_PILL}`}
           >
-            {wide ? SHOW_LESS : SHOW_MORE}
+            {wide ? SHOW_LESS : held ? `${SHOW_MORE} (${held})` : SHOW_MORE}
             <span aria-hidden="true">{wide ? "\u25c2" : "\u25b8"}</span>
           </button>
         )}
       </div>
     </section>
+  );
+}
+
+/**
+ * The frame for a box that is not a report section (the timeline and the simulator) but still holds some of its content
+ * back. It gives its content the same "Show more (n)" control. When it opens, `wideClassName` replaces `className`, so
+ * the box can take the whole row.
+ */
+export function MoreFrame({
+  testId,
+  className = "",
+  wideClassName = "",
+  children,
+}: {
+  testId: string;
+  className?: string;
+  wideClassName?: string;
+  children: ReactNode;
+}) {
+  const [wide, setWide] = useState(false);
+  const [held, setHeld] = useState<number | null>(null);
+  const context = useMemo(() => ({ wide, register: setHeld }), [wide]);
+  return (
+    <div
+      data-testid={testId}
+      data-wide={wide && held !== null ? "true" : undefined}
+      className={`min-w-0 space-y-4 rounded-[1.25rem] border-[length:var(--frame-width)] border-ink bg-paper-light p-4 shadow-card dark:border-line-strong sm:p-5 ${
+        wide && held !== null ? wideClassName : className
+      }`}
+    >
+      <CardMoreContext.Provider value={context}>{children}</CardMoreContext.Provider>
+      {held !== null && (
+        <button type="button" aria-expanded={wide} onClick={() => setWide((w) => !w)} className={MORE_PILL}>
+          {wide ? SHOW_LESS : held ? `${SHOW_MORE} (${held})` : SHOW_MORE}
+          <span aria-hidden="true">{wide ? "\u25c2" : "\u25b8"}</span>
+        </button>
+      )}
+    </div>
   );
 }

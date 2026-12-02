@@ -48,3 +48,11 @@ export function tombstoneYears(createdAt: string, lastCommitDate: string | null)
   const died = yearOf(lastCommitDate);
   return `${born ?? "unknown"} \u2013 ${died ?? "unknown"}`;
 }
+
+const SHORT_DATE = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+/** "Nov 22", for a small pill. "unknown" for a missing or invalid date, never a guess. */
+export function formatShortDate(value: string | null | undefined): string {
+  if (!value) return "unknown";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "unknown" : SHORT_DATE.format(date);
+}

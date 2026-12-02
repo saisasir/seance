@@ -1,4 +1,5 @@
 import { IconBadge } from "./Icon";
+import { MoreFrame, useCardMore } from "./Section";
 import { TIMELINE_COPY } from "@/lib/copy";
 import { formatIsoDate } from "@/lib/format";
 import type { VitalSigns } from "@/lib/schemas";
@@ -8,15 +9,26 @@ import { buildTimeline } from "@/lib/timeline";
  * Dated facts from GitHub, then what is known without a date, then readings of the commit sample.
  * Everything is built from the vital signs already on the page. It never states a date of death.
  */
-export function DeathTimeline({ vitals }: { vitals: VitalSigns }) {
-  const timeline = buildTimeline(vitals);
+export function DeathTimeline({ vitals, className = "", wideClassName = "" }: { vitals: VitalSigns; className?: string; wideClassName?: string }) {
   return (
-    <div className="min-w-0 space-y-5 rounded-[1.25rem] border-[length:var(--frame-width)] border-line-strong bg-paper-light shadow-card p-4 sm:p-5" data-testid="death-timeline">
+    <MoreFrame testId="death-timeline" className={className} wideClassName={wideClassName}>
+      <TimelineBody vitals={vitals} />
+    </MoreFrame>
+  );
+}
+/** Three dated events and the quiet line first. "Show more" opens every event, the undated facts and the method. */
+function TimelineBody({ vitals }: { vitals: VitalSigns }) {
+  const timeline = buildTimeline(vitals);
+  const FIRST = 3;
+  const hidden = timeline.events.length > FIRST || timeline.undated.length > 0 ? Math.max(0, timeline.events.length - FIRST) + timeline.undated.length : null;
+  const wide = useCardMore(hidden);
+  return (
+    <>
       <div className="flex items-center gap-3 border-b-[3px] border-dashed border-line pb-2.5 dark:border-b dark:border-dotted dark:border-line-strong"><IconBadge name="clock" /><h3 className="font-typewriter text-xl font-bold">{TIMELINE_COPY.title}</h3></div>
       <div>
         <h3 className="font-typewriter text-lg font-bold">{TIMELINE_COPY.eventsHeading}</h3>
-        <ol className="mt-3 space-y-2 border-l-2 border-line-strong pl-4" data-testid="timeline-events">
-          {timeline.events.map((e) => (
+        <ol className="mt-3 space-y-2 border-l-2 border-ink dark:border-line-strong pl-4" data-testid="timeline-events">
+          {(wide ? timeline.events : timeline.events.slice(0, FIRST)).map((e) => (
             <li key={e.id} data-event={e.id}>
               <p className="font-bold">
                 <time dateTime={e.date.slice(0, 10)}>{formatIsoDate(e.date)}</time>: {e.label}
@@ -29,18 +41,20 @@ export function DeathTimeline({ vitals }: { vitals: VitalSigns }) {
         </ol>
         {timeline.events.length === 0 && <p>{TIMELINE_COPY.noEvents}</p>}
       </div>
-      <ul className="list-disc space-y-1 pl-6" data-testid="timeline-undated">
-        {timeline.undated.map((u) => (
-          <li key={u.id} data-fact={u.id}>
-            {u.text}
-          </li>
-        ))}
-      </ul>
+      {wide && (
+        <ul className="list-disc space-y-1 pl-6" data-testid="timeline-undated">
+          {timeline.undated.map((u) => (
+            <li key={u.id} data-fact={u.id}>
+              {u.text}
+            </li>
+          ))}
+        </ul>
+      )}
       <p data-testid="timeline-quiet" className="font-bold">
         {timeline.quiet}
       </p>
-      <p className="text-sm text-ink-soft">{TIMELINE_COPY.method}</p>
-    </div>
+      {wide && <p className="text-sm text-ink-soft">{TIMELINE_COPY.method}</p>}
+    </>
   );
 }
 

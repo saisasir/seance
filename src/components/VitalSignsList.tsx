@@ -1,13 +1,13 @@
-import { MORE_PILL } from "./styles";
-import { SHOW_FIRST_VITALS, showAll } from "@/lib/copy";
+import { SHOW_FIRST_VITALS } from "@/lib/copy";
+import { useCardMore } from "./Section";
 import { formatIsoDate, formatPercent, formatYearsSince } from "@/lib/format";
 import type { OptionalSignal, VitalSigns } from "@/lib/schemas";
 import type { CiStatus, CommitTrend } from "@/lib/status";
 
 function Item({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0 rounded-xl border-2 border-line-strong bg-paper px-3 py-2 dark:border">
-      <dt className="text-xs font-bold uppercase tracking-wider text-ink-soft">{label}</dt>
+    <div className="min-w-0 rounded-xl border-2 border-ink dark:border-line-strong bg-paper px-3 py-2 dark:border">
+      <dt className="text-xs font-bold uppercase tracking-wide text-ink-soft">{label}</dt>
       <dd className="mt-1 break-words font-typewriter text-base font-bold">{value}</dd>
     </div>
   );
@@ -68,23 +68,16 @@ export function VitalSignsList({ vitals }: { vitals: VitalSigns }) {
     { label: "CI on the default branch", value: vitals.unavailableSignals.includes("ci") ? GITHUB_SILENT : CI_TEXT[vitals.ciStatus] },
   ];
   const notes = sampleNotes(vitals);
+  const wide = useCardMore(items.length > SHOW_FIRST_VITALS ? items.length - SHOW_FIRST_VITALS : null);
   return (
     <div data-testid="vital-signs">
-      <dl className="grid gap-3 sm:grid-cols-2">
-        {items.slice(0, SHOW_FIRST_VITALS).map((item) => (
+      <dl className={`grid gap-3 sm:grid-cols-2 ${wide ? "xl:grid-cols-4" : ""}`}>
+        {(wide ? items : items.slice(0, SHOW_FIRST_VITALS)).map((item) => (
           <Item key={item.label} label={item.label} value={item.value} />
         ))}
       </dl>
-      <details data-testid="vital-signs-rest">
-        <summary className={`mt-3 ${MORE_PILL}`}>{showAll(items.length)}</summary>
-        <dl className="mt-3 grid gap-3 sm:grid-cols-2">
-          {items.slice(SHOW_FIRST_VITALS).map((item) => (
-            <Item key={item.label} label={item.label} value={item.value} />
-          ))}
-        </dl>
-      </details>
       {/* The sampling notes stay in view: they say what the numbers cannot show. */}
-      <ul className="mt-3 space-y-1 text-sm text-ink-soft" data-testid="sample-notes">
+      <ul className="mt-3 space-y-1 text-xs text-ink-soft" data-testid="sample-notes">
         {notes.map((note) => (
           <li key={note}>{note}</li>
         ))}

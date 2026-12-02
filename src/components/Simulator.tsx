@@ -1,6 +1,7 @@
 "use client";
 
 import { IconBadge } from "./Icon";
+import { MoreFrame, useCardMore } from "./Section";
 import { useMemo, useState } from "react";
 import { SCORE_PART_LABELS, SIMULATOR_COPY } from "@/lib/copy";
 import type { VitalSigns } from "@/lib/schemas";
@@ -13,7 +14,7 @@ const BUTTON =
  * Tick fixes and see what the score rules would give. It runs in the browser on the vital signs already on the page,
  * and it changes nothing on the page. It says that it is hypothetical, and that test coverage is not measured.
  */
-export function Simulator({ vitals }: { vitals: VitalSigns }) {
+export function Simulator({ vitals, className = "", wideClassName = "" }: { vitals: VitalSigns; className?: string; wideClassName?: string }) {
   const matches = useMemo(() => baselineMatches(vitals), [vitals]);
   const scenarios = useMemo(() => scenariosFor(vitals), [vitals]);
   const [ticked, setTicked] = useState<ScenarioId[]>([]);
@@ -21,7 +22,7 @@ export function Simulator({ vitals }: { vitals: VitalSigns }) {
 
   if (!matches) {
     return (
-      <p className="rounded-[1.25rem] border-[length:var(--frame-width)] border-line-strong bg-paper-light shadow-card p-4 text-sm text-ink-soft" data-testid="simulator-off">
+      <p className="rounded-[1.25rem] border-[length:var(--frame-width)] border-ink dark:border-line-strong bg-paper-light shadow-card p-4 text-sm text-ink-soft" data-testid="simulator-off">
         {SIMULATOR_COPY.off}
       </p>
     );
@@ -29,16 +30,35 @@ export function Simulator({ vitals }: { vitals: VitalSigns }) {
   const toggle = (id: ScenarioId) => setTicked((now) => (now.includes(id) ? now.filter((x) => x !== id) : [...now, id]));
   const changed = result.parts.filter((p) => p.after !== p.before);
   return (
-    <div className="min-w-0 space-y-4 rounded-[1.25rem] border-[length:var(--frame-width)] border-line-strong bg-paper-light shadow-card p-4 sm:p-5" data-testid="simulator">
+    <MoreFrame testId="simulator" className={className} wideClassName={wideClassName}>
+      <SimulatorBody scenarios={scenarios} ticked={ticked} toggle={toggle} result={result} changed={changed} reset={() => setTicked([])} />
+    </MoreFrame>
+  );
+}
+type SimulatorBodyProps = {
+  scenarios: ReturnType<typeof scenariosFor>;
+  ticked: ScenarioId[];
+  toggle: (id: ScenarioId) => void;
+  result: ReturnType<typeof simulate>;
+  changed: ReturnType<typeof simulate>["parts"];
+  reset: () => void;
+};
+/** Five fixes first. "Show more" opens the rest. The result sits in its own box beside the list. */
+function SimulatorBody({ scenarios, ticked, toggle, result, changed, reset }: SimulatorBodyProps) {
+  const FIRST = 5;
+  const wide = useCardMore(scenarios.length > FIRST ? scenarios.length - FIRST : null);
+  return (
+    <>
       <div className="flex items-center gap-3 border-b-[3px] border-dashed border-line pb-2.5 dark:border-b dark:border-dotted dark:border-line-strong"><IconBadge name="flask" /><h3 className="font-typewriter text-xl font-bold">{SIMULATOR_COPY.title}</h3></div>
       <p>{SIMULATOR_COPY.intro}</p>
       <p className="text-sm text-ink-soft" data-testid="simulator-hypothetical">
         {SIMULATOR_COPY.hypothetical}
       </p>
+      <div className="grid items-start gap-5 lg:grid-cols-[1fr_17rem]">
       <fieldset>
         <legend className="font-bold">{SIMULATOR_COPY.groupLabel}</legend>
         <ul className="mt-2 space-y-2">
-          {scenarios.map((s) => {
+          {(wide ? scenarios : scenarios.slice(0, FIRST)).map((s) => {
             const inputId = `sim-${s.id}`;
             const note = !s.available || !s.measured ? s.reason : null;
             return (
@@ -47,7 +67,7 @@ export function Simulator({ vitals }: { vitals: VitalSigns }) {
                   <input
                     id={inputId}
                     type="checkbox"
-                    className="mt-1 h-4 w-4"
+                    className="mt-0.5 h-5 w-5 shrink-0 accent-rust"
                     checked={ticked.includes(s.id)}
                     disabled={!s.available}
                     onChange={() => toggle(s.id)}
@@ -67,11 +87,15 @@ export function Simulator({ vitals }: { vitals: VitalSigns }) {
             );
           })}
         </ul>
-        <button type="button" className={`${BUTTON} mt-3`} onClick={() => setTicked([])} disabled={ticked.length === 0}>
+        <button type="button" className={`${BUTTON} mt-3`} onClick={reset} disabled={ticked.length === 0}>
           {SIMULATOR_COPY.reset}
         </button>
       </fieldset>
-      <div aria-live="polite" data-testid="simulator-result" className="space-y-2">
+      <div
+        aria-live="polite"
+        data-testid="simulator-result"
+        className="space-y-2 rounded-2xl border-2 border-ink bg-[#d7f0dc] p-4 shadow-[3px_3px_0_var(--ink-shadow)] dark:border dark:border-line-strong dark:bg-paper dark:shadow-none"
+      >
         <p className="font-typewriter text-xl font-bold">
           {SIMULATOR_COPY.real}: {result.baseline.score}. {SIMULATOR_COPY.simulated}: {result.simulated.score} ({result.simulated.label}).
         </p>
@@ -91,6 +115,8 @@ export function Simulator({ vitals }: { vitals: VitalSigns }) {
           </ul>
         )}
       </div>
-    </div>
+      </div>
+    </>
   );
 }
+

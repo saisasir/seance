@@ -1,5 +1,6 @@
 "use client";
 
+import { useCardMore } from "./Section";
 import { useCallback, useEffect, useState } from "react";
 import { ECOSYSTEM_COPY, ERROR_COPY } from "@/lib/copy";
 import type { EcosystemPackage, EcosystemReport, EcosystemSignal } from "@/lib/ecosystem";
@@ -63,31 +64,34 @@ function EcosystemLoader({ load }: { load: PartLoader<EcosystemReport> }) {
 }
 
 function EcosystemBody({ report }: { report: EcosystemReport }) {
-  const { packages, packagesMapped, sources } = report;
+  const { packages, packagesMapped, sources, scorecard, scorecardSignals } = report;
+  // The card shows the score and its first signal. "Show more" opens the other signals, the checks and the packages.
+  const held = Math.max(0, scorecardSignals.length - 1) + (scorecard && scorecard.checks.length > 0 ? 1 : 0) + packages.length;
+  const wide = useCardMore(held > 0 ? held : null);
   return (
     <div className="space-y-6" data-testid="ecosystem-record">
-      <ScorecardBlock report={report} />
+      <ScorecardBlock report={report} compact={!wide} />
       {sources.packages === "unavailable" && <p data-testid="ecosystem-packages-unknown">{ECOSYSTEM_COPY.packagesUnknown}</p>}
       {(sources.packages === "not-found" || (sources.packages === "answered" && packages.length === 0)) && <p data-testid="ecosystem-no-packages">{ECOSYSTEM_COPY.noPackages}</p>}
-      {packages.length > 0 && (
+      {wide && packages.length > 0 && (
         <ul className="space-y-4" data-testid="ecosystem-packages">
           {packages.map((p) => (
-            <li key={`${p.system}:${p.name}`} data-package={`${p.system}:${p.name}`} className="rounded-sm border-2 border-line-strong bg-paper p-4">
+            <li key={`${p.system}:${p.name}`} data-package={`${p.system}:${p.name}`} className="rounded-sm border-2 border-ink dark:border-line-strong bg-paper p-4">
               <PackageCard pkg={p} />
             </li>
           ))}
         </ul>
       )}
       <div className="space-y-1 text-sm text-ink-soft" data-testid="ecosystem-checked">
-        {packagesMapped !== null && packagesMapped > packages.length && <p>{ECOSYSTEM_COPY.moreMapped(packages.length, packagesMapped)}</p>}
+        {wide && packagesMapped !== null && packagesMapped > packages.length && <p>{ECOSYSTEM_COPY.moreMapped(packages.length, packagesMapped)}</p>}
         {!report.complete && <p data-testid="ecosystem-incomplete">{ECOSYSTEM_COPY.incomplete}</p>}
-        <p>{ECOSYSTEM_COPY.method}</p>
+        {wide && <p>{ECOSYSTEM_COPY.method}</p>}
       </div>
     </div>
   );
 }
 
-function ScorecardBlock({ report }: { report: EcosystemReport }) {
+function ScorecardBlock({ report, compact = false }: { report: EcosystemReport; compact?: boolean }) {
   const { scorecard, scorecardSignals, sources } = report;
   return (
     <div className="rounded-sm border-2 border-rust bg-paper p-4" data-testid="ecosystem-scorecard">
@@ -98,8 +102,8 @@ function ScorecardBlock({ report }: { report: EcosystemReport }) {
             {scorecard.overall === null ? "unknown" : `${scorecard.overall} of 10`}
             {scorecard.date && <span className="text-base font-normal text-ink-soft"> (measured {formatIsoDate(scorecard.date)})</span>}
           </p>
-          <Signals signals={scorecardSignals} />
-          {scorecard.checks.length > 0 && (
+          <Signals signals={compact ? scorecardSignals.slice(0, 1) : scorecardSignals} />
+          {!compact && scorecard.checks.length > 0 && (
             <details className="mt-2 text-sm">
               <summary className="cursor-pointer font-bold">Individual checks</summary>
               <ul className="mt-2 grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">

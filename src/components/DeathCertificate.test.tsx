@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { expectNoA11yViolations, mockReducedMotion } from "../../test/dom";
+import { expectNoA11yViolations, mockReducedMotion, openCard } from "../../test/dom";
 import { reportFixture } from "../../test/fixtures";
 import { GHOST_LINES, SECTION_IDS } from "@/lib/copy";
 import { DeathCertificate } from "./DeathCertificate";
@@ -80,9 +80,11 @@ describe("DeathCertificate", () => {
     expect(section("header").textContent).not.toContain("Invalid");
   });
 
+  // Was all twelve vital signs in view. Plan G: four boxes, and "Show more" opens all twelve across the row.
   it("lists the vital signs", () => {
     renderReport();
     const vitals = section("vitals");
+    openCard(vitals);
     const rows = Object.fromEntries(
       within(vitals)
         .getAllByRole("term")
@@ -108,6 +110,7 @@ describe("DeathCertificate", () => {
   it("says unknown, not none, for a signal GitHub did not answer", () => {
     renderReport({ unavailableSignals: ["release", "ci"] });
     const vitals = section("vitals");
+    openCard(vitals);
     const rows = Object.fromEntries(
       within(vitals)
         .getAllByRole("term")
@@ -131,6 +134,7 @@ describe("DeathCertificate", () => {
       issueCloseRate: null,
     });
     const vitals = section("vitals");
+    openCard(vitals);
     const values = within(vitals).getAllByRole("definition").map((d) => d.textContent);
     // The last six values are new in signal-depth. Was last human commit, years since, unanswered issues, archived,
     // license, backlog first. Plan G: the four numbers in the mockup come first (unanswered, closed, backlog, people).
@@ -180,6 +184,8 @@ describe("DeathCertificate", () => {
     expect(section("cause").textContent).toContain("Development slowed after 2025.");
     expect(section("purpose").textContent).toContain("It helps developers build small widgets.");
     expect(within(section("broke")).getAllByRole("listitem")).toHaveLength(2);
+    // Was all three steps in view. Plan G: the first two, and "Show more" opens the rest.
+    openCard(section("steps"));
     expect(within(section("steps")).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
       "Update the dependencies",
       "Triage the open issues",

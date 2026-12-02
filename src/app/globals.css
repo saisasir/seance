@@ -39,7 +39,7 @@
   --font-typewriter: "American Typewriter", "Courier New", Courier, ui-monospace, monospace;
   --font-sans: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
-  --shadow-card: 5px 5px 0 var(--ink-shadow);
+  --shadow-card: 6px 6px 0 var(--ink-shadow);
   /* Rounder corners on everything that was rounded-sm: cards, buttons, badges and chips. */
   --radius-sm: 0.75rem;
   --shadow-stamp: 2px 3px 0 rgb(26 22 18 / 0.35);

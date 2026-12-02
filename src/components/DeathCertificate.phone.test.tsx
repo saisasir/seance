@@ -43,7 +43,7 @@ describe("folded cards on a phone", () => {
   it("keeps the folded content in the page, only hidden, so nothing is removed", () => {
     renderPhone(true);
     expect(card("vitals").querySelector("[hidden]")).not.toBeNull();
-    expect(card("vitals").textContent).toContain("Last human commit");
+    expect(card("vitals").textContent).toContain("Unanswered issues");
   });
   it("opens the card a jump button names, even after the reader folded it", async () => {
     const user = userEvent.setup();
@@ -59,7 +59,8 @@ describe("folded cards on a phone", () => {
   it("does not fold anything on a larger screen", () => {
     renderPhone(false);
     for (const id of [...FOLDED, ...OPEN]) expect(card(id).getAttribute("data-folded"), id).toBeNull();
-    expect(screen.queryAllByRole("button", { expanded: false })).toHaveLength(0);
+    // Was every button with aria-expanded=false. Plan G: a "Show more" button also says it is closed, so look at the headings.
+    expect(document.querySelectorAll("h2 button")).toHaveLength(0);
   });
   it("has no accessibility violations folded or open", async () => {
     const user = userEvent.setup();

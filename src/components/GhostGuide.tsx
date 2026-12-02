@@ -24,7 +24,7 @@ export function GhostGuide({ section, status = "dead", compact = false }: { sect
   return (
     <div data-ghost={section}>
       <p
-        className={`inline-flex max-w-full items-start gap-1.5 rounded-2xl border border-line-strong bg-white italic leading-snug text-ink dark:bg-marker ${
+        className={`inline-flex max-w-full items-start gap-1.5 rounded-2xl border-2 border-ink bg-marker italic leading-snug text-ink dark:border dark:border-line-strong ${
           compact ? "px-2.5 py-1 text-xs" : "px-3 py-1.5 text-sm"
         }`}
       >

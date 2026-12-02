@@ -43,7 +43,7 @@ export function JumpBar({ links, onJump }: { links: JumpLink[]; onJump: (id: str
             setSelected(l.href);
             onJump(l.href.slice(1));
           }}
-          className="rounded-full border-2 border-line-strong bg-paper-light px-3.5 py-0.5 dark:border dark:bg-tab dark:shadow-none dark:aria-[current=true]:border-[#ffb066] font-typewriter text-xs font-bold text-ink shadow-[2px_2px_0_var(--ink-shadow)] transition hover:bg-paper-deep focus-visible:outline-3 focus-visible:outline-offset-2 aria-[current=true]:translate-x-0.5 aria-[current=true]:translate-y-0.5 aria-[current=true]:border-rust aria-[current=true]:bg-rust aria-[current=true]:text-paper-light aria-[current=true]:shadow-none sm:text-sm"
+          className="rounded-full border-2 border-ink dark:border-line-strong bg-paper-light px-3.5 py-0.5 dark:border dark:bg-tab dark:shadow-none dark:aria-[current=true]:border-[#ffb066] font-typewriter text-xs font-bold text-ink shadow-[2px_2px_0_var(--ink-shadow)] transition hover:bg-paper-deep focus-visible:outline-3 focus-visible:outline-offset-2 aria-[current=true]:translate-x-0.5 aria-[current=true]:translate-y-0.5 aria-[current=true]:border-rust aria-[current=true]:bg-rust aria-[current=true]:text-paper-light aria-[current=true]:shadow-none sm:text-sm"
         >
           {l.label}
         </a>
