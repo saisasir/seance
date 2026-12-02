@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { Autopsy } from "@/lib/autopsy";
 import { DOWNLOAD_UNAVAILABLE } from "@/lib/copy";
+import { buildReportJson, buildReportMd } from "@/lib/reportExport";
 import { generateResurrectMd } from "@/lib/resurrect";
 import type { Report } from "@/lib/report";
 import { shareUrl } from "@/lib/shareLink";
@@ -79,6 +80,38 @@ export function DownloadButton({ report, autopsy }: { report: Report; autopsy: P
       </button>
       <p role="status" className="mt-2 min-h-5 text-sm text-ink-soft">
         {started && "Download started. The checklist is yours."}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * The whole report as REPORT.md or REPORT.json. It holds what the report page was built from, not the sections that
+ * load later, and the file says so (.kiro/specs/report-export).
+ */
+export function FullReportDownloads({ report }: { report: Report }) {
+  const [started, setStarted] = useState<"md" | "json" | null>(null);
+  const stamp = () => new Date().toISOString();
+  function saveMd() {
+    downloadTextFile("REPORT.md", buildReportMd(report, stamp()));
+    setStarted("md");
+  }
+  function saveJson() {
+    downloadTextFile("REPORT.json", buildReportJson(report, stamp()), "application/json;charset=utf-8");
+    setStarted("json");
+  }
+  return (
+    <div>
+      <div className="flex flex-wrap gap-3">
+        <button type="button" onClick={saveMd} className={BUTTON}>
+          Download full report (.md)
+        </button>
+        <button type="button" onClick={saveJson} className={BUTTON}>
+          Download full report (.json)
+        </button>
+      </div>
+      <p role="status" className="mt-2 min-h-5 text-sm text-ink-soft">
+        {started !== null && `REPORT.${started} saved. Sections that load later are not in it.`}
       </p>
     </div>
   );

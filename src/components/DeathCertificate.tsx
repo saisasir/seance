@@ -18,7 +18,7 @@ import type { ReportParts } from "./reportParts";
 import { usePart } from "./usePart";
 import { Gauge } from "./Gauge";
 import { GhostGuide } from "./GhostGuide";
-import { DownloadButton, DownloadUnavailable, ShareButton } from "./ReportActions";
+import { DownloadButton, DownloadUnavailable, FullReportDownloads, ShareButton } from "./ReportActions";
 import { ReportNotices } from "./ReportNotices";
 import { ScoreBreakdown } from "./ScoreBreakdown";
 import { Group } from "./Group";
@@ -189,6 +189,7 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
             </div>
             <div className="grid grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:gap-4">
               <ShareButton owner={vitals.owner} repo={vitals.repo} />
+              <FullReportDownloads report={report} />
               {!autopsy && <DownloadUnavailable />}
             </div>
           </div>

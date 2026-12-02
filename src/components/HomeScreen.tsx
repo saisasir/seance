@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { reportPath } from "@/lib/shareLink";
 import { CaseFile } from "./CaseFile";
@@ -41,6 +42,13 @@ export function HomeScreen() {
         <p className="mb-6 mt-1 text-ink-soft">Which repository is on the slab?</p>
         <HomeForm onSummon={(ref) => router.push(reportPath(ref))} />
       </CaseFile>
+      <p className="max-w-xl text-ink-soft">
+        Own a project with a long dependency list?{" "}
+        <Link href="/checkup" className="font-bold text-ink underline decoration-2 underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2">
+          Run a dependency check-up
+        </Link>{" "}
+        and see which ones are already dead.
+      </p>
     </div>
   );
 }

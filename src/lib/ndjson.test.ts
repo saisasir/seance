@@ -77,6 +77,15 @@ describe("line splitter", () => {
   });
 });
 
+describe("parseLine length cap", () => {
+  it("drops a valid event that is padded past the line limit, and keeps the same event at the limit", () => {
+    const line = encodeEvent(startEvent(1)).trimEnd();
+    expect(parseLine(line)).not.toBeNull();
+    expect(parseLine(line + " ".repeat(MAX_LINE_CHARS))).toBeNull();
+    expect(parseLine(line + " ".repeat(MAX_LINE_CHARS - line.length))).not.toBeNull();
+  });
+});
+
 describe("reducer", () => {
   it("builds state from events, and a deep event replaces its row", () => {
     const state = events.slice(0, 5).reduce(reduceEvent, INITIAL_STATE);
