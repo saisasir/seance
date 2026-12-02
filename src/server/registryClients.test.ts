@@ -34,9 +34,9 @@ async function caught(p: Promise<unknown>): Promise<RegistryError> {
 }
 
 describe("deps.dev client: what it asks for", () => {
-  const ask = async (use: (c: ReturnType<typeof createDepsDevClient>) => Promise<unknown>) => {
+  const ask = async (call: (c: ReturnType<typeof createDepsDevClient>) => Promise<unknown>) => {
     const f = fake(json({}));
-    await use(createDepsDevClient({ retryDelayMs: 0, fetch: f.fetch }));
+    await call(createDepsDevClient({ retryDelayMs: 0, fetch: f.fetch }));
     return f.calls[0]!.url;
   };
 
