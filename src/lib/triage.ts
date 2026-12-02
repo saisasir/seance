@@ -69,7 +69,8 @@ export type Triage = {
 export const CLASS_RANK: Record<TriageClass, number> = { Healthy: 0, "Finished-Stable": 0, Unknown: 1, Watch: 2, Critical: 3 };
 
 const isHigh = (s: Severity | null): boolean => s === "critical" || s === "high";
-const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? "" : "s"}`;
+/** "1 day", "2 days", "2 advisories": a consonant before the final y becomes "ies". */
+const plural = (n: number, word: string): string => `${n} ${n === 1 ? word : /[^aeiou]y$/.test(word) ? `${word.slice(0, -1)}ies` : `${word}s`}`;
 
 type Outcome = { class: TriageClass; recommendation: Recommendation | null };
 

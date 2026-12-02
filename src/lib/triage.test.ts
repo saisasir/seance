@@ -269,3 +269,18 @@ describe("a source repository that deps.dev did not verify", () => {
     );
   });
 });
+
+describe("plain wording found by a live run (2026-12-02)", () => {
+  it("says advisory and advisories, never 'advisorys'", () => {
+    const one = triage(facts({ advisoriesInstalled: found("high", 1) })).reasons.join(" ");
+    const four = triage(facts({ advisoriesInstalled: found("high", 4) })).reasons.join(" ");
+    expect(one).toContain("1 advisory on the installed version");
+    expect(four).toContain("4 advisories on the installed version");
+    expect(four).not.toContain("advisorys");
+  });
+  it("still says days with a plain s", () => {
+    const reasons = triage(facts({ daysSinceLatestRelease: 30 })).reasons.join(" ");
+    expect(reasons).toContain("30 days ago");
+    expect(triage(facts({ daysSinceLatestRelease: 1 })).reasons.join(" ")).toContain("1 day ago");
+  });
+});
