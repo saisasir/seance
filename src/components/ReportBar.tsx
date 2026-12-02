@@ -12,7 +12,7 @@ export type JumpLink = { href: string; label: string };
  * The jump buttons. The one for the part of the page you are reading is selected, and a tap selects it at once.
  * Each is a plain link to a place on the page, so it works without JavaScript.
  */
-export function JumpBar({ links, onJump }: { links: JumpLink[]; onJump: (id: string) => void }) {
+export function JumpBar({ links, onJump }: { links: JumpLink[]; onJump?: (id: string) => void }) {
   const [selected, setSelected] = useState(links[0]?.href ?? "");
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return;
@@ -41,7 +41,7 @@ export function JumpBar({ links, onJump }: { links: JumpLink[]; onJump: (id: str
           aria-current={selected === l.href ? "true" : undefined}
           onClick={() => {
             setSelected(l.href);
-            onJump(l.href.slice(1));
+            onJump?.(l.href.slice(1));
           }}
           className="rounded-full border-2 border-ink dark:border-line-strong bg-paper-light px-3.5 py-0.5 dark:border dark:bg-tab dark:shadow-none dark:aria-[current=true]:border-[#ffb066] font-typewriter text-xs font-bold text-ink shadow-[2px_2px_0_var(--ink-shadow)] transition hover:bg-paper-deep focus-visible:outline-3 focus-visible:outline-offset-2 aria-[current=true]:translate-x-0.5 aria-[current=true]:translate-y-0.5 aria-[current=true]:border-rust aria-[current=true]:bg-rust aria-[current=true]:text-paper-light aria-[current=true]:shadow-none sm:text-sm"
         >

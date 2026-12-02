@@ -248,7 +248,10 @@ describe("DeathCertificate", () => {
     const ghosts = [...document.querySelectorAll("[data-ghost]")];
     // Was 11. signal-depth added the status evidence section, community-fixes the community section, and
     // recovery-architect the plan section (14), and ecosystem-record the ecosystem section (now 15).
-    expect(ghosts).toHaveLength(15);
+    // Was 15. Plan G: the score and cause tiles in the hero have no ghost guide (the case file carries the header line).
+    expect(ghosts).toHaveLength(13);
+    expect(ghosts.map((g) => g.getAttribute("data-ghost"))).not.toContain("score");
+    expect(ghosts.map((g) => g.getAttribute("data-ghost"))).not.toContain("cause");
     for (const ghost of ghosts) {
       const id = ghost.getAttribute("data-ghost") as keyof typeof GHOST_LINES;
       expect(ghost.textContent).toBe(`Ghost guide says: ${GHOST_LINES[id]}`);

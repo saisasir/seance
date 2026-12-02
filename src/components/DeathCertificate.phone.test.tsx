@@ -1,79 +1,75 @@
-import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { expectNoA11yViolations, mockScreen } from "../../test/dom";
+import { expectNoA11yViolations, mockScreen, openCard } from "../../test/dom";
 import { reportFixture } from "../../test/fixtures";
 import { DeathCertificate } from "./DeathCertificate";
-// .kiro/specs/report-layout, stage 3: on a phone the cards fold into bars, and a jump button opens the card it names.
+
+// .kiro/specs/report-layout, Plan G on a phone. Was: every card folded into a bar and a tap opened it, one long column.
+// Now: the cards have short versions, two sit in each row, "Show more" opens one card across the whole row, and only
+// one card is open at a time.
 afterEach(() => {
   vi.unstubAllGlobals();
 });
-const renderPhone = (phone: boolean, overrides: Parameters<typeof reportFixture>[0] = { status: "dead" }) => {
-  mockScreen({ phone });
+const renderPhone = (overrides: Parameters<typeof reportFixture>[0] = { status: "dead" }) => {
+  mockScreen({ phone: true });
   return render(<DeathCertificate report={reportFixture(overrides)} />);
 };
-const bar = (id: string) => within(document.querySelector(`[data-section="${id}"]`) as HTMLElement).getByRole("button", { expanded: undefined });
 const card = (id: string) => document.querySelector<HTMLElement>(`[data-section="${id}"]`)!;
-const FOLDED = ["signals", "timeline", "vitals", "purpose", "broke", "forks", "community", "ecosystem", "plan", "alternatives", "evidence"];
-const OPEN = ["score", "cause", "steps"];
-describe("folded cards on a phone", () => {
-  it("folds every card but the score, the cause and the steps, and keeps their headings", () => {
-    renderPhone(true);
-    for (const id of FOLDED) {
-      expect(card(id).getAttribute("data-folded"), id).toBe("true");
+const GROUPS = ["report-cards", "report-fix", "report-people", "report-more"];
+
+describe("the report on a phone", () => {
+  it("folds nothing: every card keeps its heading, its content and no fold button", () => {
+    renderPhone();
+    expect(document.querySelectorAll("[data-folded]")).toHaveLength(0);
+    expect(document.querySelectorAll("h2 button")).toHaveLength(0);
+    for (const id of ["signals", "timeline", "vitals", "purpose", "broke", "forks", "community", "ecosystem", "plan", "alternatives", "evidence"]) {
       expect(within(card(id)).getByRole("heading", { level: 2 })).toBeTruthy();
-      expect(within(card(id)).getByRole("button").getAttribute("aria-expanded")).toBe("false");
     }
-    for (const id of OPEN) {
-      expect(card(id).getAttribute("data-folded"), id).toBeNull();
-      expect(within(card(id)).queryByRole("button", { name: /^(Revival|Cause|Resurrection)/ })).toBeNull();
-    }
-  });
-  it("opens a card with a tap, and folds it again with another", async () => {
-    const user = userEvent.setup();
-    renderPhone(true);
-    const button = within(card("signals")).getByRole("button");
-    await user.click(button);
-    expect(button.getAttribute("aria-expanded")).toBe("true");
-    expect(card("signals").getAttribute("data-folded")).toBeNull();
-    expect(within(card("signals")).getByTestId("evidence-note")).toBeTruthy();
-    await user.click(button);
-    expect(card("signals").getAttribute("data-folded")).toBe("true");
-  });
-  it("keeps the folded content in the page, only hidden, so nothing is removed", () => {
-    renderPhone(true);
-    expect(card("vitals").querySelector("[hidden]")).not.toBeNull();
     expect(card("vitals").textContent).toContain("Unanswered issues");
   });
-  it("opens the card a jump button names, even after the reader folded it", async () => {
-    const user = userEvent.setup();
-    renderPhone(true);
-    const jump = within(screen.getByTestId("jump-nav")).getByRole("link", { name: "Community" });
-    await user.click(jump);
-    expect(card("community").getAttribute("data-folded")).toBeNull();
-    await user.click(within(card("community")).getByRole("button"));
-    expect(card("community").getAttribute("data-folded")).toBe("true");
-    await user.click(jump);
-    expect(card("community").getAttribute("data-folded")).toBeNull();
+  it("puts two cards in each row, and three on a wide screen", () => {
+    renderPhone();
+    for (const testId of GROUPS) {
+      const grid = screen.getByTestId(testId);
+      expect(grid.className, testId).toContain("grid-cols-2");
+      expect(grid.className, testId).toContain("xl:grid-cols-3");
+    }
   });
-  it("does not fold anything on a larger screen", () => {
-    renderPhone(false);
-    for (const id of [...FOLDED, ...OPEN]) expect(card(id).getAttribute("data-folded"), id).toBeNull();
-    // Was every button with aria-expanded=false. Plan G: a "Show more" button also says it is closed, so look at the headings.
-    expect(document.querySelectorAll("h2 button")).toHaveLength(0);
+  it("makes the cards in a row the same height", () => {
+    renderPhone();
+    for (const testId of GROUPS) expect(screen.getByTestId(testId).className, testId).toContain("items-stretch");
   });
-  it("has no accessibility violations folded or open", async () => {
-    const user = userEvent.setup();
-    const { container } = renderPhone(true);
+  it("opens one card across the whole row with Show more, and closes it with Show less", () => {
+    renderPhone();
+    openCard(card("signals"));
+    expect(card("signals").getAttribute("data-wide")).toBe("true");
+    expect(card("signals").className).toContain("col-span-full");
+    fireShowLess(card("signals"));
+    expect(card("signals").getAttribute("data-wide")).toBeNull();
+  });
+  it("opens only one card at a time: opening a second card closes the first", () => {
+    renderPhone();
+    openCard(card("signals"));
+    openCard(card("vitals"));
+    expect(card("vitals").getAttribute("data-wide")).toBe("true");
+    expect(card("signals").getAttribute("data-wide")).toBeNull();
+    expect(document.querySelectorAll('[data-wide="true"]')).toHaveLength(1);
+  });
+  it("has no accessibility violations closed or open", async () => {
+    const { container } = renderPhone();
     await expectNoA11yViolations(container);
-    await user.click(within(card("vitals")).getByRole("button"));
+    openCard(card("vitals"));
     await expectNoA11yViolations(container);
   });
-  it("leaves nothing folded for a report with no coroner's notes in the cards that exist", () => {
-    renderPhone(true, { status: "alive" });
-    expect(card("signals").getAttribute("data-folded")).toBe("true");
-    expect(card("score").getAttribute("data-folded")).toBeNull();
+  it("keeps the same short cards for a report with no coroner's notes", () => {
+    renderPhone({ status: "alive" });
+    expect(document.querySelectorAll("[data-folded]")).toHaveLength(0);
+    expect(card("signals")).toBeTruthy();
   });
 });
 // Was a describe block for the thin summary bar that showed after the verdict scrolled away. Plan G: the status and the
 // score live in the one report bar that is always on screen. See ReportBar.test.tsx.
+
+function fireShowLess(el: HTMLElement) {
+  fireEvent.click(within(el).getByRole("button", { name: "Show less" }));
+}

@@ -5,12 +5,6 @@ import type { RepoStatus } from "@/lib/status";
 import { GhostGuide } from "./GhostGuide";
 import { IconBadge, type IconName } from "./Icon";
 import { MORE_PILL } from "./styles";
-import { usePhone } from "./usePhone";
-/**
- * A jump button asks a card to open, because on a phone the card may be folded. The number changes on every click, so
- * a second click on the same button opens the card again after the reader folded it.
- */
-export const OpenRequestContext = createContext<{ headingId: string | null; n: number }>({ headingId: null, n: 0 });
 /**
  * A card that chooses its own short version (`own`) tells the card around it how many things it is holding back, and
  * asks whether it is open wide. With no card around it (a test, for example) it is always "wide", so it shows everything.
@@ -84,9 +78,10 @@ function withoutColumnSpans(className: string): string {
 export const PREVIEW_HEIGHT_PX = 224;
 /**
  * A report section: a heading, the ghost guide's note, then the content. Featured sections get a rust frame.
- * - A `collapsible` section folds into a bar on a phone and opens with a tap. On a larger screen it is always open.
- * - An `expandable` section shows a preview when its content is long. "Show more" opens the card across the whole
- *   row of the grid, and "Show less" puts it back. On a phone the fold above does this job, so it does nothing there.
+ * - An `expandable` section shows a preview when its content is long, and an `own` section lets its content choose its
+ *   short version. "Show more" opens the card across the whole row of the grid, on a phone too, and "Show less" puts
+ *   it back. Only one card is open at a time. (Was: a `collapsible` card folded into a bar on a phone. The short
+ *   versions made the fold unnecessary, and a phone now shows two cards per row.)
  */
 export function Section({
   id,
@@ -94,11 +89,11 @@ export function Section({
   status = "dead",
   className = "",
   compact = false,
-  collapsible = false,
   expandable = false,
   own = false,
   previewHeight = PREVIEW_HEIGHT_PX,
   tone,
+  guide = true,
   children,
 }: {
   id: SectionId;
@@ -108,8 +103,6 @@ export function Section({
   className?: string;
   /** For a card in a grid: a smaller heading, less padding and a smaller ghost guide. */
   compact?: boolean;
-  /** Folds into a bar on a phone. The server renders it open, so nothing is hidden without JavaScript. */
-  collapsible?: boolean;
   /** Shows a preview of long content and a "Show more" button. The server renders it all, so nothing is hidden without JavaScript. */
   expandable?: boolean;
   /** The content picks its own short version with useCardMore, and this card offers "Show more (n)" when it holds some back. */
@@ -118,27 +111,19 @@ export function Section({
   previewHeight?: number;
   /** A pastel fill for the card in the light case file. At night every card is the same dark violet. */
   tone?: keyof typeof TONES;
+  /** False leaves out the ghost guide, for a small tile in the hero (the case file carries the guide there). */
+  guide?: boolean;
   children: ReactNode;
 }) {
   const headingId = `section-${id}`;
   const bodyId = useId();
-  const phone = usePhone();
-  const request = useContext(OpenRequestContext);
-  const [userOpen, setUserOpen] = useState(false);
-  const foldable = collapsible && phone;
-  const folded = foldable && !userOpen;
-  const previewable = expandable && !phone;
+  const previewable = expandable;
   const contentRef = useRef<HTMLDivElement>(null);
   const [tooLong, setTooLong] = useState(false);
   const { wide, setWide } = useOneOpenAtATime();
   const [held, setHeld] = useState<number | null>(null);
   const holding = own && held !== null;
   const context = useMemo(() => ({ wide: own ? wide : true, register: setHeld }), [own, wide]);
-  useEffect(() => {
-    if (request.headingId === headingId) {
-      setUserOpen(true);
-    }
-  }, [request, headingId]);
   // Measure the content as it naturally is. It is measured only while the card is narrow, because a wide card is
   // shorter and would read as "not long" and take the button away from a reader who just opened it.
   useLayoutEffect(() => {
@@ -167,38 +152,24 @@ export function Section({
       aria-labelledby={headingId}
       data-section={id}
       data-emphasis={featured ? "featured" : "standard"}
-      data-folded={folded ? "true" : undefined}
       data-wide={openWide ? "true" : undefined}
       className={`scroll-mt-40 min-w-0 overflow-hidden rounded-[1.25rem] border-[length:var(--frame-width)] ${tone ? TONES[tone] : "bg-paper-light"} shadow-card ${
         compact ? "p-4" : "p-5 sm:p-6"
       } ${featured ? "border-rust" : "border-ink dark:border-line-strong"} ${openWide ? `${withoutColumnSpans(className)} col-span-full` : className}`}
     >
-      <div className={`flex items-center gap-3 ${folded ? "" : "border-b-[3px] border-dashed border-line pb-2.5 dark:border-b dark:border-dotted dark:border-line-strong"}`}>
+      <div className="flex items-center gap-3 border-b-[3px] border-dashed border-line pb-2.5 dark:border-b dark:border-dotted dark:border-line-strong">
         <IconBadge name={SECTION_ICONS[id]} tint={ICON_TINTS[SECTION_IDS.indexOf(id) % ICON_TINTS.length]} />
         <h2 id={headingId} className={`min-w-0 flex-1 font-typewriter font-bold text-ink ${compact ? "text-xl" : "text-2xl sm:text-[1.7rem]"}`}>
-          {foldable ? (
-            <button
-              type="button"
-              aria-expanded={!folded}
-              aria-controls={bodyId}
-              onClick={() => setUserOpen((open) => !open)}
-              className="flex min-h-11 w-full items-center justify-between gap-2 text-left focus-visible:outline-3 focus-visible:outline-offset-2"
-            >
-              <span className="min-w-0">{titleNode}</span>
-              <span aria-hidden="true" className="shrink-0 text-base text-ink-soft">
-                {folded ? "\u25be" : "\u25b4"}
-              </span>
-            </button>
-          ) : (
-            titleNode
-          )}
+          {titleNode}
         </h2>
       </div>
-      <div id={bodyId} hidden={folded}>
-        <div className={compact ? "mt-3" : "mt-4"}>
-          <GhostGuide section={id} status={status} compact={compact} />
-        </div>
-        <div className={`relative ${compact ? "mt-4" : "mt-5"}`}>
+      <div id={bodyId}>
+        {guide && (
+          <div className={compact ? "mt-3" : "mt-4"}>
+            <GhostGuide section={id} status={status} compact={compact} />
+          </div>
+        )}
+        <div className={`relative ${guide ? (compact ? "mt-4" : "mt-5") : "mt-3"}`}>
           {/* Cut-off content is switched off (inert), so a keyboard never lands on a link you cannot see. */}
           <div
             ref={contentRef}

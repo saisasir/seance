@@ -38,3 +38,6 @@ Mockups: `docs/mockups/plan-f4.html` (light and dark, with scrolled screenshots)
 
 - One card is open at a time: opening a card closes the other (OpenCardContext). On a phone the card grids have two columns, and an open card takes the whole row.
 - Community open: the recommendation, then the pull requests and the forks as cards in rows (three to a row on a wide screen, two on a phone).
+
+- Rows of cards are the same height (items-stretch). The hero tiles are compact: the score as a big number with a label pill, no ghost guide in the score and cause tiles (the case file carries the header line).
+- A phone no longer folds cards into bars. It shows two short cards per row, and Show more opens one card across the row.

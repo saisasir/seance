@@ -140,12 +140,16 @@ describe("an expandable card", () => {
     expect(within(card()).queryByRole("button")).toBeNull();
     expect(card().querySelector("[data-preview]")).toBeNull();
   });
-  it("leaves a phone to the fold, with no preview and no Show more", () => {
+  // Was "leaves a phone to the fold, with no preview and no Show more". Plan G: a phone has no fold, so a long card is cut
+  // to a preview there too, and Show more opens it across the row.
+  it("cuts a long card to a preview on a phone too, and Show more opens it", async () => {
     mockScreen({ phone: true });
     contentHeight(PREVIEW_HEIGHT_PX + 400);
-    render(<Section id="broke" title="What broke it" expandable collapsible>{longList}</Section>);
-    expect(screen.queryByRole("button", { name: new RegExp(SHOW_MORE) })).toBeNull();
-    expect(card().querySelector("[data-preview]")).toBeNull();
+    const user = userEvent.setup();
+    render(<Section id="broke" title="What broke it" expandable>{longList}</Section>);
+    expect(card().querySelector("[data-preview]")).not.toBeNull();
+    await user.click(within(card()).getByRole("button", { name: new RegExp(SHOW_MORE) }));
+    expect(card().className).toContain("col-span-full");
   });
   it("renders everything uncut where there is no layout to measure (server and no JavaScript)", () => {
     mockScreen({ phone: false });

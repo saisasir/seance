@@ -94,7 +94,9 @@ describe("complete layout", () => {
 
   it("uses the calm ghost lines", () => {
     renderReport(complete());
-    expect(section("cause").querySelector("[data-ghost]")?.textContent).toBe(`Ghost guide says: ${ghostLine("cause", "complete")}`);
+    // Was the ghost line of the cause card. Plan G: the two hero tiles have no ghost guide, and the case file carries the
+    // header line, so that is the calm line to check.
+    expect(section("header").querySelector("[data-ghost]")?.textContent).toBe(`Ghost guide says: ${ghostLine("header", "complete")}`);
   });
 
   it("has no automated accessibility violations", async () => {
