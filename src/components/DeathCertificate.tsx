@@ -1,7 +1,7 @@
 "use client";
 
 import { MoreList } from "./MoreList";
-import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { COMMUNITY_COPY, ECOSYSTEM_COPY, evidenceBadge, PLAN_COPY, SCORE_PARTS_TOGGLE, STATUS_COPY } from "@/lib/copy";
 import { formatIsoDate, formatShortDate, tombstoneYears, yearOf } from "@/lib/format";
@@ -21,7 +21,7 @@ import { ReportNotices } from "./ReportNotices";
 import { ScoreBreakdown } from "./ScoreBreakdown";
 import { Group } from "./Group";
 import { BarSlotsContext, JumpBar } from "./ReportBar";
-import { OpenRequestContext, Section, useCardMore } from "./Section";
+import { OpenCardContext, OpenRequestContext, Section, useCardMore } from "./Section";
 import { MORE_PILL } from "./styles";
 import { StatusEvidence } from "./StatusEvidence";
 import { TimelineChart } from "./TimelineChart";
@@ -95,6 +95,9 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
     status === "alive" ? `Since ${yearOf(vitals.metadata.createdAt) ?? "unknown"}` : tombstoneYears(vitals.metadata.createdAt, vitals.lastRealCommitDate);
   // A jump button asks a folded card (on a phone) to open. See OpenRequestContext.
   const [request, setRequest] = useState<{ headingId: string | null; n: number }>({ headingId: null, n: 0 });
+  // Only one card is open across its row at a time.
+  const [openId, setOpenId] = useState<string | null>(null);
+  const openGroup = useMemo(() => ({ openId, setOpenId }), [openId]);
   const slots = useContext(BarSlotsContext);
   const jump = [
     { href: "#report-hero", label: "Overview" },
@@ -123,6 +126,7 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
     // Plan G (.kiro/specs/report-layout): grouped panels, the verdict first, the same order in light and dark mode.
     // The wide area breaks out of the page column on a wide screen only.
     <OpenRequestContext.Provider value={request}>
+    <OpenCardContext.Provider value={openGroup}>
     {slots?.summary && createPortal(summary, slots.summary)}
     {slots ? slots.chips && createPortal(chips, slots.chips) : chips}
     <div className="flex flex-col gap-6 sm:gap-8 xl:-mx-36" data-status={status}>
@@ -150,7 +154,7 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
             </div>
           </HeaderCard>
           <div className="grid min-w-0 gap-5">
-            <div className="grid items-start gap-5 md:grid-cols-2 lg:grid-cols-3" data-testid="report-verdict">
+            <div className="grid items-start gap-5 grid-cols-2 lg:grid-cols-3" data-testid="report-verdict">
               <Section id="score" tone="yellow" title={copy.scoreTitle} status={status} compact className="lg:-rotate-[1.2deg]">
                 <Gauge compact score={vitals.revival.score} label={vitals.revival.label} title={copy.scoreTitle} />
                 <details className="mt-3">
@@ -165,7 +169,7 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
                   <Typewriter key={autopsy.causeOfDeath} text={autopsy.causeOfDeath} className="font-mono text-sm leading-relaxed" />
                 </Section>
               )}
-              <div className={`min-w-0 rounded-[1.25rem] border-[length:var(--frame-width)] border-ink dark:border-line-strong bg-[#bfe8c8] p-4 shadow-card dark:bg-paper-light lg:-rotate-[0.5deg] ${autopsy ? "md:col-span-2 lg:col-span-1" : "lg:col-span-2"}`}>
+              <div className={`min-w-0 rounded-[1.25rem] border-[length:var(--frame-width)] border-ink dark:border-line-strong bg-[#bfe8c8] p-4 shadow-card dark:bg-paper-light lg:-rotate-[0.5deg] ${autopsy ? "col-span-2 lg:col-span-1" : "lg:col-span-2"}`}>
                 <p className="text-sm font-bold uppercase tracking-wider text-ink-soft">{copy.timeLabel}</p>
                 <p className="font-typewriter text-2xl font-bold">
                   {when.date}
@@ -201,8 +205,8 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
         </div>
       </section>      {/* Three cards side by side on a wide screen, two on a tablet, one on a phone. The same order in both color modes. */}
       <Group id="health" title="Health">
-      <div className="grid items-start gap-5 md:grid-cols-2 xl:grid-cols-3" data-testid="report-cards">
-        <Section id="signals" own collapsible compact title="Status evidence" status={status} className="md:col-span-2 xl:col-span-1">
+      <div className="grid items-start gap-3 sm:gap-5 grid-cols-2 xl:grid-cols-3" data-testid="report-cards">
+        <Section id="signals" own collapsible compact title="Status evidence" status={status}>
           <StatusEvidence vitals={vitals} />
           {!autopsy && <CheckOnGitHub vitals={vitals} />}
         </Section>
@@ -214,14 +218,14 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
           />
           <CommitReadings vitals={vitals} />
         </Section>
-        <Section id="vitals" own collapsible compact title="Vital signs" status={status} className="md:col-span-2 xl:col-span-1">
+        <Section id="vitals" own collapsible compact title="Vital signs" status={status} className="col-span-2 xl:col-span-1">
           <VitalSignsList vitals={vitals} />
         </Section>
       </div>
       </Group>
       {autopsy && (
         <Group id="fix" title="The fix">
-        <div className="grid items-start gap-5 md:grid-cols-2 xl:grid-cols-3" data-testid="report-fix">
+        <div className="grid items-start gap-3 sm:gap-5 grid-cols-2 xl:grid-cols-3" data-testid="report-fix">
           <Section id="purpose" expandable collapsible compact title="What it was meant to do" status={status}>
             <p className="break-words">{autopsy.whatItWasMeantToDo}</p>
           </Section>
@@ -235,7 +239,7 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
               wideClassName="md:columns-2 md:gap-x-10 xl:columns-3 [&>li]:break-inside-avoid"
             />
           </Section>
-          <Section id="steps" own compact title={copy.stepsTitle} status={status} className="md:col-span-2 xl:col-span-1">
+          <Section id="steps" own compact title={copy.stepsTitle} status={status} className="col-span-2 xl:col-span-1">
             <MoreList
               ordered
               items={autopsy.resurrectionSteps}
@@ -253,17 +257,17 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
         </Group>
       )}
       <Group id="people" title="People & packages">
-      <div className="grid items-start gap-5 md:grid-cols-2 xl:grid-cols-3" data-testid="report-people">
+      <div className="grid items-start gap-3 sm:gap-5 grid-cols-2 xl:grid-cols-3" data-testid="report-people">
         <Section id="forks" own collapsible compact title="Living forks" status={status}>
           <ForksList forks={vitals.activeForks} />
         </Section>
         <Section id="ecosystem" own collapsible compact title={ECOSYSTEM_COPY.title} status={status}>
           <EcosystemRecord load={parts.ecosystem} />
         </Section>
-        <Section id="plan" expandable collapsible compact title={PLAN_COPY.title} status={status} className="md:col-span-2 xl:col-span-1">
+        <Section id="plan" expandable collapsible compact title={PLAN_COPY.title} status={status} className="col-span-2 xl:col-span-1">
           <RecoveryPlan load={parts.plan} />
         </Section>
-        <Section id="community" own collapsible compact title={COMMUNITY_COPY.title} status={status} className="md:col-span-2 xl:col-span-3">
+        <Section id="community" own collapsible compact title={COMMUNITY_COPY.title} status={status} className="col-span-2 xl:col-span-3">
           <CommunityFixes load={parts.community} />
         </Section>
       </div>
@@ -274,7 +278,7 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
         <DeathTimeline
           vitals={vitals}
           className={status === "dead" ? "xl:col-span-1" : "xl:col-span-3"}
-          wideClassName="md:col-span-full xl:col-span-3"
+          wideClassName="col-span-full xl:col-span-3"
         />
         {status === "dead" && (
           <div id="simulator" className="min-w-0 scroll-mt-40 xl:col-span-2">
@@ -285,6 +289,7 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
       </Group>
       {autopsy && <CoronerSections autopsy={autopsy} vitals={vitals} status={status} />}
     </div>
+    </OpenCardContext.Provider>
     </OpenRequestContext.Provider>
   );
 }/** The forks pushed in the last year: three as one-line rows, all of them with the full date when the card opens. */
@@ -339,7 +344,7 @@ function CoronerSections({ autopsy, vitals, status }: { autopsy: ReportAutopsy; 
   const unverified = autopsy.modernAlternatives.filter((alt) => !alt.verified);
   return (
     <Group id="more" title="More">
-    <div className="grid items-start gap-5 xl:grid-cols-3" data-testid="report-more">
+    <div className="grid grid-cols-2 items-start gap-3 sm:gap-5 xl:grid-cols-3" data-testid="report-more">
       <Section id="alternatives" own collapsible compact title="Modern alternatives" status={status}>
         <AlternativesBody verified={verified} unverified={unverified} />
       </Section>

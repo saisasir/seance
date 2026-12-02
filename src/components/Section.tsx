@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { SECTION_IDS, SHOW_LESS, SHOW_MORE, type SectionId } from "@/lib/copy";
 import type { RepoStatus } from "@/lib/status";
 import { GhostGuide } from "./GhostGuide";
@@ -25,6 +25,27 @@ export function useCardMore(hidden: number | null): boolean {
     return () => register?.(null);
   }, [register, hidden]);
   return ctx?.wide ?? true;
+}
+/**
+ * Only one card is open wide at a time. The report keeps the id of the open one here, so opening a card closes the
+ * other. With no report around it (a unit test), each card keeps its own open state.
+ */
+export const OpenCardContext = createContext<{ openId: string | null; setOpenId: (id: string | null) => void } | null>(null);
+function useOneOpenAtATime(): { wide: boolean; setWide: (next: boolean | ((open: boolean) => boolean)) => void } {
+  const id = useId();
+  const group = useContext(OpenCardContext);
+  const [local, setLocal] = useState(false);
+  const wide = group ? group.openId === id : local;
+  const setWide = useCallback(
+    (next: boolean | ((open: boolean) => boolean)) => {
+      const value = typeof next === "function" ? next(wide) : next;
+      if (!group) setLocal(value);
+      else if (value) group.setOpenId(id);
+      else if (group.openId === id) group.setOpenId(null);
+    },
+    [group, id, wide],
+  );
+  return { wide, setWide };
 }
 /** The icon beside each heading. Each one says something about the card, in the Halloween spirit. */
 const SECTION_ICONS: Record<SectionId, IconName> = {
@@ -109,7 +130,7 @@ export function Section({
   const previewable = expandable && !phone;
   const contentRef = useRef<HTMLDivElement>(null);
   const [tooLong, setTooLong] = useState(false);
-  const [wide, setWide] = useState(false);
+  const { wide, setWide } = useOneOpenAtATime();
   const [held, setHeld] = useState<number | null>(null);
   const holding = own && held !== null;
   const context = useMemo(() => ({ wide: own ? wide : true, register: setHeld }), [own, wide]);
@@ -150,7 +171,7 @@ export function Section({
       data-wide={openWide ? "true" : undefined}
       className={`scroll-mt-40 min-w-0 overflow-hidden rounded-[1.25rem] border-[length:var(--frame-width)] ${tone ? TONES[tone] : "bg-paper-light"} shadow-card ${
         compact ? "p-4" : "p-5 sm:p-6"
-      } ${featured ? "border-rust" : "border-ink dark:border-line-strong"} ${openWide ? `${withoutColumnSpans(className)} md:col-span-full` : className}`}
+      } ${featured ? "border-rust" : "border-ink dark:border-line-strong"} ${openWide ? `${withoutColumnSpans(className)} col-span-full` : className}`}
     >
       <div className={`flex items-center gap-3 ${folded ? "" : "border-b-[3px] border-dashed border-line pb-2.5 dark:border-b dark:border-dotted dark:border-line-strong"}`}>
         <IconBadge name={SECTION_ICONS[id]} tint={ICON_TINTS[SECTION_IDS.indexOf(id) % ICON_TINTS.length]} />
@@ -228,7 +249,7 @@ export function MoreFrame({
   wideClassName?: string;
   children: ReactNode;
 }) {
-  const [wide, setWide] = useState(false);
+  const { wide, setWide } = useOneOpenAtATime();
   const [held, setHeld] = useState<number | null>(null);
   const context = useMemo(() => ({ wide, register: setHeld }), [wide]);
   return (

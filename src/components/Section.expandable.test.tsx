@@ -1,9 +1,10 @@
 import { render, screen, within } from "@testing-library/react";
+import { useState } from "react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SHOW_LESS, SHOW_MORE } from "@/lib/copy";
 import { mockScreen } from "../../test/dom";
-import { PREVIEW_HEIGHT_PX, Section } from "./Section";
+import { OpenCardContext, PREVIEW_HEIGHT_PX, Section } from "./Section";
 
 // .kiro/specs/report-layout, Plan G: a long card shows a preview and a highlighted "Show more" that opens the card across
 // the whole row. jsdom has no layout, so each test says how tall the content is.
@@ -46,7 +47,8 @@ describe("an expandable card", () => {
     render(<Section id="broke" title="What broke it" expandable>{longList}</Section>);
     await user.click(within(card()).getByRole("button", { name: new RegExp(SHOW_MORE) }));
     expect(card().getAttribute("data-wide")).toBe("true");
-    expect(card().className).toContain("md:col-span-full");
+    // Was md:col-span-full. Plan G: an open card takes the whole row on a phone too.
+    expect(card().className).toContain("col-span-full");
     expect(card().querySelector("[data-preview]")).toBeNull();
     const less = within(card()).getByRole("button", { name: new RegExp(SHOW_LESS) });
     expect(less.getAttribute("aria-expanded")).toBe("true");
@@ -65,11 +67,44 @@ describe("an expandable card", () => {
     );
     expect(card().className).toContain("xl:col-span-1");
     await user.click(within(card()).getByRole("button", { name: new RegExp(SHOW_MORE) }));
-    expect(card().className).toContain("md:col-span-full");
+    // Was md:col-span-full. Plan G: an open card takes the whole row on a phone too.
+    expect(card().className).toContain("col-span-full");
     expect(card().className).not.toContain("xl:col-span-1");
     expect(card().className).not.toContain("md:col-span-2");
     await user.click(within(card()).getByRole("button", { name: new RegExp(SHOW_LESS) }));
     expect(card().className).toContain("xl:col-span-1");
+  });
+  it("opens one card at a time: opening a second card closes the first", async () => {
+    mockScreen({ phone: false });
+    contentHeight(PREVIEW_HEIGHT_PX + 200);
+    const user = userEvent.setup();
+    function Report() {
+      const [openId, setOpenId] = useState<string | null>(null);
+      return (
+        <OpenCardContext.Provider value={{ openId, setOpenId }}>
+          <Section id="broke" title="What broke it" expandable>
+            {longList}
+          </Section>
+          <Section id="steps" title="Resurrection steps" expandable>
+            {longList}
+          </Section>
+          <Section id="forks" title="Living forks" expandable>
+            {longList}
+          </Section>
+        </OpenCardContext.Provider>
+      );
+    }
+    render(<Report />);
+    const cardOf = (id: string) => document.querySelector<HTMLElement>(`[data-section="${id}"]`)!;
+    await user.click(within(cardOf("broke")).getByRole("button", { name: new RegExp(SHOW_MORE) }));
+    expect(cardOf("broke").getAttribute("data-wide")).toBe("true");
+    await user.click(within(cardOf("steps")).getByRole("button", { name: new RegExp(SHOW_MORE) }));
+    expect(cardOf("steps").getAttribute("data-wide")).toBe("true");
+    expect(cardOf("broke").getAttribute("data-wide")).toBeNull();
+    expect(within(cardOf("broke")).getByRole("button", { name: new RegExp(SHOW_MORE) })).toBeTruthy();
+    expect(cardOf("forks").getAttribute("data-wide")).toBeNull();
+    await user.click(within(cardOf("steps")).getByRole("button", { name: new RegExp(SHOW_LESS) }));
+    expect(document.querySelectorAll("[data-wide]")).toHaveLength(0);
   });
   it("keeps the Show less button after the card gets shorter by opening wide", async () => {
     mockScreen({ phone: false });

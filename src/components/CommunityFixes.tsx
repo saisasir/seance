@@ -74,7 +74,7 @@ function CommunityBody({ report }: { report: CommunityReport }) {
   const wide = useCardMore(held > 0 ? held : null);
 
   return (
-    <div className={`grid items-start gap-5 ${wide ? "lg:grid-cols-3" : ""}`} data-testid="community-fixes">
+    <div className="space-y-5" data-testid="community-fixes">
       <div className="rounded-xl border-2 border-rust bg-paper p-4" data-testid="community-recommendation" data-kind={recommendation.kind}>
         <p className="text-sm font-bold uppercase tracking-wider text-ink-soft">Recommendation</p>
         <p className="mt-1 font-typewriter text-xl font-bold">{recommendation.title}</p>
@@ -91,22 +91,18 @@ function CommunityBody({ report }: { report: CommunityReport }) {
       )}
       {wide && forks.length > 0 && <FindingList heading="Forks with code changes" findings={forks} testId="community-forks" />}
 
-      {wide && (
-        <div className="lg:col-span-3">
-          <Checked report={report} />
-        </div>
-      )}
+      {wide && <Checked report={report} />}
     </div>
   );
 }
 
 function FindingList({ heading, findings, testId }: { heading: string; findings: CommunityFinding[]; testId: string }) {
   return (
-    <div className="rounded-xl border-2 border-ink bg-paper p-4 dark:border dark:border-line-strong">
+    <div>
       <h3 className="font-typewriter text-lg font-bold">{heading}</h3>
-      <ul className="mt-3 space-y-4" data-testid={testId}>
+      <ul className="mt-3 grid grid-cols-2 items-stretch gap-3 lg:grid-cols-3" data-testid={testId}>
         {findings.map((f) => (
-          <li key={f.id} data-finding={f.id} className="rounded-sm border-2 border-ink dark:border-line-strong bg-paper p-4">
+          <li key={f.id} data-finding={f.id} className="min-w-0 rounded-xl border-2 border-ink bg-paper p-3 text-sm dark:border dark:border-line-strong">
             <FindingCard finding={f} />
           </li>
         ))}
@@ -126,7 +122,7 @@ function FindingCard({ finding: f }: { finding: CommunityFinding }) {
           <span className="sr-only"> on GitHub (opens in a new tab)</span>
         </a>
       </p>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-xs">
         <dt className="font-bold text-ink-soft">{f.kind === "pull" ? "Opened by" : "Owner"}</dt>
         <dd className="break-words">{f.author ?? "unknown"}</dd>
         <dt className="font-bold text-ink-soft">{dateLabel}</dt>

@@ -35,3 +35,6 @@ Mockups: `docs/mockups/plan-f4.html` (light and dark, with scrolled screenshots)
 - Community: closed, it shows the recommendation. Open, it shows the recommendation, the unmerged pull requests and the forks side by side in three boxes.
 - Held back until a card opens: the per-signal detail text in Status evidence (still read by a screen reader), the description of each alternative, the undated timeline facts and method, the ecosystem packages, the fork explanation, and the community "checked" notes. The sampling notes under Vital signs stay in view.
 - Light mode uses ink-black frames with a 6px hard shadow, square pastel icon badges and yellow ghost chips, as in the mockup.
+
+- One card is open at a time: opening a card closes the other (OpenCardContext). On a phone the card grids have two columns, and an open card takes the whole row.
+- Community open: the recommendation, then the pull requests and the forks as cards in rows (three to a row on a wide screen, two on a phone).

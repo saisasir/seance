@@ -70,35 +70,36 @@ describe("the Community card", () => {
     expect(within(body).queryByTestId("community-forks")).toBeNull();
     expect(await within(card()).findByRole("button", { name: "Show more (2)" })).toBeTruthy();
   });
-  it("opens to three boxes side by side: the recommendation, the pull requests and the forks", async () => {
+  // Was three tall columns, one list of cards under each heading. Plan G: the pull requests and the forks are cards in
+  // rows (three to a row on a wide screen, two on a phone), so nobody scrolls a long list.
+  it("opens to the recommendation, then the pull requests and the forks as cards next to each other", async () => {
     renderCard(fullReport());
     const body = await screen.findByTestId("community-fixes");
     await within(card()).findByRole("button", { name: /^Show more/ });
     openCard(card());
-    expect(body.className).toContain("lg:grid-cols-3");
     expect(card().getAttribute("data-wide")).toBe("true");
-    expect(card().className).toContain("md:col-span-full");
-    const boxes = [...body.children].filter((el) => el.querySelector("h3, [data-testid=community-recommendation]") || el.hasAttribute("data-testid"));
+    expect(card().className).toContain("col-span-full");
     const headings = within(body)
       .getAllByRole("heading", { level: 3 })
       .map((h) => h.textContent);
     expect(headings).toEqual(["Unmerged pull requests", "Forks with code changes"]);
-    expect(within(body).getByTestId("community-pulls")).toBeTruthy();
-    expect(within(body).getByTestId("community-forks")).toBeTruthy();
-    expect(boxes.length).toBeGreaterThanOrEqual(3);
+    for (const testId of ["community-pulls", "community-forks"]) {
+      const list = within(body).getByTestId(testId);
+      expect(list.className).toContain("grid-cols-2");
+      expect(list.className).toContain("lg:grid-cols-3");
+    }
   });
-  it("puts each list inside its own box, with its heading inside the box", async () => {
+  it("shows each pull request and each fork as its own card", async () => {
     renderCard(fullReport());
     await screen.findByTestId("community-fixes");
     await within(card()).findByRole("button", { name: /^Show more/ });
     openCard(card());
     for (const testId of ["community-pulls", "community-forks"]) {
-      const box = screen.getByTestId(testId).parentElement!;
-      expect(within(box).getByRole("heading", { level: 3 })).toBeTruthy();
-      expect(box.className).toContain("rounded-xl");
+      const cards = [...screen.getByTestId(testId).children];
+      expect(cards.length).toBeGreaterThan(0);
+      for (const item of cards) expect(item.className).toContain("rounded-xl");
     }
-  });
-  it("goes back to the recommendation alone with Show less", async () => {
+  });  it("goes back to the recommendation alone with Show less", async () => {
     renderCard(fullReport());
     await screen.findByTestId("community-fixes");
     await within(card()).findByRole("button", { name: /^Show more/ });

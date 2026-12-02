@@ -312,7 +312,8 @@ describe("card layout", () => {
     const ids = [...cards().querySelectorAll(":scope > [data-section]")].map((el) => el.getAttribute("data-section"));
     expect(ids).toEqual(["signals", "timeline", "vitals"]);
     expect(cards().className).toContain("xl:grid-cols-3");
-    expect(cards().className).toContain("md:grid-cols-2");
+    // Was md:grid-cols-2, one column on a phone. Plan G: two cards per row on a phone too.
+    expect(cards().className).toContain("grid-cols-2");
   });
   it("has the three headings, and no extra heading of level 2", () => {
     renderReport(reportFixture({ status: "dead" }));
