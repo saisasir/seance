@@ -41,3 +41,6 @@ Mockups: `docs/mockups/plan-f4.html` (light and dark, with scrolled screenshots)
 
 - Rows of cards are the same height (items-stretch). The hero tiles are compact: the score as a big number with a label pill, no ghost guide in the score and cause tiles (the case file carries the header line).
 - A phone no longer folds cards into bars. It shows two short cards per row, and Show more opens one card across the row.
+
+- The three hero tiles (score, cause, time of death) are one group: opening one closes the others. The score tile's control is named "See the 7 parts", and the time tile holds its explanation until it opens.
+- The simulator result is a box: a line, the two scores as large numbers (30 to 60), the points gained and the new label, and the left-out note. The full sentence stays in the page for a screen reader.

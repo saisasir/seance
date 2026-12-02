@@ -94,6 +94,7 @@ export function Section({
   previewHeight = PREVIEW_HEIGHT_PX,
   tone,
   guide = true,
+  moreLabel = SHOW_MORE,
   children,
 }: {
   id: SectionId;
@@ -113,6 +114,8 @@ export function Section({
   tone?: keyof typeof TONES;
   /** False leaves out the ghost guide, for a small tile in the hero (the case file carries the guide there). */
   guide?: boolean;
+  /** The words on the control that opens the card, for a card whose control has its own name. */
+  moreLabel?: string;
   children: ReactNode;
 }) {
   const headingId = `section-${id}`;
@@ -195,7 +198,7 @@ export function Section({
             onClick={() => setWide((w) => !w)}
             className={`mt-3 ${MORE_PILL}`}
           >
-            {wide ? SHOW_LESS : held ? `${SHOW_MORE} (${held})` : SHOW_MORE}
+            {wide ? SHOW_LESS : held ? `${moreLabel} (${held})` : moreLabel}
             <span aria-hidden="true">{wide ? "\u25c2" : "\u25b8"}</span>
           </button>
         )}
@@ -213,11 +216,14 @@ export function MoreFrame({
   testId,
   className = "",
   wideClassName = "",
+  background = "bg-paper-light",
   children,
 }: {
   testId: string;
   className?: string;
   wideClassName?: string;
+  /** The fill of the box. Defaults to the card color. */
+  background?: string;
   children: ReactNode;
 }) {
   const { wide, setWide } = useOneOpenAtATime();
@@ -227,7 +233,7 @@ export function MoreFrame({
     <div
       data-testid={testId}
       data-wide={wide && held !== null ? "true" : undefined}
-      className={`min-w-0 space-y-4 rounded-[1.25rem] border-[length:var(--frame-width)] border-ink bg-paper-light p-4 shadow-card dark:border-line-strong sm:p-5 ${
+      className={`min-w-0 space-y-4 rounded-[1.25rem] border-[length:var(--frame-width)] border-ink ${background} p-4 shadow-card dark:border-line-strong sm:p-5 ${
         wide && held !== null ? wideClassName : className
       }`}
     >

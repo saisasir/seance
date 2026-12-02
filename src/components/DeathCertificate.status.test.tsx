@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { expectNoA11yViolations, mockReducedMotion, openCard } from "../../test/dom";
 import { reportFixture, vitalsOnlyReportFixture } from "../../test/fixtures";
@@ -40,6 +40,7 @@ function renderReport(report: Report) {
 }
 
 const section = (id: string) => document.querySelector<HTMLElement>(`[data-section="${id}"]`)!;
+const openScoreParts = () => fireEvent.click(within(section("score")).getByRole("button", { name: /^See the 7 parts/ }));
 const h2s = () => screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
 
 describe("status badge", () => {
@@ -133,6 +134,7 @@ describe("score breakdown", () => {
   it("shows each part as points out of max, with the explainer and what the score cannot see", () => {
     // Was six parts. signal-depth: seven, and the Activity part names its source.
     renderReport(reportFixture({ status: "dead" }));
+    openScoreParts();
     const breakdown = screen.getByTestId("score-breakdown");
     const rows = Object.fromEntries(
       within(breakdown)
@@ -154,6 +156,7 @@ describe("score breakdown", () => {
 
   it("says when the activity came from a release", () => {
     renderReport(reportFixture({ activitySource: "release" }));
+    openScoreParts();
     expect(screen.getByTestId("activity-source").textContent).toBe("from last release");
   });
 });
@@ -370,12 +373,40 @@ describe("the verdict hero (report-layout)", () => {
     // The time card sits next to the score instead of spanning under a cause card that is not there.
     expect(verdict.lastElementChild?.className).not.toContain("md:col-span-2");
   });
-  it("folds the seven score parts under the gauge, and still holds all of them in the page", () => {
+  // Was a native fold under the gauge. Plan G: "See the 7 parts" is the tile's own Show more. It opens the tile across the
+  // row, and it joins the one-open-at-a-time group with the Cause of death tile and the Time of death tile.
+  it("holds the seven score parts behind See the 7 parts, and shows all of them when the tile opens", () => {
     renderReport(reportFixture({ status: "dead" }));
-    const details = section("score").querySelector("details");
-    expect(details?.textContent).toContain("See the 7 parts");
-    expect(details?.open).toBe(false);
-    expect(within(details as HTMLElement).getAllByRole("term", { hidden: true })).toHaveLength(7);
+    expect(within(section("score")).queryAllByRole("term")).toHaveLength(0);
+    openScoreParts();
+    expect(within(section("score")).getAllByRole("term")).toHaveLength(7);
+    expect(section("score").getAttribute("data-wide")).toBe("true");
+    fireEvent.click(within(section("score")).getByRole("button", { name: "Show less" }));
+    expect(section("score").getAttribute("data-wide")).toBeNull();
+  });
+  it("opens only one of the three hero tiles at a time", () => {
+    // jsdom has no layout, so say that the cause text is long enough to be cut. That is what gives the tile its Show more.
+    Object.defineProperty(HTMLElement.prototype, "scrollHeight", { configurable: true, get: () => 500 });
+    renderReport(reportFixture({ status: "dead" }));
+    const time = () => screen.getByTestId("time-of-death");
+    openScoreParts();
+    expect(section("score").getAttribute("data-wide")).toBe("true");
+    openCard(section("cause"));
+    expect(section("cause").getAttribute("data-wide")).toBe("true");
+    expect(section("score").getAttribute("data-wide")).toBeNull();
+    fireEvent.click(within(time()).getByRole("button", { name: /^Show more/ }));
+    expect(time().getAttribute("data-wide")).toBe("true");
+    expect(section("cause").getAttribute("data-wide")).toBeNull();
+    expect(document.querySelectorAll('[data-wide="true"]')).toHaveLength(1);
+    Reflect.deleteProperty(HTMLElement.prototype, "scrollHeight");
+  });
+  it("keeps the time of death explanation in the page, and shows it when the tile opens", () => {
+    renderReport(reportFixture({ status: "dead" }));
+    const time = screen.getByTestId("time-of-death");
+    expect(time.textContent).toContain("This is the date of the last commit in the sample.");
+    expect(time.querySelector(".sr-only")?.textContent).toContain("This is the date of the last commit in the sample.");
+    fireEvent.click(within(time).getByRole("button", { name: /^Show more/ }));
+    expect(time.querySelector(".sr-only")).toBeNull();
   });
   it("gives every status the same hero, with the stamp color of its own verdict", () => {
     for (const status of ["dead", "alive", "complete"] as const) {

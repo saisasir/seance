@@ -96,13 +96,33 @@ function SimulatorBody({ scenarios, ticked, toggle, result, changed, reset }: Si
         data-testid="simulator-result"
         className="space-y-2 rounded-2xl border-2 border-ink bg-[#d7f0dc] p-4 shadow-[3px_3px_0_var(--ink-shadow)] dark:border dark:border-line-strong dark:bg-paper dark:shadow-none"
       >
-        <p className="font-typewriter text-xl font-bold">
+        {/* The sentence for a screen reader. The same numbers, drawn larger, follow it. */}
+        <p className="sr-only">
           {SIMULATOR_COPY.real}: {result.baseline.score}. {SIMULATOR_COPY.simulated}: {result.simulated.score} ({result.simulated.label}).
         </p>
-        <p>{result.delta === 0 ? SIMULATOR_COPY.noChange : SIMULATOR_COPY.gain(result.delta)}</p>
+        <p aria-hidden="true" className="text-sm">
+          {SIMULATOR_COPY.real} &rarr; {SIMULATOR_COPY.simulated.charAt(0).toLowerCase()}
+          {SIMULATOR_COPY.simulated.slice(1)}
+        </p>
+        <p aria-hidden="true" className="font-typewriter text-4xl font-bold">
+          {result.baseline.score} <span className="px-1">&rarr;</span> {result.simulated.score}
+        </p>
+        <p>
+          {result.delta === 0 ? (
+            SIMULATOR_COPY.noChange
+          ) : (
+            <>
+              <span className="sr-only">{SIMULATOR_COPY.gain(result.delta)} </span>
+              <span aria-hidden="true">
+                +{result.delta} point{result.delta === 1 ? "" : "s"} &middot; {result.simulated.label}
+              </span>
+            </>
+          )}
+        </p>
         {result.ignored.length > 0 && (
           <p className="text-sm text-ink-soft" data-testid="simulator-ignored">
-            Left out: {result.ignored.map((x) => x.reason).join(" ")}
+            <span className="sr-only">Left out: </span>
+            {result.ignored.map((x) => x.reason).join(" ")}
           </p>
         )}
         {changed.length > 0 && (

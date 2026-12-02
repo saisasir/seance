@@ -21,8 +21,7 @@ import { ReportNotices } from "./ReportNotices";
 import { ScoreBreakdown } from "./ScoreBreakdown";
 import { Group } from "./Group";
 import { BarSlotsContext, JumpBar } from "./ReportBar";
-import { OpenCardContext, Section, useCardMore } from "./Section";
-import { MORE_PILL } from "./styles";
+import { MoreFrame, OpenCardContext, Section, useCardMore } from "./Section";
 import { StatusEvidence } from "./StatusEvidence";
 import { TimelineChart } from "./TimelineChart";
 import { Tombstone } from "./Tombstone";
@@ -152,37 +151,22 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
           </HeaderCard>
           <div className="grid min-w-0 gap-5">
             <div className="grid items-stretch gap-5 grid-cols-2 lg:grid-cols-3" data-testid="report-verdict">
-              <Section id="score" tone="yellow" guide={false} title={copy.scoreTitle} status={status} compact className="lg:-rotate-[1.2deg]">
-                <Gauge compact score={vitals.revival.score} label={vitals.revival.label} title={copy.scoreTitle} />
-                <details className="mt-3">
-                  <summary className={MORE_PILL}>
-                    {SCORE_PARTS_TOGGLE}
-                  </summary>
-                  <ScoreBreakdown breakdown={vitals.revival.breakdown} activitySource={vitals.activitySource} />
-                </details>
+              <Section id="score" own tone="yellow" guide={false} moreLabel={SCORE_PARTS_TOGGLE} title={copy.scoreTitle} status={status} compact className="lg:-rotate-[1.2deg]">
+                <ScoreBody vitals={vitals} title={copy.scoreTitle} />
               </Section>
               {autopsy && (
                 <Section id="cause" tone="lavender" guide={false} expandable previewHeight={128} title={copy.causeTitle} status={status} compact className="lg:rotate-[0.8deg]">
                   <Typewriter key={autopsy.causeOfDeath} text={autopsy.causeOfDeath} className="font-mono text-sm leading-relaxed" />
                 </Section>
               )}
-              <div className={`min-w-0 rounded-[1.25rem] border-[length:var(--frame-width)] border-ink dark:border-line-strong bg-[#bfe8c8] p-4 shadow-card dark:bg-paper-light lg:-rotate-[0.5deg] ${autopsy ? "col-span-2 lg:col-span-1" : "lg:col-span-2"}`}>
-                <p className="text-sm font-bold uppercase tracking-wider text-ink-soft">{copy.timeLabel}</p>
-                <p className="font-typewriter text-xl font-bold">
-                  {when.date}
-                </p>
-                <p className="mt-1 break-words text-sm text-ink-soft">{when.detail}</p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <p data-testid="evidence-strength" className="rounded-lg border-2 border-ink bg-paper px-3 py-1 text-sm font-bold text-ink">
-                    {evidenceBadge(vitals.evidenceStrength)}
-                  </p>
-                  {autopsy && (
-                    <p className="rounded-lg border-2 border-tab-ink bg-tab px-3 py-1 text-sm font-bold text-tab-ink">
-                      Confidence: {autopsy.confidence}
-                    </p>
-                  )}
-                </div>
-              </div>
+              <MoreFrame
+                testId="time-of-death"
+                background="bg-[#bfe8c8] dark:bg-paper-light"
+                className={`lg:-rotate-[0.5deg] ${autopsy ? "col-span-2 lg:col-span-1" : "lg:col-span-2"}`}
+                wideClassName="col-span-full lg:-rotate-[0.5deg]"
+              >
+                <TimeBody label={copy.timeLabel} date={when.date} detail={when.detail} strength={evidenceBadge(vitals.evidenceStrength)} confidence={autopsy?.confidence ?? null} />
+              </MoreFrame>
             </div>
             <div className="min-w-0">
               <p className="text-sm font-bold uppercase tracking-wider text-ink-soft">Why the status is {status}</p>
@@ -288,7 +272,43 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
     </div>
     </OpenCardContext.Provider>
   );
-}/** The forks pushed in the last year: three as one-line rows, all of them with the full date when the card opens. */
+}/** The score tile: the number and its label, and the seven parts of the score when the tile opens. */
+function ScoreBody({ vitals, title }: { vitals: Report["vitals"]; title: string }) {
+  const wide = useCardMore(0);
+  return (
+    <>
+      <Gauge compact score={vitals.revival.score} label={vitals.revival.label} title={title} />
+      {wide && (
+        <div className="mt-3">
+          <ScoreBreakdown breakdown={vitals.revival.breakdown} activitySource={vitals.activitySource} />
+        </div>
+      )}
+    </>
+  );
+}
+/** The time-of-death tile: the date and the two strength badges, and the explanation when the tile opens. */
+function TimeBody({ label, date, detail, strength, confidence }: { label: string; date: string; detail: string; strength: string; confidence: string | null }) {
+  const wide = useCardMore(0);
+  return (
+    <>
+      <div>
+        <p className="text-sm font-bold uppercase tracking-wider text-ink-soft">{label}</p>
+        <p className="font-typewriter text-xl font-bold">{date}</p>
+        {/* Cut from view, not from the page: a screen reader still reads it, and it opens with the tile. */}
+        <p className={wide ? "mt-1 break-words text-sm text-ink-soft" : "sr-only"}>{detail}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <p data-testid="evidence-strength" className="rounded-lg border-2 border-ink bg-paper px-3 py-1 text-sm font-bold text-ink dark:border dark:border-line-strong">
+          {strength}
+        </p>
+        {confidence !== null && (
+          <p className="rounded-lg border-2 border-tab-ink bg-tab px-3 py-1 text-sm font-bold text-tab-ink">Confidence: {confidence}</p>
+        )}
+      </div>
+    </>
+  );
+}
+/** The forks pushed in the last year: three as one-line rows, all of them with the full date when the card opens. */
 function ForksList({ forks }: { forks: Report["vitals"]["activeForks"] }) {
   const wide = useCardMore(forks.length > 3 ? forks.length - 3 : null);
   if (forks.length === 0) {
