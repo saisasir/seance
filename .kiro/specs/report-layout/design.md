@@ -19,3 +19,11 @@ No data, request, route, score rule or text of a ghost line.
 - **Jump buttons open folded cards** through `OpenRequestContext`. A second click opens the card again after the reader folded it.
 - **Summary bar:** a thin copy of the status, score and date that shows after the verdict scrolls out of view. It is `aria-hidden`, because it only repeats the page.
 - **Not folded on a phone:** the project timeline and the simulator are cards of their own, not sections. They stay open.
+## Plan G: the F4 look (as built)
+Mockups: `docs/mockups/plan-f4.html` (light and dark, with scrolled screenshots).
+- **One bar.** `ReportScreen` owns a sticky bar with the back link, the repo name, and two places that the certificate fills through a portal (`ReportBar.tsx`): the status, score and date, and the jump buttons. The selected button follows the page (IntersectionObserver) and a tap selects at once. This replaces the thin summary bar.
+- **Order, same in both modes.** Overview (case file + three tiles + why the status is dead), Health, The fix, People & packages (forks, ecosystem, recovery plan, then the wide Community card), Tools (timeline, simulator), More (alternatives, evidence). `SECTION_IDS` follows it.
+- **Groups are labels**, not panels (`Group.tsx`): a small spaced title over a row of cards.
+- **Show more.** A card marked `expandable` shows about 14rem of content when it is longer, with a highlighted "Show more". It opens across the whole grid row (`md:col-span-full`) and "Show less" closes it. Cut-off content stays in the page but is `inert`, so a keyboard never lands on a hidden link. The server and a browser with no layout render everything. On a phone the existing fold does this job. Status evidence and Vital signs keep their own "Show all (N)" fold, styled as the same pill.
+- **Dark mode.** `--frame-width` is 3px in light and 1px in dark. Dark cards are flat dark violet with a thin violet line and no shadow. Icon badges are round with a violet line. Orange stays on the selected button, stamps, the Show more pill and list markers. Light mode has pastel tiles and badges.
+- **Switch.** The theme switch is fixed at the bottom right.

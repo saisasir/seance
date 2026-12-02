@@ -1,5 +1,6 @@
 "use client";
 
+import { IconBadge } from "./Icon";
 import { useMemo, useState } from "react";
 import { SCORE_PART_LABELS, SIMULATOR_COPY } from "@/lib/copy";
 import type { VitalSigns } from "@/lib/schemas";
@@ -20,7 +21,7 @@ export function Simulator({ vitals }: { vitals: VitalSigns }) {
 
   if (!matches) {
     return (
-      <p className="rounded-sm border-2 border-line-strong bg-paper p-4 text-sm text-ink-soft" data-testid="simulator-off">
+      <p className="rounded-[1.25rem] border-[length:var(--frame-width)] border-line-strong bg-paper-light shadow-card p-4 text-sm text-ink-soft" data-testid="simulator-off">
         {SIMULATOR_COPY.off}
       </p>
     );
@@ -28,8 +29,8 @@ export function Simulator({ vitals }: { vitals: VitalSigns }) {
   const toggle = (id: ScenarioId) => setTicked((now) => (now.includes(id) ? now.filter((x) => x !== id) : [...now, id]));
   const changed = result.parts.filter((p) => p.after !== p.before);
   return (
-    <div className="min-w-0 space-y-4 rounded-sm border-2 border-line-strong bg-paper p-4 sm:p-5" data-testid="simulator">
-      <h3 className="font-typewriter text-lg font-bold">{SIMULATOR_COPY.title}</h3>
+    <div className="min-w-0 space-y-4 rounded-[1.25rem] border-[length:var(--frame-width)] border-line-strong bg-paper-light shadow-card p-4 sm:p-5" data-testid="simulator">
+      <div className="flex items-center gap-3 border-b-[3px] border-dashed border-line pb-2.5 dark:border-b dark:border-dotted dark:border-line-strong"><IconBadge name="flask" /><h3 className="font-typewriter text-xl font-bold">{SIMULATOR_COPY.title}</h3></div>
       <p>{SIMULATOR_COPY.intro}</p>
       <p className="text-sm text-ink-soft" data-testid="simulator-hypothetical">
         {SIMULATOR_COPY.hypothetical}

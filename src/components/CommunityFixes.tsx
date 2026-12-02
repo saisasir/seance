@@ -70,7 +70,7 @@ function CommunityBody({ report }: { report: CommunityReport }) {
   const { recommendation } = report;
 
   return (
-    <div className="space-y-6" data-testid="community-fixes">
+    <div className="grid items-start gap-5 lg:grid-cols-3" data-testid="community-fixes">
       <div className="rounded-sm border-2 border-rust bg-paper p-4" data-testid="community-recommendation" data-kind={recommendation.kind}>
         <p className="text-sm font-bold uppercase tracking-wider text-ink-soft">Recommendation</p>
         <p className="mt-1 font-typewriter text-xl font-bold">{recommendation.title}</p>
@@ -80,14 +80,16 @@ function CommunityBody({ report }: { report: CommunityReport }) {
         )}
       </div>
 
-      {report.findings.length === 0 && report.complete && <p className="font-bold">{COMMUNITY_COPY.emptyHeading}</p>}
+      {report.findings.length === 0 && report.complete && <p className="font-bold lg:col-span-3">{COMMUNITY_COPY.emptyHeading}</p>}
 
       {pulls.length > 0 && (
         <FindingList heading="Unmerged pull requests" findings={pulls} testId="community-pulls" />
       )}
       {forks.length > 0 && <FindingList heading="Forks with code changes" findings={forks} testId="community-forks" />}
 
-      <Checked report={report} />
+      <div className="lg:col-span-3">
+        <Checked report={report} />
+      </div>
     </div>
   );
 }

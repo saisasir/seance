@@ -1,3 +1,4 @@
+import { MORE_PILL } from "./styles";
 import { DIRECTION_LABELS, EVIDENCE_LABELS, SHOW_FIRST_EVIDENCE, showAll } from "@/lib/copy";
 import type { VitalSigns } from "@/lib/schemas";
 
@@ -23,7 +24,7 @@ export function StatusEvidence({ vitals }: { vitals: VitalSigns }) {
       <EvidenceList items={first} />
       {rest.length > 0 && (
         <details data-testid="status-evidence-rest">
-          <summary className="mt-3 cursor-pointer font-typewriter text-sm font-bold text-rust-dark underline underline-offset-4">{showAll(vitals.statusEvidence.length)}</summary>
+          <summary className={`mt-3 ${MORE_PILL}`}>{showAll(vitals.statusEvidence.length)}</summary>
           <EvidenceList items={rest} />
         </details>
       )}

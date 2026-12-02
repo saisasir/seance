@@ -1,3 +1,4 @@
+import { MORE_PILL } from "./styles";
 import { SHOW_FIRST_VITALS, showAll } from "@/lib/copy";
 import { formatIsoDate, formatPercent, formatYearsSince } from "@/lib/format";
 import type { OptionalSignal, VitalSigns } from "@/lib/schemas";
@@ -75,7 +76,7 @@ export function VitalSignsList({ vitals }: { vitals: VitalSigns }) {
         ))}
       </dl>
       <details data-testid="vital-signs-rest">
-        <summary className="mt-3 cursor-pointer font-typewriter text-sm font-bold text-rust-dark underline underline-offset-4">{showAll(items.length)}</summary>
+        <summary className={`mt-3 ${MORE_PILL}`}>{showAll(items.length)}</summary>
         <dl className="mt-3 grid gap-3 sm:grid-cols-2">
           {items.slice(SHOW_FIRST_VITALS).map((item) => (
             <Item key={item.label} label={item.label} value={item.value} />

@@ -59,7 +59,7 @@ export function mockScreen(options: { phone: boolean }): void {
   );
 }
 /** Fakes IntersectionObserver and gives the test the function that reports a change. */
-export function mockIntersectionObserver(): { report: (entry: { isIntersecting: boolean; top: number }) => void } {
+export function mockIntersectionObserver(): { report: (entry: { isIntersecting: boolean; top: number; id?: string }) => void } {
   let callback: IntersectionObserverCallback = () => {};
   class FakeObserver {
     constructor(cb: IntersectionObserverCallback) {
@@ -74,9 +74,9 @@ export function mockIntersectionObserver(): { report: (entry: { isIntersecting: 
   }
   vi.stubGlobal("IntersectionObserver", FakeObserver);
   return {
-    report: ({ isIntersecting, top }) =>
+    report: ({ isIntersecting, top, id = "" }) =>
       act(() => {
-        callback([{ isIntersecting, boundingClientRect: { top } } as IntersectionObserverEntry], {} as IntersectionObserver);
+        callback([{ isIntersecting, boundingClientRect: { top }, target: { id } } as unknown as IntersectionObserverEntry], {} as IntersectionObserver);
       }),
   };
 }/**

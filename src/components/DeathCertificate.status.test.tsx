@@ -74,9 +74,9 @@ describe("complete layout", () => {
       "What is broken",
       "Next steps",
       "Living forks",
-      "Community fixes waiting",
       "Ecosystem record",
       "Recovery plan",
+      "Community fixes waiting",
       "Modern alternatives",
       "Evidence",
     ]);
@@ -192,9 +192,9 @@ describe("a report without the coroner's notes (signal-depth Requirement 5.3)", 
       "Commits per year",
       "Vital signs",
       "Living forks",
-      "Community fixes waiting",
       "Ecosystem record",
       "Recovery plan",
+      "Community fixes waiting",
     ]);
     for (const id of ["cause", "purpose", "broke", "steps", "alternatives", "evidence"]) {
       expect(document.querySelector(`[data-section="${id}"]`)).toBeNull();
@@ -393,11 +393,12 @@ describe("the jump buttons (report-layout)", () => {
   });
   it("name the groups in the page order", () => {
     renderReport(reportFixture({ status: "dead" }));
-    expect(links().map((a) => a.textContent)).toEqual(["Health", "The fix", "Community", "Ecosystem", "Recovery plan", "Simulator", "More"]);
+    expect(links().map((a) => a.textContent)).toEqual(["Overview", "Health", "The fix", "Community", "Ecosystem", "Recovery plan", "Simulator", "More"]);
   });
   it("leave out the simulator link when there is no simulator, and the fix link when there are no notes", () => {
     renderReport(vitalsOnlyReportFixture({ status: "alive" }, "QUOTA"));
-    expect(links().map((a) => a.textContent)).toEqual(["Health", "Community", "Ecosystem", "Recovery plan", "More"]);
+    expect(links().map((a) => a.textContent)).toEqual(["Overview", "Health", "Community", "Ecosystem", "Recovery plan"]);
+    // Was a seventh link, More, that pointed at the forks. Plan G: More is the group of alternatives and evidence, which only exists with the coroner's notes.
     for (const a of links()) expect(document.getElementById((a.getAttribute("href") ?? "").slice(1))).not.toBeNull();
   });
   it("are a labelled navigation", () => {

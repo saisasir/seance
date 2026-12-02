@@ -1,3 +1,4 @@
+import { IconBadge } from "./Icon";
 import { TIMELINE_COPY } from "@/lib/copy";
 import { formatIsoDate } from "@/lib/format";
 import type { VitalSigns } from "@/lib/schemas";
@@ -10,8 +11,8 @@ import { buildTimeline } from "@/lib/timeline";
 export function DeathTimeline({ vitals }: { vitals: VitalSigns }) {
   const timeline = buildTimeline(vitals);
   return (
-    <div className="min-w-0 space-y-5 rounded-sm border-2 border-line-strong bg-paper p-4 sm:p-5" data-testid="death-timeline">
-      <h3 className="font-typewriter text-xl font-bold">{TIMELINE_COPY.title}</h3>
+    <div className="min-w-0 space-y-5 rounded-[1.25rem] border-[length:var(--frame-width)] border-line-strong bg-paper-light shadow-card p-4 sm:p-5" data-testid="death-timeline">
+      <div className="flex items-center gap-3 border-b-[3px] border-dashed border-line pb-2.5 dark:border-b dark:border-dotted dark:border-line-strong"><IconBadge name="clock" /><h3 className="font-typewriter text-xl font-bold">{TIMELINE_COPY.title}</h3></div>
       <div>
         <h3 className="font-typewriter text-lg font-bold">{TIMELINE_COPY.eventsHeading}</h3>
         <ol className="mt-3 space-y-2 border-l-2 border-line-strong pl-4" data-testid="timeline-events">

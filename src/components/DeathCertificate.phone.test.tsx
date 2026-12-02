@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { expectNoA11yViolations, mockIntersectionObserver, mockScreen } from "../../test/dom";
+import { expectNoA11yViolations, mockScreen } from "../../test/dom";
 import { reportFixture } from "../../test/fixtures";
 import { DeathCertificate } from "./DeathCertificate";
 // .kiro/specs/report-layout, stage 3: on a phone the cards fold into bars, and a jump button opens the card it names.
@@ -74,29 +74,5 @@ describe("folded cards on a phone", () => {
     expect(card("score").getAttribute("data-folded")).toBeNull();
   });
 });
-describe("the summary bar", () => {
-  it("is hidden while the verdict is in view, and shows the score, the status and the date after it scrolls away", () => {
-    mockScreen({ phone: false });
-    const io = mockIntersectionObserver();
-    render(<DeathCertificate report={reportFixture({ status: "dead" })} />);
-    const barEl = screen.getByTestId("summary-bar");
-    expect(barEl.className).toContain("hidden");
-    io.report({ isIntersecting: true, top: 10 });
-    expect(barEl.className).toContain("hidden");
-    io.report({ isIntersecting: false, top: -400 });
-    expect(barEl.className).not.toContain("hidden");
-    expect(barEl.textContent).toMatch(/Revival Score \d+\/100/);
-    io.report({ isIntersecting: false, top: 900 });
-    expect(barEl.className).toContain("hidden");
-  });
-  it("is hidden from assistive technology, because it only repeats the page", () => {
-    mockScreen({ phone: false });
-    render(<DeathCertificate report={reportFixture({ status: "dead" })} />);
-    expect(screen.getByTestId("summary-bar").getAttribute("aria-hidden")).toBe("true");
-  });
-  it("stays hidden where the browser has no IntersectionObserver", () => {
-    mockScreen({ phone: false });
-    render(<DeathCertificate report={reportFixture({ status: "dead" })} />);
-    expect(screen.getByTestId("summary-bar").className).toContain("hidden");
-  });
-});
+// Was a describe block for the thin summary bar that showed after the verdict scrolled away. Plan G: the status and the
+// score live in the one report bar that is always on screen. See ReportBar.test.tsx.

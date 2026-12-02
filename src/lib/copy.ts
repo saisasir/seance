@@ -20,7 +20,7 @@ export const LOADING_MESSAGES = [
 export const LOADING_ANNOUNCEMENT = "Summoning the spirit. The autopsy is loading.";
 
 // In the order they appear in the page. Was cause, vitals, signals, timeline, score. report-layout: the verdict (score,
-// cause) comes first, then the three health cards (signals, timeline, vitals).
+// cause) comes first, then the three health cards (signals, timeline, vitals). Plan G: ecosystem and the recovery plan sit in the row\n// with the forks, and the wide community card follows (was forks, community, ecosystem, plan).
 export const SECTION_IDS = [
   "header",
   "score",
@@ -32,9 +32,9 @@ export const SECTION_IDS = [
   "broke",
   "steps",
   "forks",
-  "community",
   "ecosystem",
   "plan",
+  "community",
   "alternatives",
   "evidence",
 ] as const;
@@ -177,6 +177,9 @@ export const SIMULATOR_COPY = {
 export const SCORE_PARTS_TOGGLE = "See the 7 parts";
 /** The control that opens the rest of a long list. It always says how many there are. */
 export const showAll = (n: number): string => `Show all (${n})`;
+/** The control on a long card. It opens the card across the whole row, and the same control closes it again. */
+export const SHOW_MORE = "Show more";
+export const SHOW_LESS = "Show less";
 export const SHOW_FIRST_EVIDENCE = 4;
 export const SHOW_FIRST_VITALS = 6;
 export function ghostLine(section: SectionId, status: RepoStatus = "dead"): string {

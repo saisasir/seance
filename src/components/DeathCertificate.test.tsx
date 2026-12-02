@@ -7,7 +7,7 @@ import { DeathCertificate } from "./DeathCertificate";
 
 // "Status evidence" is new in signal-depth.
 // Was Cause of death, Vital signs, Status evidence, Commits per year, Revival Score. report-layout: the verdict comes
-// first, then the three health cards.
+// first, then the three health cards. Plan G: ecosystem and the plan come before the wide community card.
 const EXPECTED_HEADINGS = [
   "Revival Score",
   "Cause of death",
@@ -18,9 +18,9 @@ const EXPECTED_HEADINGS = [
   "What broke it",
   "Resurrection steps",
   "Living forks",
-  "Community fixes waiting",
   "Ecosystem record",
   "Recovery plan",
+  "Community fixes waiting",
   "Modern alternatives",
   "Evidence",
 ];

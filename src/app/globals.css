@@ -25,6 +25,8 @@
   --color-tab: #bfe3e4;
   --color-tab-ink: #0e5a63;
   --color-marker: #ffe45c;
+  /* The hard, offset shadow under every chunky card and button. Black ink in light mode, pure black at night. */
+  --ink-shadow: #1a1612;
 
   /* Halloween decorations. Only shown in dark mode. */
   --color-pumpkin: #ff7a1a;
@@ -37,7 +39,9 @@
   --font-typewriter: "American Typewriter", "Courier New", Courier, ui-monospace, monospace;
   --font-sans: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
-  --shadow-card: 0 1px 0 rgb(26 22 18 / 0.08), 3px 4px 0 rgb(26 22 18 / 0.14);
+  --shadow-card: 5px 5px 0 var(--ink-shadow);
+  /* Rounder corners on everything that was rounded-sm: cards, buttons, badges and chips. */
+  --radius-sm: 0.75rem;
   --shadow-stamp: 2px 3px 0 rgb(26 22 18 / 0.35);
 
   --animate-stamp: stamp 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
@@ -117,6 +121,13 @@
 }
 
 @layer base {
+  /* The width of every card frame: chunky in the light case file, a thin line at night. */
+  :root {
+    --frame-width: 3px;
+  }
+  :root[data-theme="dark"] {
+    --frame-width: 1px;
+  }
   /*
    * Graph paper lives on <html>, not <body>. The root element's background becomes the background of the whole
    * canvas, so the grid also fills the area you see when you pull the page past its top or bottom (the bounce on
@@ -180,7 +191,9 @@ html[data-theme="dark"] {
   --color-tab-ink: #d9c8ff;
   --color-marker: #5b2a9e;
 
-  --shadow-card: 0 1px 0 rgb(0 0 0 / 0.5), 3px 4px 0 rgb(0 0 0 / 0.6);
+  --ink-shadow: #000000;
+  /* At night the frames are a thin violet line and the cards sit flat, with no hard shadow. */
+  --shadow-card: none;
   --shadow-stamp: 2px 3px 0 rgb(0 0 0 / 0.65);
 
   color-scheme: dark;

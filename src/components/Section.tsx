@@ -1,17 +1,49 @@
 "use client";
-import { createContext, useContext, useEffect, useId, useState, type ReactNode } from "react";
-import type { SectionId } from "@/lib/copy";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { SECTION_IDS, SHOW_LESS, SHOW_MORE, type SectionId } from "@/lib/copy";
 import type { RepoStatus } from "@/lib/status";
 import { GhostGuide } from "./GhostGuide";
+import { IconBadge, type IconName } from "./Icon";
+import { MORE_PILL } from "./styles";
 import { usePhone } from "./usePhone";
 /**
  * A jump button asks a card to open, because on a phone the card may be folded. The number changes on every click, so
  * a second click on the same button opens the card again after the reader folded it.
  */
 export const OpenRequestContext = createContext<{ headingId: string | null; n: number }>({ headingId: null, n: 0 });
+/** The icon beside each heading. Each one says something about the card, in the Halloween spirit. */
+const SECTION_ICONS: Record<SectionId, IconName> = {
+  header: "ghost",
+  score: "bolt",
+  cause: "skull",
+  signals: "search",
+  timeline: "chart",
+  vitals: "pulse",
+  purpose: "cloud",
+  broke: "wrench",
+  steps: "wand",
+  forks: "fork",
+  community: "candle",
+  ecosystem: "package",
+  plan: "scroll",
+  alternatives: "door",
+  evidence: "scroll",
+};
+/** Pastel fills for a card in the light case file. At night every card is the same dark violet. */
+const TONES = {
+  yellow: "bg-[#ffe45c] dark:bg-paper-light",
+  lavender: "bg-[#d9c9f5] dark:bg-paper-light",
+  mint: "bg-[#bfe8c8] dark:bg-paper-light",
+} as const;
+/** Pastel fills for the icon badges in the light case file. At night every badge is the same violet. */
+const ICON_TINTS = ["bg-[#bfe3e4]", "bg-[#ffe45c]", "bg-[#d9c9f5]", "bg-[#bfe8c8]", "bg-[#ffc7b0]"] as const;
+/** An `expandable` card shows this much of its content, about eight lines, and offers "Show more" for the rest. */
+export const PREVIEW_HEIGHT_PX = 224;
 /**
  * A report section: a heading, the ghost guide's note, then the content. Featured sections get a rust frame.
- * A `collapsible` section folds into a bar on a phone and opens with a tap. On a larger screen it is always open.
+ * - A `collapsible` section folds into a bar on a phone and opens with a tap. On a larger screen it is always open.
+ * - An `expandable` section shows a preview when its content is long. "Show more" opens the card across the whole
+ *   row of the grid, and "Show less" puts it back. On a phone the fold above does this job, so it does nothing there.
  */
 export function Section({
   id,
@@ -20,6 +52,8 @@ export function Section({
   className = "",
   compact = false,
   collapsible = false,
+  expandable = false,
+  tone,
   children,
 }: {
   id: SectionId;
@@ -31,6 +65,10 @@ export function Section({
   compact?: boolean;
   /** Folds into a bar on a phone. The server renders it open, so nothing is hidden without JavaScript. */
   collapsible?: boolean;
+  /** Shows a preview of long content and a "Show more" button. The server renders it all, so nothing is hidden without JavaScript. */
+  expandable?: boolean;
+  /** A pastel fill for the card in the light case file. At night every card is the same dark violet. */
+  tone?: keyof typeof TONES;
   children: ReactNode;
 }) {
   const headingId = `section-${id}`;
@@ -40,9 +78,34 @@ export function Section({
   const [userOpen, setUserOpen] = useState(false);
   const foldable = collapsible && phone;
   const folded = foldable && !userOpen;
+  const previewable = expandable && !phone;
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [tooLong, setTooLong] = useState(false);
+  const [wide, setWide] = useState(false);
   useEffect(() => {
-    if (request.headingId === headingId) setUserOpen(true);
+    if (request.headingId === headingId) {
+      setUserOpen(true);
+    }
   }, [request, headingId]);
+  // Measure the content as it naturally is. It is measured only while the card is narrow, because a wide card is
+  // shorter and would read as "not long" and take the button away from a reader who just opened it.
+  useLayoutEffect(() => {
+    const el = contentRef.current;
+    if (!previewable || !el || wide) return;
+    const measure = () => setTooLong(el.scrollHeight > PREVIEW_HEIGHT_PX + 8);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const resize = new ResizeObserver(measure);
+    resize.observe(el);
+    // Text that types itself in, or content that loads later, changes the content without changing its box once it is cut.
+    const changes = typeof MutationObserver === "undefined" ? null : new MutationObserver(measure);
+    changes?.observe(el, { childList: true, subtree: true, characterData: true });
+    return () => {
+      resize.disconnect();
+      changes?.disconnect();
+    };
+  }, [previewable, wide]);
+  const clamped = previewable && tooLong && !wide;
   const featured = id === "cause" || id === "score" || id === "steps";
   const titleNode = featured ? <span className="marked px-1">{title}</span> : title;
   return (
@@ -51,12 +114,13 @@ export function Section({
       data-section={id}
       data-emphasis={featured ? "featured" : "standard"}
       data-folded={folded ? "true" : undefined}
-      className={`scroll-mt-24 min-w-0 overflow-hidden rounded-sm border-2 bg-paper-light shadow-card ${
+      data-wide={previewable && wide && tooLong ? "true" : undefined}
+      className={`scroll-mt-40 min-w-0 overflow-hidden rounded-[1.25rem] border-[length:var(--frame-width)] ${tone ? TONES[tone] : "bg-paper-light"} shadow-card ${
         compact ? "p-4" : "p-5 sm:p-6"
-      } ${featured ? "border-rust" : "border-line-strong"} ${className}`}
+      } ${featured ? "border-rust" : "border-line-strong"} ${className} ${previewable && wide && tooLong ? "md:col-span-full" : ""}`}
     >
-      <div className={`flex items-center gap-3 ${folded ? "" : "border-b-2 border-dashed border-line pb-2"}`}>
-        {featured && <span aria-hidden="true" className={`w-2 bg-rust ${compact ? "h-6" : "h-7"}`} />}
+      <div className={`flex items-center gap-3 ${folded ? "" : "border-b-[3px] border-dashed border-line pb-2.5 dark:border-b dark:border-dotted dark:border-line-strong"}`}>
+        <IconBadge name={SECTION_ICONS[id]} tint={ICON_TINTS[SECTION_IDS.indexOf(id) % ICON_TINTS.length]} />
         <h2 id={headingId} className={`min-w-0 flex-1 font-typewriter font-bold text-ink ${compact ? "text-xl" : "text-2xl sm:text-[1.7rem]"}`}>
           {foldable ? (
             <button
@@ -80,7 +144,36 @@ export function Section({
         <div className={compact ? "mt-3" : "mt-4"}>
           <GhostGuide section={id} status={status} compact={compact} />
         </div>
-        <div className={compact ? "mt-4" : "mt-5"}>{children}</div>
+        <div className={`relative ${compact ? "mt-4" : "mt-5"}`}>
+          {/* Cut-off content is switched off (inert), so a keyboard never lands on a link you cannot see. */}
+          <div
+            ref={contentRef}
+            inert={clamped}
+            data-preview={clamped ? "true" : undefined}
+            style={clamped ? { maxHeight: PREVIEW_HEIGHT_PX } : undefined}
+            className={clamped ? "overflow-hidden" : undefined}
+          >
+            {children}
+          </div>
+          {clamped && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-paper-light to-transparent"
+            />
+          )}
+        </div>
+        {previewable && tooLong && (
+          <button
+            type="button"
+            aria-expanded={wide}
+            aria-controls={bodyId}
+            onClick={() => setWide((w) => !w)}
+            className={`mt-3 ${MORE_PILL}`}
+          >
+            {wide ? SHOW_LESS : SHOW_MORE}
+            <span aria-hidden="true">{wide ? "\u25c2" : "\u25b8"}</span>
+          </button>
+        )}
       </div>
     </section>
   );

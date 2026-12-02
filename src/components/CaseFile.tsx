@@ -9,11 +9,11 @@ export function CaseFile({ tab, children, className = "" }: { tab: string; child
     <div className={`relative mt-7 ${className}`}>
       <span
         aria-hidden="true"
-        className="absolute -top-7 left-4 rounded-t-md border-2 border-b-0 border-line-strong bg-tab px-4 py-1 font-typewriter text-xs font-bold uppercase tracking-[0.18em] text-tab-ink"
+        className="absolute -top-7 left-4 rounded-t-xl border-[length:var(--frame-width)] border-b-0 border-line-strong bg-tab px-4 py-1 font-typewriter text-xs font-bold uppercase tracking-[0.18em] text-tab-ink"
       >
         {tab}
       </span>
-      <div className="rounded-sm rounded-tl-none border-2 border-line-strong bg-paper-light px-5 py-6 shadow-card sm:px-8 sm:py-8">
+      <div className="rounded-[1.25rem] rounded-tl-none border-[length:var(--frame-width)] border-line-strong bg-paper-light px-5 py-6 shadow-card sm:px-8 sm:py-8">
         {children}
       </div>
     </div>

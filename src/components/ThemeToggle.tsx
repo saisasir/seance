@@ -54,7 +54,7 @@ export function ThemeToggle() {
   }
 
   return (
-    <div className="flex flex-col items-end gap-2">
+    <div className="flex flex-col-reverse items-end gap-2">
       <button
         type="button"
         role="switch"

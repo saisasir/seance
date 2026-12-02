@@ -23,7 +23,7 @@ export function GhostGuide({ section, status = "dead", compact = false }: { sect
     <div className={`flex items-start ${compact ? "gap-2" : "gap-2.5 sm:gap-3"}`} data-ghost={section}>
       <GhostIcon className={`shrink-0 text-ink ${compact ? "mt-0.5 size-6" : "mt-1 size-8 sm:mt-0.5 sm:size-10"}`} />
       <p
-        className={`min-w-0 rounded-sm border border-line-strong bg-marker italic text-ink shadow-card ${
+        className={`min-w-0 rounded-2xl border border-line-strong bg-white dark:bg-marker italic text-ink shadow-card ${
           compact ? "px-2 py-1 text-xs leading-snug" : "px-3 py-2 text-sm leading-relaxed sm:px-4"
         }`}
       >

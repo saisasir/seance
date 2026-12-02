@@ -33,10 +33,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           Skip to content
         </a>
         <HalloweenScenery />
-        <div className="relative z-10 mx-auto flex w-full max-w-4xl justify-end px-4 pt-4 sm:px-6">
+        <div className="fixed bottom-3 right-3 z-40">
           <ThemeToggle />
         </div>
-        <main id="main" tabIndex={-1} className="relative z-10 mx-auto w-full max-w-4xl px-4 py-6 outline-none sm:px-6 sm:py-8 lg:py-10">
+        <main id="main" tabIndex={-1} className="relative z-10 mx-auto w-full max-w-4xl px-4 pb-24 pt-6 outline-none sm:px-6 sm:pt-8 lg:pt-10">
           {children}
         </main>
       </body>
