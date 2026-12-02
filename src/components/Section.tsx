@@ -157,12 +157,15 @@ export function Section({
       data-emphasis={featured ? "featured" : "standard"}
       data-wide={openWide ? "true" : undefined}
       className={`scroll-mt-40 min-w-0 overflow-hidden rounded-[1.25rem] border-[length:var(--frame-width)] ${tone ? TONES[tone] : "bg-paper-light"} shadow-card ${
-        compact ? "p-4" : "p-5 sm:p-6"
+        compact ? "p-3 sm:p-4" : "p-4 sm:p-6"
       } ${featured ? "border-rust" : "border-ink dark:border-line-strong"} ${openWide ? `${withoutColumnSpans(className)} col-span-full` : className}`}
     >
-      <div className="flex items-center gap-3 border-b-[3px] border-dashed border-line pb-2.5 dark:border-b dark:border-dotted dark:border-line-strong">
+      <div className="flex flex-col items-start gap-1.5 border-b-[3px] border-dashed border-line pb-2.5 sm:flex-row sm:items-center sm:gap-3 dark:border-b dark:border-dotted dark:border-line-strong">
         <IconBadge name={SECTION_ICONS[id]} tint={ICON_TINTS[SECTION_IDS.indexOf(id) % ICON_TINTS.length]} />
-        <h2 id={headingId} className={`min-w-0 flex-1 font-typewriter font-bold text-ink ${compact ? "text-xl" : "text-2xl sm:text-[1.7rem]"}`}>
+        <h2
+          id={headingId}
+          className={`w-full min-w-0 font-typewriter font-bold text-ink [overflow-wrap:anywhere] sm:w-auto sm:flex-1 ${compact ? "text-base sm:text-xl" : "text-xl sm:text-[1.7rem]"}`}
+        >
           {titleNode}
         </h2>
       </div>

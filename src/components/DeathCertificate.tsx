@@ -113,7 +113,7 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
       <span className="font-typewriter font-bold">
         {copy.scoreTitle} {vitals.revival.score}/100
       </span>
-      <span>
+      <span className="hidden sm:inline">
         {copy.timeLabel}: {when.date}
       </span>
     </div>

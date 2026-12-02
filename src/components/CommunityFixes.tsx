@@ -102,7 +102,7 @@ function FindingList({ heading, findings, testId }: { heading: string; findings:
       <h3 className="font-typewriter text-lg font-bold">{heading}</h3>
       <ul className="mt-3 grid grid-cols-2 items-stretch gap-3 lg:grid-cols-3" data-testid={testId}>
         {findings.map((f) => (
-          <li key={f.id} data-finding={f.id} className="min-w-0 rounded-xl border-2 border-ink bg-paper p-3 text-sm dark:border dark:border-line-strong">
+          <li key={f.id} data-finding={f.id} className="min-w-0 break-words rounded-xl border-2 border-ink bg-paper p-3 text-sm [overflow-wrap:anywhere] dark:border dark:border-line-strong">
             <FindingCard finding={f} />
           </li>
         ))}
@@ -122,7 +122,7 @@ function FindingCard({ finding: f }: { finding: CommunityFinding }) {
           <span className="sr-only"> on GitHub (opens in a new tab)</span>
         </a>
       </p>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-xs">
+      <dl className="grid grid-cols-1 gap-y-0.5 text-xs sm:grid-cols-[auto_1fr] sm:gap-x-2 sm:gap-y-1 [&_dd]:min-w-0 [&_dd]:[overflow-wrap:anywhere] [&_dd]:mb-1 sm:[&_dd]:mb-0">
         <dt className="font-bold text-ink-soft">{f.kind === "pull" ? "Opened by" : "Owner"}</dt>
         <dd className="break-words">{f.author ?? "unknown"}</dd>
         <dt className="font-bold text-ink-soft">{dateLabel}</dt>
@@ -142,7 +142,7 @@ function FindingCard({ finding: f }: { finding: CommunityFinding }) {
           </>
         )}
         <dt className="font-bold text-ink-soft">Evidence ID</dt>
-        <dd className="font-mono">{f.id}</dd>
+        <dd className="break-all font-mono">{f.id}</dd>
       </dl>
       <p className="break-words">
         <span className="font-bold">What changed: </span>

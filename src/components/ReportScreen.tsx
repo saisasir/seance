@@ -48,6 +48,8 @@ export function ReportScreen({ owner, repo }: { owner: string; repo: string }) {
         </nav>
         <ReportView owner={owner} repo={repo} onHome={() => router.replace("/")} />
         <PumpkinPatch className="mt-2 justify-center" />
+        {/* Room under the last group, so the More button can scroll it up to the bar like every other button. */}
+        <div aria-hidden="true" className="h-[28vh]" />
       </div>
     </ReportBarProvider>
   );
