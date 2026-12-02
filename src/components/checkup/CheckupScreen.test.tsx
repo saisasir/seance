@@ -245,3 +245,23 @@ describe("CheckupScreen: the rest of the page", () => {
     expect(JSON.parse(String(fetchMock.mock.calls[0]![1]?.body))).toMatchObject({ githubUrl: "https://github.com/acme/app" });
   });
 });
+
+describe("CheckupScreen: small screens", () => {
+  it("puts the wide table in its own labelled scroll region that holds its hidden text, with a hint for phones", async () => {
+    const user = userEvent.setup();
+    stubFetch(ndjsonResponse([startEvent(2), ...GOOD.map((r) => ({ type: "package" as const, row: r })), doneEvent(GOOD)]));
+    const { container } = render(<CheckupScreen />);
+    await paste(user);
+    await user.click(screen.getByRole("button", { name: "Scan" }));
+    await screen.findAllByTestId("checkup-row");
+    const box = screen.getByTestId("checkup-table-scroll");
+    // "relative" keeps the screen-reader-only text inside the box. Without it that text stretched a 375px page to 579px.
+    expect(box.className).toContain("relative");
+    expect(box.className).toContain("overflow-x-auto");
+    expect(box.getAttribute("role")).toBe("region");
+    expect(box.getAttribute("aria-label")).toMatch(/scroll sideways/i);
+    expect(box.getAttribute("tabindex")).toBe("0");
+    expect(screen.getByTestId("checkup-scroll-hint").className).toContain("sm:hidden");
+    await expectNoA11yViolations(container);
+  });
+});

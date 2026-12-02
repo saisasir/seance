@@ -249,7 +249,8 @@ export function CheckupResults({ state }: { state: CheckupState }) {
           {state.rows.length === 0 ? "No packages have been read yet." : `No packages are classed ${filter}. Choose another class, or All.`}
         </p>
       ) : (
-        <div className="overflow-x-auto">
+        <>
+        <div className="relative overflow-x-auto" data-testid="checkup-table-scroll" tabIndex={0} role="region" aria-label="Dependencies table. Scroll sideways to see every column on a small screen.">
           <table className="w-full min-w-[40rem] border-collapse text-left">
             <caption className="sr-only">Dependencies, their health class, recommendation and reasons</caption>
             <thead>
@@ -269,6 +270,8 @@ export function CheckupResults({ state }: { state: CheckupState }) {
             </tbody>
           </table>
         </div>
+        <p className="mt-2 text-sm text-ink-soft sm:hidden" data-testid="checkup-scroll-hint">Swipe the table sideways to see every column.</p>
+        </>
       )}
       <Actions state={state} />
     </div>
