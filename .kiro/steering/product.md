@@ -25,7 +25,7 @@ Developers deciding whether to depend on, fork, or revive an old project.
 - No login, no database.
 - Pages: one input page, one report page. A third page, `/checkup` for dependency lists, is built. No others.
 - Reject any feature that adds accounts, payments, or background jobs.
-- Never store user input (URLs or pasted manifests) beyond the in-memory caches that already exist.
+- Never store user input (URLs or pasted manifests) beyond the in-memory caches that already exist. The one exception is the check-up's lookup caches (deps.dev, OSV and npm answers keyed by package name and version, bounded and in memory, one to six hours). They hold public package names and versions only, never the pasted file, and private or local packages are never looked up.
 
 ## Honesty rule
 The app must never invent facts. If data is missing, show "unknown" instead of guessing. This applies to AI-generated text as well as GitHub data.

@@ -20,6 +20,8 @@ type Pkg = {
   repo?: string | null;
   /** deps.dev answers 404 */
   unknown?: boolean;
+  /** deps.dev verified the link to the source repository. Default false: a link the publisher declared. */
+  verified?: boolean;
   /** OSV advisory IDs by version */
   vulns?: Record<string, string[]>;
   maintained?: number;
@@ -58,7 +60,7 @@ function makeFetch(world: World, options: { osvDown?: boolean; depsDown?: boolea
           if (!p || p.unknown) return new Response("{}", { status: 404 });
           const latest = p.latest ?? "2.0.0";
           if (pkgMatch[3] !== undefined) {
-            return json(p.repo === null ? {} : { relatedProjects: [{ projectKey: { id: `github.com/acme/${p.repo ?? name}` }, relationType: "SOURCE_REPO", relationProvenance: "UNVERIFIED_METADATA" }] });
+            return json(p.repo === null ? {} : { relatedProjects: [{ projectKey: { id: `github.com/acme/${p.repo ?? name}` }, relationType: "SOURCE_REPO", relationProvenance: p.verified === true ? "VERIFIED_METADATA_USER" : "UNVERIFIED_METADATA" }] });
           }
           return json({
             versions: [
@@ -257,8 +259,14 @@ describe("scan: deep checks", () => {
     expect(row.class).toBe("Healthy");
   });
   it("a complete repository is Finished-Stable, even with an old release", async () => {
-    const b = build({ a: { repo: "a", published: 2000 } }, { vitals: () => vitalsOf({ status: "complete" }) });
+    const b = build({ a: { repo: "a", verified: true, published: 2000 } }, { vitals: () => vitalsOf({ status: "complete" }) });
     expect(finalRows(await run(b.service, manifest({ a: "^1.0.0" }))).get("a")).toMatchObject({ class: "Finished-Stable", recommendation: "Keep" });
+  });
+  it("a complete repository that deps.dev did not verify is not Finished-Stable, and the row says why", async () => {
+    const b = build({ a: { repo: "a", published: 2000 } }, { vitals: () => vitalsOf({ status: "complete" }) });
+    const row = finalRows(await run(b.service, manifest({ a: "^1.0.0" }))).get("a");
+    expect(row?.class).not.toBe("Finished-Stable");
+    expect(row?.reasons.join(" ")).toContain("did not verify it");
   });
 });
 

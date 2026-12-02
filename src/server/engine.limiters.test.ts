@@ -59,3 +59,19 @@ describe("engine rate limiters", () => {
     expect(partsLimiter.check("1.2.3.4").allowed).toBe(true);
   });
 });
+
+describe("shared ceilings, so a rotated x-forwarded-for cannot drain the GitHub token", () => {
+  it("limits the report sections to 120 a minute across all callers", () => {
+    const { partsLimiter } = engine();
+    for (let i = 0; i < 120; i++) expect(partsLimiter.check(`10.1.${Math.floor(i / 20)}.${i % 20}`).allowed).toBe(true);
+    expect(partsLimiter.check("10.9.9.9").allowed).toBe(false);
+  });
+  it("limits dependency check-ups to 3 a minute for one caller and 5 across all callers", () => {
+    const { checkupLimiter } = engine();
+    for (let i = 0; i < 3; i++) expect(checkupLimiter.check("1.2.3.4").allowed).toBe(true);
+    expect(checkupLimiter.check("1.2.3.4").allowed).toBe(false);
+    expect(checkupLimiter.check("5.6.7.8").allowed).toBe(true);
+    expect(checkupLimiter.check("5.6.7.9").allowed).toBe(true);
+    expect(checkupLimiter.check("5.6.7.10").allowed).toBe(false);
+  });
+});

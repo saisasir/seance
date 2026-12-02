@@ -78,3 +78,13 @@ describe("TRIAGE.md", () => {
     );
   });
 });
+
+describe("mdText: protocol-relative shapes", () => {
+  it("breaks a // that is followed by a letter or digit (found by a property run, seed 360801835)", () => {
+    expect(mdText("//A")).not.toMatch(/\/\/[a-z0-9]/i);
+    expect(mdText("see //host/x and //1")).not.toMatch(/\/\/[a-z0-9]/i);
+  });
+  it("leaves ordinary version specs readable", () => {
+    expect(mdText("^1.2.3")).toBe("^1.2.3");
+  });
+});

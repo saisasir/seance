@@ -22,7 +22,8 @@ export function mdText(input: string): string {
     .map((part, i) => (i % 2 === 1 ? part : stripLinks(part)))
     .join("");
   // "@" would let a Markdown renderer turn "name@host.tld" into a mailto link.
-  return cleaned.replace(/@/g, " at ").replace(MD_SPECIAL, (c) => (c === "<" ? "&lt;" : c === ">" ? "&gt;" : c === "&" ? "&amp;" : `\\${c}`));
+  // "//name" is the shape of a protocol-relative address. Nothing would render it as a link, but a zero-width space breaks the pair so no such shape survives.
+  return cleaned.replace(/\/\/(?=[a-z0-9])/gi, "/\u200b/").replace(/@/g, " at ").replace(MD_SPECIAL, (c) => (c === "<" ? "&lt;" : c === ">" ? "&gt;" : c === "&" ? "&amp;" : `\\${c}`));
 }
 
 /** A package name as a code span, or a plain note when it is not a valid registry name. */

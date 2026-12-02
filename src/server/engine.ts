@@ -110,7 +110,15 @@ export function createEngine(options: { env: ServerEnv; fetch: FetchFn; savedRep
    * Shared by the /api/report/* sections, separate from the autopsy limit. 20 a minute per IP: one uncached community
    * request can cost about 20 GitHub calls (9 for the vital signs on another instance, 11 of its own).
    */
-  const partsLimiter = new SlidingWindowRateLimiter(20, 60 * 1000);
+  const partsPerIp = new SlidingWindowRateLimiter(20, 60 * 1000);
+  /** A caller can rotate x-forwarded-for, so there is also a ceiling across all callers (checked second, like the plan limiter). */
+  const partsShared = new SlidingWindowRateLimiter(120, 60 * 1000);
+  const partsLimiter = {
+    check(ip: string): RateLimitDecision {
+      const own = partsPerIp.check(ip);
+      return own.allowed ? partsShared.check("all-callers") : own;
+    },
+  };
 
   /** The dependency check-up (.kiro/specs/dependency-checkup): deps.dev, OSV and npm, with a few GitHub calls for the riskiest packages. */
   const checkup = createCheckupService({
@@ -122,11 +130,12 @@ export function createEngine(options: { env: ServerEnv; fetch: FetchFn; savedRep
     community,
   });
   /**
-   * A scan makes up to a few hundred requests, so it has tight limits: 3 a minute per IP, and 12 a minute across all
-   * callers (a caller can rotate its x-forwarded-for header). The shared ceiling is checked second, like the plan limiter.
+   * A scan makes up to a few hundred requests, and up to 130 of them go to GitHub, so it has tight limits: 3 a minute
+   * per IP, and 5 a minute across all callers (a caller can rotate its x-forwarded-for header). The shared ceiling is
+   * checked second, like the plan limiter. At 5 scans a minute the GitHub token's hourly allowance lasts several minutes, not seconds.
    */
   const checkupPerIp = new SlidingWindowRateLimiter(3, 60 * 1000);
-  const checkupShared = new SlidingWindowRateLimiter(12, 60 * 1000);
+  const checkupShared = new SlidingWindowRateLimiter(5, 60 * 1000);
   const checkupLimiter = {
     check(ip: string): RateLimitDecision {
       const own = checkupPerIp.check(ip);

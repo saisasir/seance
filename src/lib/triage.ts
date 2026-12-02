@@ -44,6 +44,8 @@ export type PackageFacts = {
   /** The Scorecard Maintained check, 0 to 10. Null when unknown. */
   maintainedScore: number | null;
   sourceRepoKnown: boolean;
+  /** True when deps.dev verified the link to the source repository. A declared, unverified link can only add bad news. */
+  sourceRepoVerified: boolean;
   deep: DeepFacts;
 };
 
@@ -106,6 +108,7 @@ function collectReasons(f: PackageFacts): { reasons: string[]; evidence: Evidenc
     if (d.archived) add("github", "The source repository is archived.");
     if (d.singleContributor === true) add("github", "One person made every human commit in the last 12 months.");
     if (d.activeFork === true) add("github", "A community fork with real changes exists.");
+    if (!f.sourceRepoVerified && (d.status === "alive" || d.status === "complete")) add("rules", "The source repository is declared by the package and deps.dev did not verify it, so its activity does not count as good news.");
   } else if (f.deep.state === "failed") add("rules", "The deep check failed, so repository activity is unknown.");
   else if (f.sourceRepoKnown) add("rules", "Not deep-checked: classified from registry data only.");
   else add("rules", "deps.dev lists no source repository, so repository activity is unknown.");
@@ -123,6 +126,8 @@ function decide(f: PackageFacts): Outcome {
   if (f.privateOrLocal) return { class: "Unknown", recommendation: null };
   const deep = f.deep.state === "done" ? f.deep : null;
   const fork = deep?.activeFork === true;
+  // Good news (alive, complete) is used only from a repository that deps.dev verified. Bad news is always used.
+  const goodDeep = f.sourceRepoVerified ? deep : null;
   const outcomes: Outcome[] = [];
 
   // 1. Deprecated, or the source repository is archived.
@@ -138,7 +143,7 @@ function decide(f: PackageFacts): Outcome {
     const high = isHigh(adv.severity);
     if (f.installedKnown && f.advisoriesLatest.state === "none") outcomes.push({ class: high ? "Critical" : "Watch", recommendation: "Upgrade" });
     else if (f.installedKnown && f.advisoriesLatest.state === "unknown") outcomes.push({ class: high ? "Critical" : "Watch", recommendation: "Monitor" });
-    else outcomes.push({ class: "Critical", recommendation: deep?.status === "dead" && fork ? "Adopt Fork" : deep?.status === "alive" ? "Monitor" : "Migrate" });
+    else outcomes.push({ class: "Critical", recommendation: deep?.status === "dead" && fork ? "Adopt Fork" : goodDeep?.status === "alive" ? "Monitor" : "Migrate" });
   }
 
   // 3. A dead source repository.
@@ -153,14 +158,14 @@ function decide(f: PackageFacts): Outcome {
   if (f.registry !== "known" || f.deprecatedInstalled === null || adv.state === "unknown") return { class: "Unknown", recommendation: null };
 
   // 5. Finished.
-  if (deep?.status === "complete") return { class: "Finished-Stable", recommendation: "Keep" };
+  if (goodDeep?.status === "complete") return { class: "Finished-Stable", recommendation: "Keep" };
 
   // 6. Decay evidence or a single contributor.
   const decay = (f.daysSinceLatestRelease !== null && f.daysSinceLatestRelease >= DECAY_DAYS) || (f.maintainedScore !== null && f.maintainedScore < LOW_MAINTAINED);
   if (decay || deep?.singleContributor === true) return { class: "Watch", recommendation: "Monitor" };
 
   // 7. Alive.
-  if (deep?.status === "alive") return { class: "Healthy", recommendation: "Keep" };
+  if (goodDeep?.status === "alive") return { class: "Healthy", recommendation: "Keep" };
 
   // 8. Registry data only.
   if (f.daysSinceLatestRelease === null) return { class: "Unknown", recommendation: null };

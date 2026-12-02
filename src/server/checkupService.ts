@@ -231,6 +231,7 @@ export function createCheckupService(deps: CheckupServiceDeps): CheckupService {
         daysSinceLatestRelease: f.daysSinceLatestRelease,
         maintainedScore: f.maintained,
         sourceRepoKnown: f.repo !== null,
+        sourceRepoVerified: f.repoVerified,
         deep: { state: "not-checked" },
       };
       out.push({ fast: f, facts, advisoryIds: checked.ids.slice(0, 10) });

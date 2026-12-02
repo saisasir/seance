@@ -14,6 +14,7 @@ const clean: PackageFacts = {
   daysSinceLatestRelease: 30,
   maintainedScore: 7,
   sourceRepoKnown: true,
+  sourceRepoVerified: true,
   deep: { state: "not-checked" },
 };
 const facts = (o: Partial<PackageFacts>): PackageFacts => ({ ...clean, ...o });
@@ -136,6 +137,7 @@ const arbFacts: fc.Arbitrary<PackageFacts> = fc.record({
   daysSinceLatestRelease: fc.option(fc.integer({ min: 0, max: 6000 }), { nil: null }),
   maintainedScore: fc.option(fc.integer({ min: 0, max: 10 }), { nil: null }),
   sourceRepoKnown: fc.boolean(),
+    sourceRepoVerified: fc.boolean(),
   deep,
 });
 
@@ -223,6 +225,47 @@ describe("properties", () => {
         expect(t.class).toBe("Unknown");
         expect(t.recommendation).toBeNull();
       }),
+    );
+  });
+});
+
+describe("a source repository that deps.dev did not verify", () => {
+  const unverified = { sourceRepoVerified: false } as const;
+  it("cannot make a package Healthy or Finished-Stable (the class comes from registry data only)", () => {
+    expect(r({ ...unverified, deep: done({ status: "alive" }) })).toEqual(r({ ...unverified, deep: { state: "not-checked" } }));
+    expect(r({ ...unverified, deep: done({ status: "complete" }) })).toEqual(r({ ...unverified, deep: { state: "not-checked" } }));
+    expect(r({ ...unverified, deep: done({ status: "complete" }) })[0]).not.toBe("Finished-Stable");
+  });
+  it("says so in a reason, so the row does not look verified", () => {
+    const t = triage(facts({ ...unverified, deep: done({ status: "alive" }) }));
+    expect(t.reasons.join(" ")).toContain("did not verify it");
+  });
+  it("still counts bad news: a dead or archived repository, and a single contributor", () => {
+    expect(r({ ...unverified, deep: done({ status: "dead" }) })[0]).toBe("Critical");
+    expect(r({ ...unverified, deep: done({ archived: true }) })[0]).toBe("Critical");
+    expect(r({ ...unverified, deep: done({ singleContributor: true }) })).toEqual(["Watch", "Monitor"]);
+  });
+  it("verified alive is still Healthy", () => {
+    expect(r({ sourceRepoVerified: true, deep: done({ status: "alive" }) })).toEqual(["Healthy", "Keep"]);
+  });
+  it("P7: for any package, an unverified alive or complete repository gives the same class and recommendation as no deep check", () => {
+    fc.assert(
+      fc.property(
+        fc.record({
+          installedKnown: fc.boolean(),
+          daysSinceLatestRelease: fc.option(fc.integer({ min: 0, max: 4000 }), { nil: null }),
+          maintainedScore: fc.option(fc.integer({ min: 0, max: 10 }), { nil: null }),
+          deprecatedInstalled: fc.option(fc.boolean(), { nil: null }),
+          deprecatedLatest: fc.option(fc.boolean(), { nil: null }),
+          status: fc.constantFrom("alive" as const, "complete" as const),
+        }),
+        ({ status, ...rest }) => {
+          const base = facts({ ...rest, ...unverified });
+          const withDeep = triage({ ...base, deep: done({ status, singleContributor: false, activeFork: null }) });
+          const without = triage({ ...base, deep: { state: "not-checked" } });
+          return withDeep.class === without.class && withDeep.recommendation === without.recommendation;
+        },
+      ),
     );
   });
 });
