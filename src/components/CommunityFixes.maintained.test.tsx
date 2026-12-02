@@ -75,3 +75,17 @@ describe("community-maintained fork block", () => {
     expect(block.textContent).toContain(COMMUNITY_COPY.maintainedUnknown);
   });
 });
+
+describe("community-maintained fork block: how many forks were looked at", () => {
+  it("says how many forks were compared and that only the 5 most recently pushed are looked at", async () => {
+    show(reportOf(forkResult));
+    const note = await screen.findByTestId("community-maintained-compared");
+    expect(note.textContent).toContain(COMMUNITY_COPY.maintainedCompared(1));
+    expect(note.textContent).toContain("Only the 5 most recently pushed forks are looked at.");
+  });
+  it("says 0 forks were compared when none could be, and does not call that none found", async () => {
+    show(reportOf({ kind: "unavailable" } as never));
+    const note = await screen.findByTestId("community-maintained-compared");
+    expect(note.textContent).toContain(COMMUNITY_COPY.maintainedCompared(0));
+  });
+});

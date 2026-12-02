@@ -1,4 +1,4 @@
-﻿import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fakeGitHub, json, kindOf, status } from "../../test/fakeGitHub";
 import { repoMeta } from "../../test/fixtures";
 import { createGitHubClient, GitHubError } from "./github";
@@ -85,5 +85,15 @@ describe("a transient GitHub answer is retried, up to twice", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("one time limit covers every try (reliability-retry, Requirement 2.3)", () => {
+  it("sends all three tries of a request with the same abort signal, so retries cannot stretch the 10 seconds", async () => {
+    const gh = fakeGitHub({ repo: status(503) });
+    await createGitHubClient({ fetch: gh.fetch, retryDelayMs: 0 }).fetchSnapshot(REF).catch((e: unknown) => e);
+    const signals = gh.calls.filter((c) => kindOf(c.url) === "repo").map((c) => c.init.signal);
+    expect(signals).toHaveLength(3);
+    expect(signals.every((s) => s !== undefined && s === signals[0])).toBe(true);
   });
 });

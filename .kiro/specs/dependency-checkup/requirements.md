@@ -52,7 +52,7 @@ It makes no change to `/api/autopsy`, the status rules or the Revival Score.
 ## Requirement 5: TRIAGE.md (`src/lib/triageMd.ts`)
 1. THE text SHALL be built by code. Every name and reason SHALL go through `textSafety` and Markdown escaping. Links SHALL go only to npmjs.com, pypi.org, github.com, osv.dev and deps.dev.
 ## Requirement 6: Server
-1. `POST /api/checkup` SHALL take `{ manifest, filename? }` or `{ githubUrl }`, validated by Zod, with a 256 KB body cap, 3 scans a minute per IP and a shared ceiling of 12 a minute, and SHALL stop when the client disconnects.
+1. `POST /api/checkup` SHALL take `{ manifest, filename? }` or `{ githubUrl }`, validated by Zod, with a 256 KB body cap, 3 scans a minute per IP and a shared ceiling of 5 a minute across all callers (changed from 12 on 2026-12-02 after a security review: a scan can cost up to 130 GitHub calls), and SHALL stop when the client disconnects.
 2. THE fast check SHALL run at most 6 requests at once. OSV queries SHALL go in batches of at most 100. Hosts: api.deps.dev, api.osv.dev, api.npmjs.org, api.github.com.
 3. A GitHub URL SHALL read only the root files `package.json`, `package-lock.json`, `requirements.txt` and `pyproject.toml`, at most 200 KB each.
 4. A failed source SHALL make that part unknown. It SHALL NOT fail the scan. Only an error with no usable manifest ends the stream with an `error` event.

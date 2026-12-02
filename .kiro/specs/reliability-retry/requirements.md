@@ -27,6 +27,9 @@ This feature adds no accounts, no database and no background jobs. It does not c
 4. After the last try the typed `RegistryError` SHALL keep its code (`RATE_LIMITED`, `UPSTREAM_ERROR` or `NETWORK_ERROR`) and status.
 5. A failure SHALL still never be cached.
 
+## Requirement 4: OSV (the POST helper)
+1. THE OSV batch query (`src/server/registryPost.ts`) SHALL follow Requirement 3 exactly: 429, 500, 502, 503, 504 and a dropped connection are tried again up to twice, a timeout, a 404, other 4xx and a bad body are not, and the same body is sent each time. A batch query only reads, so a retry is safe.
+
 ## Honesty and limits
 - A retry never changes what is reported. A source that still fails after the last try is "unavailable", as before.
 - The AI providers are not changed: their retry is about the content of an answer, not the connection.

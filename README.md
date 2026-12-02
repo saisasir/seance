@@ -117,7 +117,7 @@ npm run typecheck   # TypeScript, strict mode
 npm run build       # production build
 ```
 
-There are 141 test files and 2,391 tests, as of 2026-12-02, and `npm run lint` reports 0 errors. The tests never reach the network. GitHub, GitHub search and the AI providers are all replaced with fakes.
+There are 144 test files and 2,463 tests, as of 2026-12-02, and `npm run lint` reports 0 errors. The tests never reach the network. GitHub, GitHub search and the AI providers are all replaced with fakes.
 
 To check real repositories against the live GitHub API, run the benchmark. It needs `GITHUB_TOKEN` in `.env.local` or the shell. It makes no AI calls.
 

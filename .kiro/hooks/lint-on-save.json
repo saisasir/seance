@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "lint-on-save",
+      "trigger": "PostFileSave",
+      "description": "On save of a TypeScript file in src or test, run ESLint on that file and report only errors, each with a one-line fix.",
+      "matcher": "((^|[/\\\\])(src|test)[/\\\\].*\\.tsx?$)",
+      "action": {
+        "type": "agent",
+        "prompt": "A TypeScript file was just saved. Lint it.\n\n1. Run, from the workspace root: npx eslint \"<saved file path>\"\n2. If there are no errors, say nothing at all. Warnings are not reported.\n3. If there are errors, report ONLY the errors, one bullet each: `<file>:<line>` the rule name, what is wrong in one short line, and ONE line saying the most likely fix.\n4. If ESLint itself cannot run (config error), report that as one failure with a one-line suggestion.\n\nRules: do not edit any file, do not re-run in a loop, do not paste stack traces. Keep the whole report short."
+      }
+    }
+  ]
+}

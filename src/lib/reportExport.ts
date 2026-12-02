@@ -27,6 +27,10 @@ function repoLink(label: string, url: string | null): string {
   return url !== null && githubRepo.test(url) ? `[${mdLine(label)}](${url})` : mdLine(label);
 }
 
+/** Said in both files, so nobody mistakes the export for the whole report page. */
+export const NOT_INCLUDED =
+  "Community fixes, the ecosystem record, the project timeline and the recovery plan load separately on the report page and are not in this file. The recovery plan has its own download, RECOVERY_PLAN.md.";
+
 const unknownIfNull = (v: string | number | null | undefined): string => (v === null || v === undefined ? "unknown" : String(v));
 
 export function buildReportMd(report: Report, generatedAt: string): string {
@@ -89,16 +93,11 @@ export function buildReportMd(report: Report, generatedAt: string): string {
       "",
     );
   }
-  lines.push(
-    "## Not in this file",
-    "",
-    "Community fixes, the ecosystem record, the project timeline and the recovery plan load separately on the report page. The recovery plan has its own download, RECOVERY_PLAN.md.",
-    "",
-  );
+  lines.push("## Not in this file", "", NOT_INCLUDED, "");
   return lines.join("\n");
 }
 
 /** The report as JSON, with a version and a time. The report was already validated by the schema that produced it. */
 export function buildReportJson(report: Report, generatedAt: string): string {
-  return `${JSON.stringify({ exportVersion: EXPORT_VERSION, generatedAt, source: "seance", report }, null, 2)}\n`;
+  return `${JSON.stringify({ exportVersion: EXPORT_VERSION, generatedAt, source: "seance", notIncluded: NOT_INCLUDED, report }, null, 2)}\n`;
 }

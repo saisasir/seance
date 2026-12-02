@@ -6,6 +6,7 @@
 | `src/lib/backoff.ts` (new) | `backoffDelayMs`, `parseRetryAfterMs`, `retryWaitMs`. Pure: the random number and the clock are parameters. |
 | `src/server/github.ts` | The `retried` flag became a counter with `MAX_RETRIES = 2`. `retryDelayMs` (default 300) is the first wait. |
 | `src/server/registryHttp.ts` | New `send()` wraps the request in the retry loop. `getJson` calls `send()`. New option `retryDelayMs` (default 300). |
+| `src/server/registryPost.ts` | The POST twin of `registryHttp.ts`, for OSV. Same retry rules, tested in `registryPost.retry.test.ts`. |
 | `src/server/depsDev.ts`, `npmDownloads.ts` | Pass `retryDelayMs` through, so tests can set 0. |
 
 ## Correctness properties

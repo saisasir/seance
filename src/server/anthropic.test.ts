@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { validAutopsy, vitalsFixture } from "../../test/fixtures";
 import { SYSTEM_PROMPT, unescapeUntrusted } from "@/lib/autopsyPrompt";
 import { messageFor, type AiFailureReason } from "@/lib/errors";
-import { createAnthropicClient, modelOptions } from "./anthropic";
+import { AnthropicError, createAnthropicClient, modelOptions } from "./anthropic";
 import { createAutopsyGenerator } from "./autopsyService";
 import type { FetchFn } from "./github";
 
@@ -264,5 +264,33 @@ describe("request shape", () => {
     ["some-future-model", {}],
   ])("modelOptions(%s)", (model, expected) => {
     expect(modelOptions(model)).toEqual(expected);
+  });
+});
+
+describe("a request's own timeoutMs (recovery plan)", () => {
+  const REQUEST = { system: "You are a JSON API.", messages: [{ role: "user" as const, content: "Write the report." }] };
+  // Answers after 60 ms unless the request is aborted first.
+  const slow: FetchFn = (_url, init) =>
+    new Promise((resolve, reject) => {
+      const timer = setTimeout(() => resolve(Response.json({ id: "m", type: "message", role: "assistant", model: MODEL, content: [{ type: "text", text: "{}" }], stop_reason: "end_turn", usage: {} })), 60);
+      init.signal?.addEventListener("abort", () => {
+        clearTimeout(timer);
+        reject(init.signal?.reason);
+      });
+    });
+  const client = (timeoutMs: number) => createAnthropicClient({ fetch: slow, apiKey: API_KEY, model: MODEL, timeoutMs });
+  const reasonOf = async (p: Promise<unknown>) => {
+    const e = await p.then(() => undefined, (reason: unknown) => reason);
+    if (!(e instanceof AnthropicError)) throw new Error(`expected AnthropicError, got ${String(e)}`);
+    return e.reason;
+  };
+  it("replaces the client's timeout when it is longer", async () => {
+    expect((await client(10).complete({ ...REQUEST, timeoutMs: 5000 })).text).toBe("{}");
+  });
+  it("uses the client's timeout when the request gives none", async () => {
+    expect(await reasonOf(client(10).complete(REQUEST))).toBe("timeout");
+  });
+  it("replaces the client's timeout when it is shorter", async () => {
+    expect(await reasonOf(client(5000).complete({ ...REQUEST, timeoutMs: 10 }))).toBe("timeout");
   });
 });

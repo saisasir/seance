@@ -131,7 +131,9 @@ function MaintainedForks({ report }: { report: CommunityReport }) {
           ))}
         </ul>
       )}
-      <p className="mt-2 text-xs text-ink-soft">{COMMUNITY_COPY.maintainedRule}</p>
+      <p className="mt-2 text-xs text-ink-soft" data-testid="community-maintained-compared">
+        {COMMUNITY_COPY.maintainedCompared(report.forks.compared.length)} {COMMUNITY_COPY.maintainedRule}
+      </p>
     </div>
   );
 }

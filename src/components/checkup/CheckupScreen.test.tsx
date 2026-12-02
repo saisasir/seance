@@ -1,9 +1,10 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { expectNoA11yViolations } from "../../../test/dom";
 import { doneEvent, ndjsonResponse, row, startEvent } from "../../../test/checkupFixtures";
 import { CHECKUP_ERRORS, INTERRUPTED, SEND_NOTICE } from "@/lib/checkupCopy";
+import { MAX_MANIFEST_BYTES } from "@/lib/manifest/types";
 import { downloadTextFile } from "../downloadFile";
 import { CheckupScreen } from "./CheckupScreen";
 
@@ -135,5 +136,112 @@ describe("CheckupScreen", () => {
     await user.click(screen.getByRole("button", { name: "Scan" }));
     await screen.findAllByTestId("checkup-row");
     await expectNoA11yViolations(container);
+  });
+});
+
+/** A File with the text() method that browsers have and jsdom lacks. */
+function withText(text: string, name: string, type: string): File {
+  const file = new File([text], name, { type });
+  Object.defineProperty(file, "text", { value: async () => text });
+  return file;
+}
+
+describe("CheckupScreen: the rest of the page", () => {
+  const scanned = async (user: ReturnType<typeof userEvent.setup>) => {
+    stubFetch(ndjsonResponse([startEvent(2), ...GOOD.map((r) => ({ type: "package" as const, row: r })), doneEvent(GOOD)]));
+    render(<CheckupScreen />);
+    await paste(user);
+    await user.click(screen.getByRole("button", { name: "Scan" }));
+    await screen.findAllByTestId("checkup-row");
+  };
+
+  it("filters the table by class, says when a class is empty, and shows all again", async () => {
+    const user = userEvent.setup();
+    await scanned(user);
+    const group = screen.getByRole("group", { name: "Filter by class" });
+    await user.click(within(group).getByRole("button", { name: /^Unknown \(1\)/ }));
+    const rows = screen.getAllByTestId("checkup-row");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.getAttribute("data-class")).toBe("Unknown");
+    await user.click(within(group).getByRole("button", { name: /^Critical \(0\)/ }));
+    expect(screen.queryAllByTestId("checkup-row")).toHaveLength(0);
+    expect(screen.getByText(/No packages are classed Critical/)).toBeTruthy();
+    await user.click(within(group).getByRole("button", { name: /^All \(2\)/ }));
+    expect(screen.getAllByTestId("checkup-row")).toHaveLength(2);
+  });
+
+  it("opens the detail of one package, with its evidence, and closes it again", async () => {
+    const user = userEvent.setup();
+    await scanned(user);
+    const button = screen.getAllByRole("button", { name: /^Details/ })[0]!;
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    await user.click(button);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(await screen.findByTestId("checkup-detail")).toBeTruthy();
+    await user.click(button);
+    expect(screen.queryByTestId("checkup-detail")).toBeNull();
+  });
+
+  it("sends includeDev when the dev-dependency box is ticked", async () => {
+    const user = userEvent.setup();
+    const fetchMock = stubFetch(ndjsonResponse([startEvent(1), { type: "package", row: GOOD[0]! }, doneEvent([GOOD[0]!])]));
+    render(<CheckupScreen />);
+    await paste(user);
+    await user.click(screen.getByLabelText("Also check dev dependencies"));
+    await user.click(screen.getByRole("button", { name: "Scan" }));
+    await screen.findAllByTestId("checkup-row");
+    expect(JSON.parse(String(fetchMock.mock.calls[0]![1]?.body))).toMatchObject({ includeDev: true });
+  });
+
+  it("refuses a file over 200 KB in the browser, with what to do next, and sends nothing", async () => {
+    const user = userEvent.setup();
+    const fetchMock = stubFetch();
+    render(<CheckupScreen />);
+    await user.click(screen.getByLabelText("Choose a file"));
+    const big = new File(["x".repeat(MAX_MANIFEST_BYTES + 1)], "package.json", { type: "application/json" });
+    await user.upload(screen.getByLabelText("Manifest file"), big);
+    expect((await screen.findByRole("alert")).textContent).toContain(CHECKUP_ERRORS.FILE_TOO_BIG);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses a file type it cannot read, with what to do next", async () => {
+    const user = userEvent.setup();
+    render(<CheckupScreen />);
+    await user.click(screen.getByLabelText("Choose a file"));
+    fireEvent.change(screen.getByLabelText("Manifest file"), { target: { files: [withText("hello", "notes.pdf", "application/pdf")] } });
+    expect((await screen.findByRole("alert")).textContent).toContain(CHECKUP_ERRORS.FILE_TYPE);
+  });
+
+  it("reads a small file in the browser and sends its text with the file name", async () => {
+    const user = userEvent.setup();
+    const fetchMock = stubFetch(ndjsonResponse([startEvent(1), { type: "package", row: GOOD[0]! }, doneEvent([GOOD[0]!])]));
+    render(<CheckupScreen />);
+    await user.click(screen.getByLabelText("Choose a file"));
+    fireEvent.change(screen.getByLabelText("Manifest file"), { target: { files: [withText(MANIFEST, "package.json", "application/json")] } });
+    await user.click(screen.getByRole("button", { name: "Scan" }));
+    await screen.findAllByTestId("checkup-row");
+    expect(JSON.parse(String(fetchMock.mock.calls[0]![1]?.body))).toMatchObject({ manifest: MANIFEST, filename: "package.json" });
+  });
+
+  it("refuses a GitHub address that is not a repository, before any request", async () => {
+    const user = userEvent.setup();
+    const fetchMock = stubFetch();
+    render(<CheckupScreen />);
+    await user.click(screen.getByLabelText("GitHub repository"));
+    await user.type(screen.getByLabelText("GitHub repository URL"), "https://example.com/x/y");
+    await user.click(screen.getByRole("button", { name: "Scan" }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/GitHub|github/);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("sends a valid GitHub address as githubUrl", async () => {
+    const user = userEvent.setup();
+    const fetchMock = stubFetch(ndjsonResponse([startEvent(1), { type: "package", row: GOOD[0]! }, doneEvent([GOOD[0]!])]));
+    render(<CheckupScreen />);
+    await user.click(screen.getByLabelText("GitHub repository"));
+    await user.type(screen.getByLabelText("GitHub repository URL"), "https://github.com/acme/app");
+    await user.click(screen.getByRole("button", { name: "Scan" }));
+    await screen.findAllByTestId("checkup-row");
+    expect(JSON.parse(String(fetchMock.mock.calls[0]![1]?.body))).toMatchObject({ githubUrl: "https://github.com/acme/app" });
   });
 });

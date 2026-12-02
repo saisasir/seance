@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fakeGitHub } from "../../test/fakeGitHub";
 import { createEngine } from "./engine";
+import { createUrlRouteHandler } from "./routeHandler";
 import { serverEnvSchema } from "./env";
 
 // community-fixes, Requirement 5.2: the report sections have their own limit, apart from the autopsy limit.
@@ -73,5 +74,34 @@ describe("shared ceilings, so a rotated x-forwarded-for cannot drain the GitHub 
     expect(checkupLimiter.check("5.6.7.8").allowed).toBe(true);
     expect(checkupLimiter.check("5.6.7.9").allowed).toBe(true);
     expect(checkupLimiter.check("5.6.7.10").allowed).toBe(false);
+  });
+});
+
+describe("the report-section routes use the shared report-section limiter (as instances.ts wires them)", () => {
+  const post = (ip: string) =>
+    new Request("http://localhost/api/report/x", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-forwarded-for": ip },
+      body: JSON.stringify({ url: "https://github.com/acme/widget" }),
+    });
+  const handlers = () => {
+    const e = engine();
+    return {
+      alternatives: createUrlRouteHandler({ name: "alternatives", run: (url) => e.alternatives.getAlternatives(url), limiter: e.partsLimiter, log: () => {} }),
+      timeline: createUrlRouteHandler({ name: "timeline", run: (url) => e.timeline.getTimeline(url), limiter: e.partsLimiter, log: () => {} }),
+    };
+  };
+  it("answers 429 with Retry-After to the 21st request from one caller across both routes", async () => {
+    const { alternatives, timeline } = handlers();
+    for (let i = 0; i < 10; i++) expect((await alternatives(post("7.7.7.7"))).status).not.toBe(429);
+    for (let i = 0; i < 10; i++) expect((await timeline(post("7.7.7.7"))).status).not.toBe(429);
+    const blocked = await alternatives(post("7.7.7.7"));
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers.get("retry-after")).not.toBeNull();
+  });
+  it("still serves a different caller", async () => {
+    const { timeline } = handlers();
+    for (let i = 0; i < 21; i++) await timeline(post("7.7.7.8"));
+    expect((await timeline(post("7.7.7.9"))).status).not.toBe(429);
   });
 });

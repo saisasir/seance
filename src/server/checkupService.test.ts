@@ -28,7 +28,8 @@ type Pkg = {
 };
 type World = Record<string, Pkg>;
 
-function makeFetch(world: World, options: { osvDown?: boolean; depsDown?: boolean } = {}) {
+type FetchOptions = { osvDown?: boolean; depsDown?: boolean; npmDown?: boolean; depsStatus?: number; osvStatus?: number; osvTimeout?: boolean };
+function makeFetch(world: World, options: FetchOptions = {}) {
   const urls: string[] = [];
   const bodies: string[] = [];
   let inFlight = 0;
@@ -43,13 +44,16 @@ function makeFetch(world: World, options: { osvDown?: boolean; depsDown?: boolea
     try {
       const u = new URL(url);
       if (u.host === "api.osv.dev" && u.pathname === "/v1/querybatch") {
+        if (options.osvTimeout) throw new DOMException("The operation timed out.", "TimeoutError");
+        if (options.osvStatus) return new Response("{}", { status: options.osvStatus });
         if (options.osvDown) return new Response("{}", { status: 500 });
         const { queries } = JSON.parse(init.body as string) as { queries: { package: { name: string }; version: string }[] };
         return json({ results: queries.map((q) => { const ids = world[q.package.name]?.vulns?.[q.version]; return ids ? { vulns: ids.map((id) => ({ id })) } : {}; }) });
       }
       if (u.host === "api.osv.dev" && u.pathname.startsWith("/v1/vulns/")) return json({ database_specific: { severity: "HIGH" } });
-      if (u.host === "api.npmjs.org") return json({ downloads: 1234 });
+      if (u.host === "api.npmjs.org") return options.npmDown ? new Response("{}", { status: 503 }) : json({ downloads: 1234 });
       if (u.host === "api.deps.dev") {
+        if (options.depsStatus) return new Response("{}", { status: options.depsStatus });
         if (options.depsDown) return new Response("{}", { status: 500 });
         const project = /^\/v3\/projects\/github\.com%2F([^%]+)%2F([^/:]+)$/.exec(u.pathname + (u.search ?? ""));
         if (project) return json({ scorecard: { checks: [{ name: "Maintained", score: world[project[2] as string]?.maintained ?? 8 }] } });
@@ -81,7 +85,7 @@ function makeFetch(world: World, options: { osvDown?: boolean; depsDown?: boolea
 const vitalsOf = (o: Partial<Pick<VitalSigns, "status" | "archived" | "activeForkCount" | "distinctContributors12m">> = {}) =>
   ({ status: "alive", archived: false, activeForkCount: 0, distinctContributors12m: 5, ...o }) as unknown as VitalSigns;
 
-function build(world: World, o: { fetchOptions?: { osvDown?: boolean; depsDown?: boolean }; vitals?: (url: string) => VitalSigns | null; adoptFork?: boolean; now?: () => number; deadlineMs?: number; repoFiles?: Record<string, string> } = {}) {
+function build(world: World, o: { fetchOptions?: FetchOptions; vitals?: (url: string) => VitalSigns | null; adoptFork?: boolean; now?: () => number; deadlineMs?: number; repoFiles?: Record<string, string> } = {}) {
   const f = makeFetch(world, o.fetchOptions);
   const getVitals = vi.fn(async (url: string) => {
     const v = o.vitals ? o.vitals(url) : vitalsOf();
@@ -295,5 +299,48 @@ describe("scan: a GitHub repository", () => {
   it("says so when the repository has no manifest, or GitHub does not answer", async () => {
     expect(await run(build({}).service, repo)).toEqual([{ type: "error", code: "NO_MANIFEST" }]);
     expect(await run(build({}).service, { kind: "github", url: "https://example.com/x/y", includeDev: false })).toEqual([{ type: "error", code: "INVALID_URL" }]);
+  });
+});
+
+describe("scan: every outside source can fail on its own, and the scan still finishes", () => {
+  const finishes = (events: CheckupEvent[]) => expect(events.at(-1)?.type).toBe("done");
+  it("npm downloads failing leaves the downloads unknown and does not change the class or end the scan", async () => {
+    const ok = build({ fresh: { repo: null } });
+    const down = build({ fresh: { repo: null } }, { fetchOptions: { npmDown: true } });
+    const a = finalRows(await run(ok.service, manifest({ fresh: "^2.0.0" }))).get("fresh")!;
+    const eventsDown = await run(down.service, manifest({ fresh: "^2.0.0" }));
+    const b = finalRows(eventsDown).get("fresh")!;
+    expect(a.weeklyDownloads).toBe(1234);
+    expect(b.weeklyDownloads).toBeNull();
+    expect(b.class).toBe(a.class);
+    finishes(eventsDown);
+  });
+  it("a deps.dev 429 that lasts gives Unknown with no recommendation, and the scan finishes", async () => {
+    const b = build({ fresh: {} }, { fetchOptions: { depsStatus: 429 } });
+    const events = await run(b.service, manifest({ fresh: "^2.0.0" }));
+    expect(finalRows(events).get("fresh")).toMatchObject({ class: "Unknown", recommendation: null });
+    finishes(events);
+  });
+  it("a package deps.dev does not know (404) is Unknown with no recommendation", async () => {
+    const b = build({ ghost: { unknown: true } });
+    const events = await run(b.service, manifest({ ghost: "^1.0.0" }));
+    expect(finalRows(events).get("ghost")).toMatchObject({ class: "Unknown", recommendation: null });
+    finishes(events);
+  });
+  it("an OSV 429 that lasts makes the advisories unknown, so the package is Unknown and says so", async () => {
+    const b = build({ fresh: { repo: null } }, { fetchOptions: { osvStatus: 429 } });
+    const events = await run(b.service, manifest({ fresh: "^2.0.0" }));
+    const row = finalRows(events).get("fresh")!;
+    expect(row.class).toBe("Unknown");
+    expect(row.reasons.join(" ")).toContain("are unknown: the OSV request failed");
+    finishes(events);
+  });
+  it("an OSV timeout makes the advisories unknown, never none", async () => {
+    const b = build({ fresh: { repo: null } }, { fetchOptions: { osvTimeout: true } });
+    const events = await run(b.service, manifest({ fresh: "^2.0.0" }));
+    const row = finalRows(events).get("fresh")!;
+    expect(row.class).toBe("Unknown");
+    expect(row.reasons.join(" ")).not.toContain("No advisories found");
+    finishes(events);
   });
 });

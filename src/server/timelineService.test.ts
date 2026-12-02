@@ -88,3 +88,30 @@ describe("timelineService", () => {
     expect(listCalls()).toHaveLength(0);
   });
 });
+
+describe("timelineService: each way GitHub can fail the release call", () => {
+  it.each([403, 404, 429, 502])("a %i gives an unavailable section, never 'no releases found', and is not cached", async (code) => {
+    const { service, log, listCalls } = setup(status(code));
+    const first = await service.getTimeline(URL_IN);
+    expect(first.ok && first.value).toMatchObject({ available: false, releases: [] });
+    expect(log.mock.calls.map((c) => String(c[0])).join("\n")).toContain("github: releases unavailable");
+    const afterFirst = listCalls().length;
+    await service.getTimeline(URL_IN);
+    expect(listCalls().length).toBeGreaterThan(afterFirst);
+  });
+  it("a dropped connection gives an unavailable section and does not end the request", async () => {
+    const { service } = setup((() => Promise.reject(new TypeError("fetch failed"))) as unknown as Reply);
+    const r = await service.getTimeline(URL_IN);
+    expect(r.ok && r.value).toMatchObject({ available: false, releases: [] });
+  });
+  it("a timeout gives an unavailable section", async () => {
+    const { service } = setup((() => Promise.reject(new DOMException("The operation timed out.", "TimeoutError"))) as unknown as Reply);
+    const r = await service.getTimeline(URL_IN);
+    expect(r.ok && r.value).toMatchObject({ available: false, releases: [] });
+  });
+  it("logs no response body", async () => {
+    const { service, log } = setup(() => new Response("secret body text", { status: 500 }));
+    await service.getTimeline(URL_IN);
+    expect(JSON.stringify(log.mock.calls)).not.toContain("secret body text");
+  });
+});

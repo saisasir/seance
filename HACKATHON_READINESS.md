@@ -13,7 +13,7 @@ The official rules page returned an error when I tried to read it, so the checkl
 
 | Item | State |
 | --- | --- |
-| Code builds | `npm run build` passes. `npm run typecheck` passes. All 2,391 tests in 141 files pass (2026-12-02). `npm run lint` has 0 errors and 3 warnings. |
+| Code builds | `npm run build` passes. `npm run typecheck` passes. All 2,463 tests in 144 files pass (2026-12-02). `npm run lint` has 0 errors and 3 warnings. |
 | Report layout | Redesigned from approved mockups (`docs/mockups/plan-f4.html`): one sticky bar, cards in same-height rows, "Show more (n)" that opens one card at a time, two cards per row on a phone. Spec: `.kiro/specs/report-layout`. Screenshots: `docs/screenshots/`. Not seen by me on a real phone: Chrome headless cannot render below about 500px wide, so the phone width is covered by tests only. |
 | Licence | MIT, `LICENSE` in the root, copyright 2026 saisasir. |
 | `.kiro/` in the root and tracked by git | Yes. Not in `.gitignore`. Specs, steering, hooks, agents and the MCP config are all tracked. |

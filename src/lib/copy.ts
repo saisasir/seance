@@ -149,6 +149,8 @@ export const COMMUNITY_COPY = {
   maintainedUnknown: "Unknown. GitHub did not answer for some forks, so a community-maintained fork may exist. Reload in a few minutes.",
   maintainedRule:
     "Listed only when a fork has at least 3 commits by people ahead of the original, changes source files, and was pushed in the last 180 days. Only the 5 most recently pushed forks are looked at.",
+  /** How many forks the section compared. Only the 5 most recently pushed forks are looked at (maintainedRule). */
+  maintainedCompared: (n: number) => `${n} fork${n === 1 ? " was" : "s were"} compared against the original.`,
   pullsUnknown: "GitHub did not answer the pull request list, so open pull requests are unknown. Reload in a few minutes.",
   notCheckedNext: "Check those on GitHub.",
   notCheckedReason: {

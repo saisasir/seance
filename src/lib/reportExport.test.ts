@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { reportFixture, vitalsOnlyReportFixture } from "../../test/fixtures";
-import { buildReportJson, buildReportMd, EXPORT_VERSION, mdLine } from "./reportExport";
+import { buildReportJson, buildReportMd, EXPORT_VERSION, mdLine, NOT_INCLUDED } from "./reportExport";
 import { reportSchema } from "./report";
 
 const AT = "2026-12-02T12:00:00.000Z";
@@ -85,5 +85,26 @@ describe("buildReportJson", () => {
     expect(parsed.exportVersion).toBe(EXPORT_VERSION);
     expect(parsed.generatedAt).toBe(AT);
     expect(reportSchema.safeParse(parsed.report).success).toBe(true);
+  });
+});
+
+describe("what each file holds", () => {
+  it("the Markdown has every section of the report, in a fixed order", () => {
+    const md = buildReportMd(reportFixture(), AT);
+    const order = ["## Status", "## Vital signs", "## Cause of death", "## What it was meant to do", "## What broke it", "## Evidence", "## Next steps", "## Alternatives", "## Not in this file"];
+    const at = order.map((h) => md.indexOf(h));
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+  });
+  it("both files say the later sections are not in them", () => {
+    const report = reportFixture();
+    expect(buildReportMd(report, AT)).toContain(NOT_INCLUDED);
+    const json = JSON.parse(buildReportJson(report, AT)) as { notIncluded: string };
+    expect(json.notIncluded).toBe(NOT_INCLUDED);
+  });
+  it("says no alternatives were suggested when there are none", () => {
+    const base = reportFixture();
+    const md = buildReportMd({ ...base, autopsy: { ...base.autopsy!, modernAlternatives: [] } }, AT);
+    expect(md).toContain("No alternatives were suggested.");
   });
 });

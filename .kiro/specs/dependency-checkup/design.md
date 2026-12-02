@@ -1,7 +1,7 @@
 # Design: Dependency check-up
 ## Flow
 ```
-/checkup page ── POST /api/checkup { manifest | githubUrl } ──> checkupHandler (limiter 3/min/IP + shared 12/min, 256 KB body, Zod)
+/checkup page ── POST /api/checkup { manifest | githubUrl } ──> checkupHandler (limiter 3/min/IP + shared 5/min, 256 KB body, Zod)
   checkupService.scan(input, signal) -> async stream of events
     github URL? -> github.fetchRootFile x4 (fixed names only)            fail-soft
     parseManifest(text)                                                  pure, typed result
