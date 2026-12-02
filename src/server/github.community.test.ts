@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+﻿import { describe, expect, it, vi } from "vitest";
 import { daysAgo } from "../../test/fixtures";
 import { fakeGitHub, json, kindOf, status, type Kind, type Reply } from "../../test/fakeGitHub";
 import { createGitHubClient } from "./github";
@@ -120,8 +120,9 @@ describe("fetchCommunity failures never reject and never guess", () => {
     let n = 0;
     const { fetch } = run({
       openPulls: json([openPull(1), openPull(2)]),
-      // Was: the first call fails once. A 500 is now retried once, so the first pull request fails twice: calls 0 and 2.
-      pullFiles: () => ([0, 2].includes(n++) ? status(500)() : json([{ filename: "a.py", additions: 1, deletions: 1 }])()),
+      // A 500 is retried twice, so the first pull request must fail three times to be given up on. The two requests run
+      // side by side, so its calls are 0, 2 and 3; call 1 is the second pull request.
+      pullFiles: () => ([0, 2, 3].includes(n++) ? status(500)() : json([{ filename: "a.py", additions: 1, deletions: 1 }])()),
     });
     const raw = await fetch();
     expect(raw.pullFiles.filter((p) => p.files === null)).toHaveLength(1);

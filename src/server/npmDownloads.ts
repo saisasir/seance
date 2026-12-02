@@ -14,7 +14,7 @@ export type NpmDownloadsClient = {
   getWeekly(name: string): Promise<Fetched<number>>;
 };
 
-export type NpmDownloadsOptions = { fetch: FetchFn; baseUrl?: string; timeoutMs?: number };
+export type NpmDownloadsOptions = { fetch: FetchFn; baseUrl?: string; timeoutMs?: number; /** First wait before a retry. Tests set 0. */ retryDelayMs?: number };
 
 /** A scoped name keeps its "/" and its "@", as npm's documentation shows. Every other character is encoded. */
 function npmPath(name: string): string {
@@ -25,7 +25,7 @@ function npmPath(name: string): string {
 }
 
 export function createNpmDownloadsClient(options: NpmDownloadsOptions): NpmDownloadsClient {
-  const { fetch, baseUrl = NPM_API_BASE_URL, timeoutMs = 10_000 } = options;
+  const { fetch, baseUrl = NPM_API_BASE_URL, timeoutMs = 10_000, retryDelayMs } = options;
 
   return {
     async getWeekly(name) {
@@ -37,6 +37,7 @@ export function createNpmDownloadsClient(options: NpmDownloadsOptions): NpmDownl
         path: `/downloads/point/last-week/${npmPath(name)}`,
         schema: npmDownloadsSchema,
         timeoutMs,
+    ...(retryDelayMs !== undefined && { retryDelayMs }),
       });
       return result.status === "ok" ? { status: "ok", value: result.value.downloads } : result;
     },

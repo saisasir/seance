@@ -41,17 +41,19 @@ export type DepsDevClientOptions = {
   fetch: FetchFn;
   baseUrl?: string;
   timeoutMs?: number;
+  /** First wait before a retry of a failed request. Tests set 0. */
+  retryDelayMs?: number;
   /** Injectable so a test can use its own clock and size. */
   cache?: TtlCache<Fetched<unknown>>;
 };
 
 export function createDepsDevClient(options: DepsDevClientOptions): DepsDevClient {
-  const { fetch, baseUrl = DEPS_DEV_BASE_URL, timeoutMs = 10_000, cache = new TtlCache<Fetched<unknown>>(SIX_HOURS, 2000) } = options;
+  const { fetch, baseUrl = DEPS_DEV_BASE_URL, timeoutMs = 10_000, retryDelayMs, cache = new TtlCache<Fetched<unknown>>(SIX_HOURS, 2000) } = options;
 
   async function get<S extends z.ZodType>(path: string, schema: S): Promise<Fetched<z.infer<S>>> {
     const hit = cache.get(path);
     if (hit) return hit as Fetched<z.infer<S>>;
-    const result = await getJson({ fetch, source: "deps.dev", baseUrl, path, schema, timeoutMs });
+    const result = await getJson({ fetch, source: "deps.dev", baseUrl, path, schema, timeoutMs, ...(retryDelayMs !== undefined && { retryDelayMs }) });
     cache.set(path, result); // Only answers and 404s get here: a failure throws.
     return result;
   }

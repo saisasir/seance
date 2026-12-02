@@ -1,5 +1,6 @@
 import "server-only";
 import type { z } from "zod";
+import { parseRetryAfterMs, retryWaitMs } from "@/lib/backoff";
 import type { Fetched } from "@/lib/ecosystem";
 import type { FetchFn } from "./github";
 
@@ -35,7 +36,18 @@ export type GetJsonOptions<S extends z.ZodType> = {
   path: string;
   schema: S;
   timeoutMs: number;
+  /** First wait before a retry. It doubles for each further retry, with jitter. 0 turns retries off the wait (tests). Default 300. */
+  retryDelayMs?: number;
 };
+
+/** Retries after the first try, so a request is sent at most 3 times. */
+const MAX_RETRIES = 2;
+/** No single wait is longer than this, Retry-After included. */
+const MAX_RETRY_WAIT_MS = 2_000;
+/** Registry answers that are a short outage or a short rate limit, and worth another try. */
+const RETRY_STATUSES = new Set([429, 500, 502, 503, 504]);
+/** A timeout is not retried: each try already has the full limit, and three of them would stall the report. */
+const isTimeout = (cause: unknown): boolean => cause instanceof Error && (cause.name === "TimeoutError" || cause.name === "AbortError");
 
 /** The body as text, or null as soon as it passes the cap, counted in bytes. */
 async function readCapped(res: Response): Promise<string | null> {
@@ -57,23 +69,40 @@ async function readCapped(res: Response): Promise<string | null> {
   return text + decoder.decode();
 }
 
+const sleep = (ms: number): Promise<void> => (ms > 0 ? new Promise((resolve) => setTimeout(resolve, ms)) : Promise.resolve());
+
+/** Sends the request. A network error or a short outage (RETRY_STATUSES) is tried again, with a growing wait. */
+async function send<S extends z.ZodType>(o: GetJsonOptions<S>): Promise<Response> {
+  const wait = { baseMs: o.retryDelayMs ?? 300, capMs: MAX_RETRY_WAIT_MS };
+  for (let retries = 0; ; retries++) {
+    let res: Response;
+    try {
+      res = await o.fetch(`${o.baseUrl}${o.path}`, {
+        headers: { Accept: "application/json", "User-Agent": "seance" },
+        signal: AbortSignal.timeout(o.timeoutMs),
+        cache: "no-store",
+        redirect: "manual",
+      });
+    } catch (cause) {
+      // fetch only throws for network failures and timeouts. A timeout is final, other network errors are tried again.
+      if (retries >= MAX_RETRIES) throw new RegistryError(o.source, "NETWORK_ERROR", null, { cause });
+      await sleep(retryWaitMs(retries + 1, wait, Math.random, null));
+      continue;
+    }
+    if (!RETRY_STATUSES.has(res.status) || retries >= MAX_RETRIES) return res;
+    const retryAfter = parseRetryAfterMs(res.headers.get("retry-after"), Date.now());
+    await res.body?.cancel();
+    await sleep(retryWaitMs(retries + 1, wait, Math.random, retryAfter));
+  }
+}
+
 /**
  * GET and validate. 200 gives `ok`, 404 gives `not-found` (a fact: that source does not know it), and everything
  * else throws a RegistryError. A redirect is not followed, so the request can never leave the fixed host.
+ * A network error, a 429 or a 5xx outage is tried again up to twice first (see `send`).
  */
 export async function getJson<S extends z.ZodType>(o: GetJsonOptions<S>): Promise<Fetched<z.infer<S>>> {
-  let res: Response;
-  try {
-    res = await o.fetch(`${o.baseUrl}${o.path}`, {
-      headers: { Accept: "application/json", "User-Agent": "seance" },
-      signal: AbortSignal.timeout(o.timeoutMs),
-      cache: "no-store",
-      redirect: "manual",
-    });
-  } catch (cause) {
-    // fetch only throws for network failures and timeouts.
-    throw new RegistryError(o.source, "NETWORK_ERROR", null, { cause });
-  }
+  const res = await send(o);
 
   if (res.status === 404) {
     await res.body?.cancel();

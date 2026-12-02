@@ -8,6 +8,7 @@ import {
   type CommunityRaw,
   type ForkCompareResult,
 } from "@/lib/communityFixes";
+import { parseRetryAfterMs, retryWaitMs } from "@/lib/backoff";
 import type { RepoRef } from "@/lib/repoUrl";
 import {
   gitHubClosedPullsSchema,
@@ -61,7 +62,7 @@ export type GitHubClientOptions = {
   baseUrl?: string;
   /** Gets one safe line when an optional request fails. Never the token or a response body. */
   log?: (message: string) => void;
-  /** Wait before the one retry of a transient 5xx answer. Tests set 0. */
+  /** First wait before retrying a transient 5xx answer. It doubles for each further retry, with jitter. Tests set 0. */
   retryDelayMs?: number;
 };
 
@@ -83,8 +84,12 @@ const JSON_ACCEPT = "application/vnd.github+json";
 const RAW_ACCEPT = "application/vnd.github.raw+json";
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 const MAX_REDIRECTS = 3;
-/** Statuses that are GitHub's own short outages. A request that gets one is tried once more. */
+/** Statuses that are GitHub's own short outages. A request that gets one is tried again, up to MAX_RETRIES times. */
 const TRANSIENT_STATUSES = new Set([500, 502, 503, 504]);
+/** Retries after the first try, so a request is sent at most 3 times. The 10 second limit covers all of them. */
+const MAX_RETRIES = 2;
+/** No single wait is longer than this, Retry-After included. */
+const MAX_RETRY_WAIT_MS = 2_000;
 
 export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
   const { fetch: fetchFn, token, timeoutMs = 10_000, baseUrl = "https://api.github.com", log = console.warn, retryDelayMs = 300 } = options;
@@ -104,7 +109,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
     const signal = AbortSignal.timeout(timeoutMs);
 
     let url = `${baseUrl}${path}`;
-    let retried = false;
+    let retries = 0;
     for (let hop = 0; ; hop++) {
       let res: Response;
       try {
@@ -113,11 +118,18 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
         // fetch only throws for network failures and timeouts.
         throw new GitHubError("NETWORK_ERROR", null, { cause });
       }
-      if (TRANSIENT_STATUSES.has(res.status) && !retried) {
-        // One retry for a short GitHub outage, so one bad answer does not end a report. The same time limit applies.
-        retried = true;
+      if (TRANSIENT_STATUSES.has(res.status) && retries < MAX_RETRIES) {
+        // Retries with a growing wait for a short GitHub outage, so one bad answer does not end a report.
+        // The same 10 second limit covers every try, so a lasting outage still ends quickly.
+        retries += 1;
+        const wait = retryWaitMs(
+          retries,
+          { baseMs: retryDelayMs, capMs: MAX_RETRY_WAIT_MS },
+          Math.random,
+          parseRetryAfterMs(res.headers.get("retry-after"), Date.now()),
+        );
         await res.body?.cancel();
-        await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+        await new Promise((resolve) => setTimeout(resolve, wait));
         hop -= 1;
         continue;
       }
