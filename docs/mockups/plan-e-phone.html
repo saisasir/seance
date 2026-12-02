@@ -1,0 +1,70 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><style>
+:root{--bg:#0c0a17;--paper:#1b1633;--paper2:#241d45;--line:#7c6fc4;--line2:#4a3f86;--ink:#f4ead8;--soft:#b9b0d6;--rust:#ff7f1e;--tab:#35256e;--ghost:#5b2fb0}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 500px at 50% -100px,#1d1540,transparent),var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 20px 40px}
+.mono{font-family:"Courier New",monospace;font-weight:700}
+.bar{position:sticky;top:0;display:flex;align-items:center;gap:14px;background:var(--tab);border:2px solid var(--line);padding:8px 14px;border-radius:3px;margin-bottom:14px}
+.bar .back{text-decoration:underline;font-family:"Courier New",monospace;font-weight:700}
+.pill{border:2px solid var(--rust);color:var(--rust);padding:1px 10px;font-family:"Courier New",monospace;font-weight:700;letter-spacing:.12em;border-radius:2px}
+.pill.o{border-color:var(--line);color:var(--ink)}
+.sp{flex:1}
+.btn{border:2px solid var(--ink);padding:3px 12px;font-family:"Courier New",monospace;font-weight:700;border-radius:2px;background:var(--paper)}
+.btn.or{background:var(--rust);color:#1a1000;border-color:var(--rust)}
+.rowlabel{font:700 11px "Courier New",monospace;letter-spacing:.3em;color:var(--soft);margin:18px 0 6px;display:flex;gap:10px;align-items:center}
+.rowlabel:after{content:"";flex:1;border-top:1px dashed var(--line2)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-items:stretch}
+.card{background:var(--paper);border:2px solid var(--line2);border-radius:3px;padding:14px 16px;position:relative;min-width:0}
+.card.f{border-color:var(--rust)}
+.card h2{margin:0 0 6px;font:700 19px "Courier New",monospace}
+.card.f h2 span{background:var(--ghost);padding:0 6px}
+.ghost{display:flex;gap:8px;align-items:center;margin:0 0 10px}
+.ghost i{font-style:normal;font-size:16px}
+.ghost span{background:var(--ghost);border:1px solid #8a5fe0;border-radius:3px;padding:2px 8px;font-size:12px;font-style:italic;color:#eadfff}
+.soft{color:var(--soft)}.small{font-size:13px}
+ul{margin:0;padding-left:18px}li{margin:2px 0}
+.more{margin-top:8px;font:700 12px "Courier New",monospace;color:var(--rust);text-decoration:underline}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.kv div{background:#120e26;border-left:3px solid var(--line);padding:5px 8px}
+.kv b{display:block;font-size:10px;letter-spacing:.06em;color:var(--soft);text-transform:uppercase}
+.kv span{font:700 14px "Courier New",monospace}
+.ev{display:flex;justify-content:space-between;gap:6px;border-top:1px solid var(--line2);padding:5px 0}
+.ev:first-of-type{border-top:0}
+.badge{border:1px solid var(--rust);color:var(--rust);font-size:11px;font-weight:700;padding:0 6px;border-radius:2px;white-space:nowrap;height:18px}
+.badge.n{border-color:var(--line);color:var(--soft)}
+.stamp{display:inline-block;transform:rotate(-3deg);border:3px double var(--rust);color:var(--rust);font:700 20px "Courier New",monospace;letter-spacing:.14em;padding:0 12px}
+.tomb{width:34px;height:42px;background:#f1e6cf;border-radius:17px 17px 3px 3px;margin:0 auto 6px;position:relative}
+.tomb:before{content:"";position:absolute;left:15px;top:6px;width:4px;height:16px;background:#2b2250}
+.tomb:after{content:"";position:absolute;left:10px;top:11px;width:14px;height:4px;background:#2b2250}
+.chk{display:flex;gap:8px;margin:5px 0}.chk i{width:14px;height:14px;border:2px solid var(--soft);border-radius:2px;margin-top:3px;flex:none}
+.chk.on i{background:var(--rust);border-color:var(--rust)}
+.tl{border-left:2px solid var(--line2);padding-left:10px}.tl p{margin:0 0 6px}
+.note{font-size:11px;color:var(--soft);margin-top:6px}
+.fold{position:absolute;right:-96px;top:6px;font:700 11px "Courier New",monospace;color:var(--rust)}
+.span2{grid-column:span 2}
+.tag{position:absolute;top:-11px;right:12px;background:var(--tab);border:1px solid var(--line);padding:0 8px;font:700 10px "Courier New",monospace;letter-spacing:.14em}
+.top{display:flex;align-items:center;gap:12px;padding:6px 2px 12px}
+.logo{font:700 22px "Courier New",monospace}
+.chip{border:1px solid var(--line2);background:var(--paper);padding:2px 10px;border-radius:14px;font-size:12px;color:var(--soft);white-space:nowrap}
+.hero{display:grid;grid-template-columns:300px 1fr;gap:16px}
+.stone{background:linear-gradient(#262047,#141029);border:2px solid var(--line2);border-radius:3px;padding:16px;text-align:center;position:relative;overflow:hidden}
+.moon{position:absolute;right:14px;top:12px;width:34px;height:34px;border-radius:50%;background:#efe3b8;box-shadow:0 0 18px #efe3b8}
+.slab{margin:34px auto 8px;width:190px;height:230px;background:linear-gradient(#6c6a7e,#3d3b50);border-radius:95px 95px 6px 6px;border:3px solid #8b89a0;padding-top:46px}
+.slab .nm{font:700 22px "Courier New",monospace}
+.slab .sub{font-size:12px;color:#d6d3e6;padding:0 14px}
+.dead{display:inline-block;transform:rotate(-8deg);border:4px solid #e0463c;color:#e0463c;font:700 26px "Courier New",monospace;letter-spacing:.1em;padding:0 12px;margin-top:10px;background:#1a0f14cc}
+.h3{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:12px;margin-top:10px}
+.ring{width:132px;height:132px;border-radius:50%;margin:4px auto;background:conic-gradient(#ff7f1e 0 30%,#0c0a17 30% 100%);display:grid;place-items:center}
+.ring div{width:104px;height:104px;border-radius:50%;background:var(--paper);display:grid;place-items:center;font:700 34px "Courier New",monospace}
+.reasons{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.reasons div{background:#120e26;border-left:3px solid var(--rust);padding:8px 10px;font-size:13px}
+.jump{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 4px}
+.jump span{border:2px solid var(--line2);background:var(--paper);padding:6px 14px;border-radius:6px;font:700 13px "Courier New",monospace}
+.jump span.on{border-color:var(--rust);background:var(--paper2)}
+.acc{display:flex;justify-content:space-between;align-items:center;padding:7px 4px;border-top:1px solid var(--line2);font-weight:600}
+.acc i{font-style:normal;color:var(--soft);font-size:12px}
+.illus{position:absolute;top:8px;right:10px;font:700 9px "Courier New",monospace;color:var(--soft);border:1px dashed var(--soft);padding:0 5px;letter-spacing:.08em}
+.foot{display:flex;justify-content:space-between;gap:12px;margin-top:14px}
+.foot div{background:var(--paper);border:1px solid var(--line2);border-radius:14px;padding:5px 14px;font-size:12px;color:var(--soft)}
+.kv.three{grid-template-columns:repeat(3,1fr)}
+.sel{display:flex;gap:6px}</style></head><body><div style='width:390px;margin:0 auto;padding:10px 0 30px'><div class='bar' style='flex-wrap:wrap;gap:8px'><span class='back'>&larr; Back</span><span class='mono'>atom/atom</span><span class='sp'></span><span class='pill'>DEAD</span><span class='mono'>30/100</span></div><div class='stone' style='padding:10px;display:flex;gap:12px;align-items:center;text-align:left'><div style='width:84px;height:104px;background:linear-gradient(#6c6a7e,#3d3b50);border-radius:42px 42px 4px 4px;border:2px solid #8b89a0;text-align:center;padding-top:22px;flex:none'><div class='mono' style='font-size:12px'>atom/atom</div><div style='font-size:10px;color:#d6d3e6'>2012-2022</div></div><div><span class='dead' style='font-size:18px;margin:0'>DEAD</span><div class='small' style='margin-top:6px'><b>Time of death:</b> Nov 22, 2022</div><div class='small soft'>Evidence high &middot; Confidence high</div></div></div><div class='card f' style='margin-top:10px;display:flex;gap:12px;align-items:center'><div class='ring' style='width:92px;height:92px;flex:none'><div style='width:72px;height:72px;font-size:24px'>30</div></div><div><div class='mono'>Revival Score</div><span class='stamp' style='font-size:12px'>LET IT REST</span></div></div><div class='card f' style='margin-top:10px'><div class='small soft mono'>CAUSE OF DEATH</div><p style='margin:4px 0 0;font-size:13px'>Development of the Atom text editor was officially sunset by its maintainers, resulting in the repository being archived and set to read-only status.</p><div class='more'>Read more</div></div><div class='jump' style='flex-wrap:nowrap;overflow:hidden'><span class='on'>Overview</span><span>Health</span><span>Community</span><span>Ecosystem</span></div><div class='card' style='margin-top:6px;padding:4px 14px'><div class='acc'><span>Status evidence</span><i>13 &#9662;</i></div><div class='acc'><span>Commits per year</span><i>&#9662;</i></div><div class='acc'><span>Vital signs</span><i>14 &#9662;</i></div><div class='acc'><span>Community fixes</span><i>&#9662;</i></div><div class='acc'><span>Ecosystem record</span><i>&#9662;</i></div><div class='acc'><span>Recovery plan</span><i>&#9662;</i></div><div class='acc'><span>Resurrection simulator</span><i>&#9662;</i></div><div class='acc'><span>Timeline and more</span><i>&#9662;</i></div></div><div class='card' style='margin-top:10px'><div class='acc' style='border:0'><span><b>Status evidence</b> (open)</span><i>&#9652;</i></div><div class='ev'><span>Archived on GitHub</span><span class='badge'>Sign of decay</span></div><div class='ev'><span>Unanswered issues</span><span class='badge'>Sign of decay</span></div><div class='more'>Show all (13)</div></div><p class='note' style='text-align:center'>Phone: the verdict stays open, every other card is a bar you tap. Jump buttons scroll sideways.</p></div></body></html>

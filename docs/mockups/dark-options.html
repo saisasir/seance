@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Dark mode options</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#050505;color:#eee;font:15px/1.45 "Segoe UI",system-ui,sans-serif}
+.wrap{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:18px;max-width:1440px;margin:0 auto}
+.panel{border-radius:18px;padding:16px;border:1px solid #333;background:var(--bg);color:var(--ink);
+background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+.name{font:700 13px "Courier New",monospace;letter-spacing:.14em;margin:0 0 10px;color:var(--soft)}
+.name b{color:var(--ink);font-size:16px;letter-spacing:.04em}
+.mono{font-family:"Courier New",monospace;font-weight:700}
+.small{font-size:13px}.soft{color:var(--soft)}.note{font-size:11px;color:var(--soft)}
+.bar{background:var(--bar);border:3px solid var(--line);border-radius:16px;box-shadow:5px 5px 0 #000;padding:8px 12px 10px}
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+.pill{background:var(--chip);border:2px solid var(--line);border-radius:999px;padding:0 10px;font-size:12px;font-weight:700}
+.stamp{border:3px solid var(--accent);color:var(--accent);border-radius:8px;padding:0 8px;font:700 12px "Courier New",monospace;letter-spacing:.1em;transform:rotate(-2deg)}
+.jump{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.jump a{border:2px solid var(--line);border-radius:999px;background:var(--chip);padding:1px 11px;font:700 11px "Courier New",monospace;box-shadow:2px 2px 0 #000}
+.jump a.on{background:var(--accent);color:var(--onaccent);border-color:var(--accent);box-shadow:none;transform:translate(2px,2px)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.card{background:var(--card);border:3px solid var(--line);border-radius:18px;box-shadow:5px 5px 0 #000;padding:12px 14px}
+.card.t{border-color:var(--accent);transform:rotate(-1.4deg)}
+.card.t2{border-color:var(--accent2);transform:rotate(1.2deg)}
+.card h2{margin:0;font:700 16px "Courier New",monospace;display:flex;gap:8px;align-items:center}
+.ico{width:32px;height:32px;border:3px solid var(--accent);border-radius:10px;background:var(--sub);display:grid;place-items:center;font-size:16px}
+.row{display:flex;justify-content:space-between;padding:5px 0;border-top:2px dashed color-mix(in srgb,var(--soft) 40%,transparent)}
+.row:first-of-type{border-top:0}
+.badge{border:2px solid var(--line);border-radius:999px;padding:0 8px;font-size:11px;font-weight:700;background:var(--chip)}
+.badge.d{border-color:var(--accent);color:var(--accent)}
+.more{display:inline-block;margin-top:10px;background:var(--sub);color:var(--accent);border:3px solid var(--accent);border-radius:999px;padding:2px 12px;font:700 12px "Courier New",monospace;box-shadow:3px 3px 0 #000}
+.btn{display:inline-block;background:var(--accent);color:var(--onaccent);border:3px solid var(--accent);border-radius:12px;padding:4px 14px;font:700 13px "Courier New",monospace;box-shadow:3px 3px 0 #000}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.chip{background:var(--card);border:2px solid var(--line);border-left:7px solid var(--accent);border-radius:12px;padding:6px 10px;font-size:12px;box-shadow:3px 3px 0 #000}
+.big{font:700 38px "Courier New",monospace;line-height:1}
+.swatches{display:flex;gap:6px;margin-top:12px}.sw{width:34px;height:20px;border-radius:6px;border:2px solid #000}
+.p1{--bg:#0f0b1d;--grid:#1a1433;--card:#1c1635;--sub:#150f2b;--ink:#f4ead8;--soft:#bdb3da;--line:#6f62b8;--bar:#2a1d58;--chip:#261e4a;--accent:#ff7a1a;--accent2:#a98bf3;--onaccent:#120a02}
+.p2{--bg:#0c0c0d;--grid:#161618;--card:#161618;--sub:#0e0e10;--ink:#f1ece0;--soft:#a9a398;--line:#d9d3c5;--bar:#1d1d20;--chip:#222226;--accent:#ff7a1a;--accent2:#e8e2d2;--onaccent:#120a02}
+.p3{--bg:#06141b;--grid:#0d222c;--card:#0d212b;--sub:#081922;--ink:#e8f6f8;--soft:#8fb6bf;--line:#6cc4d2;--bar:#12303c;--chip:#143644;--accent:#ffd24d;--accent2:#ff8a5c;--onaccent:#1a1400}
+.p4{--bg:#15100a;--grid:#21190f;--card:#241b11;--sub:#1a130b;--ink:#f3e6c8;--soft:#bba983;--line:#c9a86a;--bar:#33261a;--chip:#3a2c1c;--accent:#e8693a;--accent2:#f0c26a;--onaccent:#1a0b04}
+</style></head><body><div class="wrap">
+
+<div class="panel p1"><p class="name"><b>1 &middot; Now (violet)</b> &nbsp; what you do not like</p>
+ <div class="bar"><div class="top"><span class="mono small" style="text-decoration:underline">&larr; Back</span><span class="pill">&#128123; atom/atom</span><span class="sp"></span><span class="stamp">STATUS: DEAD</span><span class="mono small">Score 30/100</span></div>
+ <div class="jump"><a class="on">Overview</a><a>Health</a><a>The fix</a><a>Community</a><a>Simulator</a></div></div>
+ <div class="tiles"><div class="card t"><h2><span class="ico">&#9889;</span>Revival Score</h2><div class="big" style="margin-top:8px">30<span style="font-size:14px">/100</span></div></div><div class="card t2"><h2><span class="ico">&#128128;</span>Cause of death</h2><p class="small" style="margin:6px 0 0">Development ceased when the project was sunset.</p></div></div>
+ <div class="chips"><div class="chip"><b>Archived.</b> Read-only.</div><div class="chip">67% of issues unanswered.</div></div>
+ <div class="card" style="margin-top:14px"><h2><span class="ico">&#128269;</span>Status evidence</h2><div class="row small"><span>Archived on GitHub</span><span class="badge d">Sign of decay</span></div><div class="row small"><span>Last human commit</span><span class="badge">Neutral</span></div><span class="more">Show more (9) &#9656;</span> <span class="btn">Draft recovery plan</span></div>
+ <div class="swatches"><div class="sw" style="background:#0f0b1d"></div><div class="sw" style="background:#1c1635"></div><div class="sw" style="background:#6f62b8"></div><div class="sw" style="background:#ff7a1a"></div><div class="sw" style="background:#a98bf3"></div></div></div>
+
+<div class="panel p2"><p class="name"><b>2 &middot; Charcoal &amp; bone</b> &nbsp; neutral black, orange only</p>
+ <div class="bar"><div class="top"><span class="mono small" style="text-decoration:underline">&larr; Back</span><span class="pill">&#128123; atom/atom</span><span class="sp"></span><span class="stamp">STATUS: DEAD</span><span class="mono small">Score 30/100</span></div>
+ <div class="jump"><a class="on">Overview</a><a>Health</a><a>The fix</a><a>Community</a><a>Simulator</a></div></div>
+ <div class="tiles"><div class="card t"><h2><span class="ico">&#9889;</span>Revival Score</h2><div class="big" style="margin-top:8px">30<span style="font-size:14px">/100</span></div></div><div class="card t2"><h2><span class="ico">&#128128;</span>Cause of death</h2><p class="small" style="margin:6px 0 0">Development ceased when the project was sunset.</p></div></div>
+ <div class="chips"><div class="chip"><b>Archived.</b> Read-only.</div><div class="chip">67% of issues unanswered.</div></div>
+ <div class="card" style="margin-top:14px"><h2><span class="ico">&#128269;</span>Status evidence</h2><div class="row small"><span>Archived on GitHub</span><span class="badge d">Sign of decay</span></div><div class="row small"><span>Last human commit</span><span class="badge">Neutral</span></div><span class="more">Show more (9) &#9656;</span> <span class="btn">Draft recovery plan</span></div>
+ <div class="swatches"><div class="sw" style="background:#0c0c0d"></div><div class="sw" style="background:#161618"></div><div class="sw" style="background:#d9d3c5"></div><div class="sw" style="background:#ff7a1a"></div><div class="sw" style="background:#f1ece0"></div></div></div>
+
+<div class="panel p3"><p class="name"><b>3 &middot; Midnight teal</b> &nbsp; cool blue-green, yellow highlighter</p>
+ <div class="bar"><div class="top"><span class="mono small" style="text-decoration:underline">&larr; Back</span><span class="pill">&#128123; atom/atom</span><span class="sp"></span><span class="stamp">STATUS: DEAD</span><span class="mono small">Score 30/100</span></div>
+ <div class="jump"><a class="on">Overview</a><a>Health</a><a>The fix</a><a>Community</a><a>Simulator</a></div></div>
+ <div class="tiles"><div class="card t"><h2><span class="ico">&#9889;</span>Revival Score</h2><div class="big" style="margin-top:8px">30<span style="font-size:14px">/100</span></div></div><div class="card t2"><h2><span class="ico">&#128128;</span>Cause of death</h2><p class="small" style="margin:6px 0 0">Development ceased when the project was sunset.</p></div></div>
+ <div class="chips"><div class="chip"><b>Archived.</b> Read-only.</div><div class="chip">67% of issues unanswered.</div></div>
+ <div class="card" style="margin-top:14px"><h2><span class="ico">&#128269;</span>Status evidence</h2><div class="row small"><span>Archived on GitHub</span><span class="badge d">Sign of decay</span></div><div class="row small"><span>Last human commit</span><span class="badge">Neutral</span></div><span class="more">Show more (9) &#9656;</span> <span class="btn">Draft recovery plan</span></div>
+ <div class="swatches"><div class="sw" style="background:#06141b"></div><div class="sw" style="background:#0d212b"></div><div class="sw" style="background:#6cc4d2"></div><div class="sw" style="background:#ffd24d"></div><div class="sw" style="background:#ff8a5c"></div></div></div>
+
+<div class="panel p4"><p class="name"><b>4 &middot; Candlelit sepia</b> &nbsp; the light parchment, turned to night</p>
+ <div class="bar"><div class="top"><span class="mono small" style="text-decoration:underline">&larr; Back</span><span class="pill">&#128123; atom/atom</span><span class="sp"></span><span class="stamp">STATUS: DEAD</span><span class="mono small">Score 30/100</span></div>
+ <div class="jump"><a class="on">Overview</a><a>Health</a><a>The fix</a><a>Community</a><a>Simulator</a></div></div>
+ <div class="tiles"><div class="card t"><h2><span class="ico">&#9889;</span>Revival Score</h2><div class="big" style="margin-top:8px">30<span style="font-size:14px">/100</span></div></div><div class="card t2"><h2><span class="ico">&#128128;</span>Cause of death</h2><p class="small" style="margin:6px 0 0">Development ceased when the project was sunset.</p></div></div>
+ <div class="chips"><div class="chip"><b>Archived.</b> Read-only.</div><div class="chip">67% of issues unanswered.</div></div>
+ <div class="card" style="margin-top:14px"><h2><span class="ico">&#128269;</span>Status evidence</h2><div class="row small"><span>Archived on GitHub</span><span class="badge d">Sign of decay</span></div><div class="row small"><span>Last human commit</span><span class="badge">Neutral</span></div><span class="more">Show more (9) &#9656;</span> <span class="btn">Draft recovery plan</span></div>
+ <div class="swatches"><div class="sw" style="background:#15100a"></div><div class="sw" style="background:#241b11"></div><div class="sw" style="background:#c9a86a"></div><div class="sw" style="background:#e8693a"></div><div class="sw" style="background:#f0c26a"></div></div></div>
+
+</div></body></html>

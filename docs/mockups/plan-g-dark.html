@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><title>Plan G: grouped panels, dark mode</title>
+<style>
+:root{--bg:#0a0818;--grid:#15112c;--panel:#110d26;--card:#18132f;--sub:#100c22;--ink:#f1e9da;--soft:#b3a9d6;--line:#6d5fd0;--line2:#4a3f94;--accent:#ff8a1f;--onaccent:#160a00;--glow:rgba(124,92,246,.35)}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,sans-serif;position:relative;background:
+radial-gradient(900px 420px at 88% -80px,#2b1a58,transparent),
+linear-gradient(var(--grid) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/24px 24px,var(--bg)}
+.wrap{max-width:1180px;margin:0 auto;padding:14px 20px 36px;position:relative}
+.mono{font-family:"Courier New",monospace;font-weight:700}
+.small{font-size:13px}.soft{color:var(--soft)}.note{font-size:11px;color:var(--soft)}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.brand .logo{font:700 24px "Courier New",monospace}.brand .sub{color:var(--soft)}
+.moon{position:absolute;right:26px;top:6px;width:70px;height:70px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6c9,#f2dc8d 60%,#d9bf6a);box-shadow:0 0 44px 10px rgba(247,233,168,.3)}
+.moon i{position:absolute;border-radius:50%;background:rgba(190,150,70,.45)}
+.bat{position:absolute;font-size:22px;filter:drop-shadow(0 0 6px #8b5cf6)}
+/* one sticky bar that holds the status and the selectable jump buttons */
+.bar{position:sticky;top:8px;z-index:5;background:#241a52;border:3px solid var(--line);border-radius:16px;box-shadow:5px 5px 0 #000,0 0 22px var(--glow);padding:8px 14px 10px;margin-bottom:18px}
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+.pill{background:#2c2260;border:2px solid var(--line2);border-radius:999px;padding:1px 12px;font-size:13px;font-weight:700}
+.stamp{border:3px solid var(--accent);color:var(--accent);border-radius:8px;padding:0 10px;font:700 13px "Courier New",monospace;letter-spacing:.1em;transform:rotate(-2deg)}
+.jump{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+.jump a{border:2px solid var(--line);border-radius:999px;background:#1a1340;padding:2px 14px;font:700 12px "Courier New",monospace}
+.jump a.on{background:var(--accent);color:var(--onaccent);border-color:#ffb066}
+.panel{background:var(--panel);border:3px solid var(--line);border-radius:22px;box-shadow:6px 6px 0 #000,0 0 26px var(--glow);padding:16px 18px;position:relative;min-width:0}
+.panel>h2{margin:0;font:700 20px "Courier New",monospace;display:flex;align-items:center;gap:12px}
+.panel>.sub2{margin:2px 0 0 52px;color:var(--soft);font-size:13px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:16px;box-shadow:4px 4px 0 #000;padding:12px 14px;position:relative;min-width:0}
+.card h3{margin:0;font:700 16px "Courier New",monospace;display:flex;align-items:center;gap:9px;padding-bottom:8px;border-bottom:3px dotted var(--line2)}
+.ico{flex:none;width:34px;height:34px;border:2px solid var(--line2);border-radius:11px;background:#0f0b22;display:grid;place-items:center;font-size:17px;box-shadow:0 0 12px rgba(139,92,246,.4)}
+.ico.big{width:40px;height:40px;font-size:20px}
+.oico{flex:none;width:38px;height:38px;border-radius:50%;background:var(--accent);color:#160a00;display:grid;place-items:center;font-size:18px;box-shadow:0 0 14px rgba(255,138,31,.4)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:14px;align-items:start}
+.grid2{display:grid;grid-template-columns:1.6fr 1fr;gap:18px;margin-top:20px;align-items:start}
+.hero{display:grid;grid-template-columns:290px 1fr;gap:20px}
+.verdict{display:flex;align-items:center;gap:12px;background:var(--panel);border:3px solid var(--line);border-radius:18px;padding:10px 16px;box-shadow:5px 5px 0 #000,0 0 22px var(--glow)}
+.tiles{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:16px;align-items:start}
+.tile{background:var(--card);border:3px solid var(--line);border-radius:18px;box-shadow:5px 5px 0 #000;padding:12px 14px}
+.tile.score{border-color:var(--accent);box-shadow:5px 5px 0 #000,0 0 22px rgba(255,138,31,.3)}
+.tomb{width:76px;height:92px;margin:6px auto 8px;border:3px solid var(--line);border-radius:38px 38px 6px 6px;background:#d9d0f2;color:#2a1d58;display:grid;place-items:center;font-size:28px;box-shadow:0 0 22px rgba(217,208,242,.35),3px 3px 0 #000}
+.why{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:8px}
+.why div{display:flex;gap:10px;align-items:center;background:var(--card);border:2px solid var(--accent);border-radius:16px;padding:8px 12px;font-size:13px;box-shadow:3px 3px 0 #000}
+.label{font:700 12px "Courier New",monospace;letter-spacing:.25em;color:var(--soft);margin:16px 0 0}
+.row{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:2px dashed rgba(179,169,214,.3)}
+.row:first-of-type{border-top:0}
+.badge{border:2px solid var(--line2);border-radius:999px;padding:0 9px;font-size:11px;font-weight:700;white-space:nowrap;background:#221a4d}
+.badge.d{border-color:var(--accent);color:var(--accent)}
+.more{display:inline-flex;gap:6px;margin-top:10px;background:#0f0b22;color:#ffb066;border:3px solid #8b5cf6;border-radius:999px;padding:2px 13px;font:700 12px "Courier New",monospace;box-shadow:3px 3px 0 #000}
+.btn{display:inline-block;background:var(--accent);color:var(--onaccent);border:3px solid #ffb066;border-radius:12px;padding:5px 15px;font:700 13px "Courier New",monospace;box-shadow:3px 3px 0 #000}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.kv div{background:var(--sub);border:2px solid var(--line2);border-radius:10px;padding:4px 9px}
+.kv b{display:block;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+.kv span{font:700 14px "Courier New",monospace}
+.inner{background:var(--sub);border:2px solid var(--line2);border-radius:12px;padding:8px 10px}
+.inner h4{margin:0 0 4px;font:700 13px "Courier New",monospace}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:10px}
+.chk{display:flex;gap:9px;margin:6px 0}.chk i{flex:none;width:16px;height:16px;border:3px solid var(--soft);border-radius:5px;margin-top:3px;background:var(--card)}
+.chk.on i{background:var(--accent);border-color:var(--accent)}.chk.dis{opacity:.55}
+.result{border:3px solid var(--accent);border-radius:16px;padding:10px 14px;background:#1a1030;box-shadow:4px 4px 0 #000,0 0 18px rgba(255,138,31,.3)}
+.tl{border-left:4px solid var(--accent);padding-left:12px;margin-top:10px}.tl p{margin:0 0 7px}
+.web:after{content:"";position:absolute;top:0;right:0;width:54px;height:54px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'><g fill='none' stroke='%23b9aee8' stroke-width='1.2' opacity='.75'><path d='M60 0 L0 0 M60 0 L0 14 M60 0 L0 34 M60 0 L12 60 M60 0 L34 60 M60 0 L60 60'/><path d='M44 0 Q42 10 60 16 M28 0 Q26 22 60 30 M12 0 Q10 34 60 46'/></g></svg>") no-repeat top right/contain;pointer-events:none}
+.tag{position:absolute;top:-14px;left:18px;background:#241a52;border:3px solid var(--line);border-radius:999px;padding:0 12px;font:700 11px "Courier New",monospace;letter-spacing:.12em}
+hr{border:0;border-top:2px solid var(--line2);margin:22px 0 4px}
+</style></head><body><div class="wrap">
+<div class="moon"><i style="left:14px;top:18px;width:14px;height:14px"></i><i style="left:40px;top:40px;width:20px;height:20px"></i></div>
+<span class="bat" style="right:110px;top:10px">&#129415;</span>
+
+<div class="brand"><span style="font-size:30px">&#128123;</span><span class="logo">S&eacute;ance</span><span class="sub">&rsaquo; Autopsy report</span></div>
+
+<div class="bar">
+ <div class="top"><span class="mono small" style="text-decoration:underline">&larr; Back to S&eacute;ance</span><span class="pill">&#9094; atom/atom</span><span class="sp"></span><span class="stamp">STATUS: DEAD</span><span class="mono">Score 30/100</span><span class="small soft">Time of death: Nov 22, 2022</span></div>
+ <div class="jump"><a class="on">Overview</a><a>Health</a><a>The fix</a><a>Community</a><a>Ecosystem</a><a>Recovery plan</a><a>Simulator</a><a>More &#9662;</a></div>
+</div>
+
+<div class="hero">
+ <div class="panel" style="text-align:center"><span class="tag">CASE FILE &middot; DEAD</span>
+  <div class="tomb">&#10013;</div><div class="small soft" style="letter-spacing:.3em">DEATH CERTIFICATE</div><div class="mono" style="font-size:27px">atom/atom</div><div class="soft">2012 &ndash; 2022</div>
+  <div style="margin:12px 0 4px"><span class="stamp" style="font-size:15px;padding:2px 14px">STATUS: DEAD</span></div></div>
+ <div>
+  <div class="verdict web"><span class="ico big">&#128128;</span><div><div class="mono" style="font-size:22px">Final verdict</div><div class="small soft">Dead. GitHub marks the repository as archived, so it is read-only.</div></div></div>
+  <div class="tiles">
+   <div class="tile score"><h3 style="margin:0;font:700 16px 'Courier New',monospace;display:flex;gap:9px;align-items:center"><span class="ico">&#9889;</span>Revival Score</h3><div class="mono" style="font-size:42px;line-height:1.1;margin-top:6px">30<span style="font-size:15px">/100</span></div><span class="badge">LET IT REST</span><div><span class="more">See the 7 parts &rarr;</span></div></div>
+   <div class="tile web"><h3 style="margin:0;font:700 16px 'Courier New',monospace;display:flex;gap:9px;align-items:center"><span class="ico">&#128220;</span>Cause of death</h3><p class="small" style="margin:8px 0 0">Development of Atom officially ceased when the project was sunset by its maintainers. The repository has been archived, rendering it read-only.</p><span class="more">Show more &rarr;</span></div>
+   <div class="tile"><h3 style="margin:0;font:700 16px 'Courier New',monospace;display:flex;gap:9px;align-items:center"><span class="ico">&#8987;</span>Time of death</h3><div class="mono" style="font-size:21px;margin-top:8px">Nov 22, 2022</div><div class="small soft">The final human commit and last merged pull request.</div><div style="margin-top:8px"><span class="badge">Evidence: high</span> <span class="badge">Confidence: high</span></div></div>
+  </div>
+  <div class="label">&#9889; WHY THE STATUS IS DEAD</div>
+  <div class="why"><div><span class="oico">&#128451;</span>Repository is archived (read-only).</div><div><span class="oico">&#128172;</span>67% of 30 recent issues have no reply; 31 pull requests wait, the oldest 1,865 days.</div><div><span class="oico">&#128368;</span>No activity of any kind for 1,470 days; nobody committed in the last year.</div></div>
+ </div>
+</div>
+
+<div class="panel" style="margin-top:22px"><h2><span class="ico big">&#128200;</span>Project health</h2><div class="sub2">Key signals and repository activity.</div>
+ <div class="grid3">
+  <div class="card"><h3><span class="ico">&#128269;</span>Status evidence</h3>
+   <div class="row" style="margin-top:6px"><span>Archived on GitHub</span><span class="badge d">Sign of decay</span></div><div class="row"><span>Last human commit</span><span class="badge">Neutral</span></div><div class="row"><span>Unanswered issues</span><span class="badge d">Sign of decay</span></div><span class="more">Show more (9) &rarr;</span></div>
+  <div class="card web"><h3><span class="ico">&#128201;</span>Commits per year</h3>
+   <svg width="100%" height="100" viewBox="0 0 300 100" style="margin-top:6px"><rect x="22" y="8" width="36" height="66" rx="6" fill="#ff8a1f" stroke="#f1e9da" stroke-width="2"/><g font-size="11" text-anchor="middle" fill="#f1e9da"><text x="40" y="6" font-weight="700">67</text><text x="40" y="96">2022</text><text x="102" y="96">2023</text><text x="164" y="96">2024</text><text x="226" y="96">2025</text><text x="288" y="96">2026</text><text x="102" y="70">0</text><text x="164" y="70">0</text><text x="226" y="70">0</text><text x="288" y="70">0</text></g><line x1="8" x2="296" y1="75" y2="75" stroke="#f1e9da" stroke-width="2"/></svg>
+   <ul class="small" style="margin:4px 0 0;padding-left:18px"><li>Busiest year: 2022 (67 commits).</li><li>Latest year: 2026 (0 commits).</li></ul></div>
+  <div class="card"><h3><span class="ico">&#129658;</span>Vital signs</h3><div class="kv"><div><b>Unanswered</b><span>67%</span></div><div><b>Closed issues</b><span>13%</span></div><div><b>Backlog</b><span>962 + 31</span></div><div><b>Committers</b><span>0 / year</span></div></div><span class="more">Show more (8) &rarr;</span></div>
+ </div></div>
+
+<hr>
+<div class="panel" style="margin-top:14px"><h2><span class="ico big">&#128295;</span>The fix</h2><div class="sub2">What happened and how it can be addressed.</div>
+ <div class="grid3">
+  <div class="card"><h3><span class="ico">&#9729;</span>What it was meant to do</h3><p class="small" style="margin:8px 0 0">Atom was a highly customizable, open-source text editor built on the Electron framework, designed for software development and general text editing.</p></div>
+  <div class="card"><h3><span class="ico">&#128295;</span>What broke it</h3><ul class="small" style="margin:8px 0 0;padding-left:18px"><li>Repository is archived and read-only</li><li>No human commits or activity for 1,470 days</li></ul><span class="more">Show more (2) &rarr;</span></div>
+  <div class="card" style="border-color:var(--accent)"><h3><span class="ico">&#129668;</span>Resurrection steps</h3><ol class="small" style="margin:8px 0 0;padding-left:20px"><li>Fork the repository to a new location</li><li>Update dependencies to modern versions</li></ol><span class="more">Show more (2) &rarr;</span> <span class="btn" style="margin-top:8px">Download RESURRECT.md</span></div>
+ </div></div>
+
+<div class="panel" style="margin-top:22px"><h2><span class="ico big">&#128451;</span>People &amp; packages</h2><div class="sub2">Community, ecosystem and recovery context.</div>
+ <div class="grid3">
+  <div class="card"><h3><span class="ico">&#127860;</span>Living forks</h3><div class="row" style="margin-top:6px"><span>janwalenda/photon</span><span class="badge">Nov 22</span></div><div class="row"><span>AutomatedTechnologies/atom</span><span class="badge">Nov 11</span></div><div class="row"><span>Camthalion77/atom</span><span class="badge">Nov 1</span></div><span class="more">Show more (2) &rarr;</span></div>
+  <div class="card web"><h3><span class="ico">&#128230;</span>Ecosystem record</h3><div class="inner" style="margin-top:8px"><b class="small">OpenSSF Scorecard</b><div class="mono" style="font-size:20px">2.5 of 10</div><div class="small soft">Concern: Maintained check rates 0 of 10.</div></div><span class="more">Show more &rarr;</span></div>
+  <div class="card"><h3><span class="ico">&#128220;</span>Recovery plan</h3><p class="small" style="margin:8px 0 10px">Drafts a plan from the evidence on this page. Code checks every citation.</p><span class="btn">Draft recovery plan</span></div>
+ </div></div>
+
+<div class="grid2">
+ <div class="panel"><span class="tag" style="left:auto;right:18px">OPENED &middot; GROWS SIDEWAYS</span><h2><span class="ico big">&#128367;</span>Community fixes waiting</h2><div class="sub2">Somebody may already have stitched this body back together.</div>
+  <div class="cols"><div class="inner"><h4>Recommendation</h4><b class="small">Adopt a community fork.</b><div class="small">Camthalion77/atom has 7 human commits ahead, latest on 2026-11-01.</div></div><div class="inner"><h4>Unmerged pull requests</h4><div class="row small"><span>#25741 Update atom.sh</span><span class="badge">source</span></div><div class="row small"><span>#25691 community forks</span><span class="badge">source</span></div></div><div class="inner"><h4>Forks with code changes</h4><div class="small"><b>Camthalion77/atom</b>: 7 commits ahead. Changes 20 source files.</div></div></div>
+  <span class="more">&#9666; Show less</span></div>
+ <div class="panel"><h2><span class="ico big">&#128467;</span>Project timeline</h2>
+  <div class="tl small"><p><b>Jan 20, 2012:</b> Repository created</p><p><b>Mar 8, 2022:</b> Latest release published</p><p><b>Nov 22, 2022:</b> Last commit by a person</p></div><div class="note">Archived on GitHub. GitHub does not say when.</div><span class="more">Show more (2) &rarr;</span></div>
+</div>
+
+<div class="grid2" style="margin-top:22px">
+ <div class="panel"><h2><span class="ico big">&#129514;</span>Resurrection simulator</h2><div class="sub2">Hypothetical. This is arithmetic on the score rules, not a prediction.</div>
+  <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:18px;margin-top:12px;align-items:start"><div>
+   <div class="chk on"><i></i><span>Ship a commit or release this week <span class="soft small">(+25)</span></span></div><div class="chk on"><i></i><span>Get the CI passing <span class="soft small">(+5)</span></span></div><div class="chk dis"><i></i><span>Add a license <span class="soft small">(it already has one)</span></span></div><div class="chk"><i></i><span>Answer the unanswered issues <span class="soft small">(+8)</span></span></div><div class="chk"><i></i><span>Triage the backlog to 3 or fewer <span class="soft small">(+10)</span></span></div><span class="more">Show more (2) &rarr;</span></div>
+   <div class="result"><div class="small soft">Real score &rarr; if you made these fixes</div><div class="mono" style="font-size:32px">30 &rarr; <span style="color:var(--accent)">60</span></div><div class="small">+30 points &middot; Hard but possible</div><div class="note" style="margin-top:6px">Improve test coverage: not measured, so it changes nothing.</div></div></div></div>
+ <div class="panel"><h2><span class="ico big">&#8943;</span>More</h2>
+  <div style="display:grid;gap:14px;margin-top:12px"><div class="card"><h3><span class="ico">&#128682;</span>Modern alternatives</h3><div class="row" style="margin-top:6px"><span><b>Visual Studio Code</b></span><span class="badge">verified</span></div><div class="row"><span><b>Zed</b></span><span class="badge">verified</span></div></div>
+  <div class="card"><h3><span class="ico">&#128220;</span>Evidence</h3><ul class="small" style="margin:8px 0 0;padding-left:18px"><li>Repository is marked as archived</li><li>Last real commit on 2022-11-22</li></ul><span class="more">Show more (3) &rarr;</span> <span class="small" style="margin-left:6px"><u>atom/atom on GitHub</u></span></div></div></div>
+</div>
+<p class="note" style="text-align:center;margin-top:22px">Plan G, dark mode only. Grouped panels with a title and one line, cards inside them, dotted lines under headings, orange only for the selected button, stamps, key buttons and the simulator result. No green, no pumpkins at the bottom.</p>
+</div></body></html>

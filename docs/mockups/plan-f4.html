@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Plan F2: the whole report, chunky cards</title>
+<style>
+:root{--bg:#efe4cb;--grid:#d9ccaa;--card:#fbf5e4;--ink:#1a1612;--soft:#4a3f33;--line:#1a1612;--shadow:#1a1612;--rust:#a63f22;--chip:#fff;--bar:#bfe3e4;--sub:#f1e8d0;
+--t1:#ffe45c;--t2:#d9c9f5;--t3:#bfe8c8;--tink:#1a1612;--b1:#bfe3e4;--b2:#ffe45c;--b3:#d9c9f5;--b4:#bfe8c8;--b5:#ffc7b0;--more:#ffe45c;--moreink:#1a1612;--on:#ffe45c;--okbox:#d7f0dc}
+html[data-theme=dark]{--bg:#0f0b1d;--grid:#1a1433;--card:#1c1635;--ink:#f4ead8;--soft:#bdb3da;--line:#6f62b8;--shadow:#000;--rust:#ff7a1a;--chip:#261e4a;--bar:#2a1d58;--sub:#150f2b;
+--t1:#1c1635;--t2:#1c1635;--t3:#1c1635;--tink:#f4ead8;--b1:#150f2b;--b2:#150f2b;--b3:#150f2b;--b4:#150f2b;--b5:#150f2b;--more:#150f2b;--moreink:#ffb066;--on:#ff7a1a;--okbox:#12261d}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,sans-serif;background:
+linear-gradient(var(--grid) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/24px 24px,var(--bg)}
+.wrap{max-width:1180px;margin:0 auto;padding:16px 20px 40px}
+.mono{font-family:"Courier New",monospace;font-weight:700}
+.small{font-size:13px}.soft{color:var(--soft)}.note{font-size:11px;color:var(--soft)}
+/* ONE sticky bar: the top row and the selectable jump buttons live in the same box, so nothing overlaps */
+.bar{position:sticky;top:8px;background:var(--bar);border:3px solid var(--line);border-radius:16px;box-shadow:5px 5px 0 var(--shadow);padding:8px 14px 10px;margin-bottom:22px}
+.bar .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.sp{flex:1}
+.jump{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.jump a{border:2px solid var(--line);border-radius:999px;background:var(--chip);padding:2px 14px;font:700 13px "Courier New",monospace;box-shadow:2px 2px 0 var(--shadow)}
+.jump a.on{background:var(--on);color:#1a1612;box-shadow:0 0 0 var(--shadow);transform:translate(2px,2px)}
+html[data-theme=dark] .jump a.on{color:#120a02}
+.pill{background:var(--chip);border:2px solid var(--line);border-radius:999px;padding:1px 12px;font-size:13px;font-weight:700}
+.stamp{border:3px solid var(--rust);color:var(--rust);border-radius:8px;padding:0 10px;font:700 14px "Courier New",monospace;letter-spacing:.1em;transform:rotate(-2deg);background:var(--card)}
+.card{background:var(--card);border:3px solid var(--line);border-radius:20px;box-shadow:6px 6px 0 var(--shadow);padding:16px 18px;position:relative;min-width:0}
+.card h2{margin:0;font:700 19px "Courier New",monospace;display:flex;align-items:center;gap:10px}
+.ico{flex:none;width:38px;height:38px;border:3px solid var(--line);border-radius:12px;display:grid;place-items:center;font-size:20px;box-shadow:2px 2px 0 var(--shadow)}
+.b1{background:var(--b1)}.b2{background:var(--b2)}.b3{background:var(--b3)}.b4{background:var(--b4)}.b5{background:var(--b5)}
+html[data-theme=dark] .ico{border-color:var(--rust)}
+.ghost{display:inline-flex;gap:8px;align-items:center;margin:8px 0 10px;font-size:12px;font-style:italic;background:var(--chip);border:2px solid var(--line);border-radius:999px;padding:2px 12px 2px 6px}
+html[data-theme=light] .ghost{background:#ffe45c;color:#1a1612}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:22px;align-items:start}
+.label{margin:28px 0 0;font:700 12px "Courier New",monospace;letter-spacing:.3em;color:var(--soft)}
+.hero{display:grid;grid-template-columns:300px 1fr;gap:22px}
+.tiles{display:grid;grid-template-columns:200px 1fr 250px;gap:22px;align-items:start}
+.tile{transform:rotate(-1.6deg)}.tile.m{transform:rotate(-.8deg)}.tile.r{transform:rotate(1.4deg)}
+.t1{background:var(--t1);color:var(--tink)}.t2{background:var(--t2);color:var(--tink)}.t3{background:var(--t3);color:var(--tink)}
+html[data-theme=dark] .t1{border-color:#ff7a1a}html[data-theme=dark] .t2{border-color:#a98bf3}html[data-theme=dark] .t3{border-color:#6fd09a}
+.tomb{width:78px;height:96px;margin:6px auto 8px;border:3px solid var(--line);border-radius:39px 39px 6px 6px;background:var(--card);display:grid;place-items:center;font-size:30px;box-shadow:3px 3px 0 var(--shadow)}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px}
+.chip{background:var(--card);border:2px solid var(--line);border-left:8px solid var(--rust);border-radius:14px;padding:8px 12px;font-size:13px;box-shadow:3px 3px 0 var(--shadow)}
+.row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:2px dashed color-mix(in srgb,var(--soft) 40%,transparent)}
+.row:first-of-type{border-top:0}
+.badge{border:2px solid var(--line);border-radius:999px;padding:0 9px;font-size:11px;font-weight:700;white-space:nowrap;background:var(--chip);color:var(--ink)}
+.badge.d{border-color:var(--rust);color:var(--rust)}
+.more{display:inline-flex;align-items:center;gap:6px;margin-top:12px;background:var(--more);color:var(--moreink);border:3px solid var(--line);border-radius:999px;padding:3px 14px;font:700 13px "Courier New",monospace;box-shadow:3px 3px 0 var(--shadow)}
+html[data-theme=dark] .more{border-color:var(--rust)}
+.btn{display:inline-block;background:var(--rust);color:#fff;border:3px solid var(--line);border-radius:14px;padding:6px 16px;font:700 14px "Courier New",monospace;box-shadow:4px 4px 0 var(--shadow)}
+html[data-theme=dark] .btn{color:#120a02;border-color:#ffb066}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kv div{background:var(--sub);border:2px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:12px;padding:5px 9px}
+.kv b{display:block;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+.kv span{font:700 14px "Courier New",monospace}
+.sub{background:var(--sub);border:2px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:14px;padding:10px 12px}
+.sub h3{margin:0 0 4px;font:700 14px "Courier New",monospace}
+.span2{grid-column:span 2}.span3{grid-column:span 3}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:12px}
+.tag{position:absolute;top:-14px;right:16px;background:var(--chip);border:3px solid var(--line);border-radius:999px;padding:0 12px;font:700 11px "Courier New",monospace;letter-spacing:.12em}
+.chk{display:flex;gap:9px;margin:7px 0}.chk i{flex:none;width:17px;height:17px;border:3px solid var(--line);border-radius:6px;margin-top:3px;background:var(--card)}
+html[data-theme=dark] .chk i{border-color:var(--soft)}
+.chk.on i{background:var(--rust);border-color:var(--rust)}
+.chk.dis{opacity:.55}
+.result{background:var(--okbox);border:3px solid var(--line);border-radius:16px;padding:10px 14px;box-shadow:4px 4px 0 var(--shadow)}
+html[data-theme=dark] .result{border-color:#6fd09a}
+.tl{border-left:4px solid var(--line);padding-left:12px}.tl p{margin:0 0 8px}
+html[data-theme=dark] .tl{border-color:var(--rust)}
+/* ---------- Plan F4: same layout and order in both modes. Light = parchment pastels. Dark = neon violet Halloween. ---------- */
+.deco{display:none}
+.theme-toggle{position:fixed;right:14px;bottom:14px;z-index:20;background:var(--rust);color:#fff;border:3px solid var(--line);border-radius:999px;padding:6px 16px;font:700 13px "Courier New",monospace;box-shadow:3px 3px 0 var(--shadow);cursor:pointer}
+html[data-theme=dark]{--bg:#0e0620;--grid:rgba(139,92,246,.10);--card:#1d1040;--ink:#f3eaff;--soft:#b9a8de;--line:#8b5cf6;--shadow:#000;--rust:#ff8a1f;--chip:#2a1a5c;--bar:#26145a;--sub:#140a30;--tink:#f3eaff;--b1:#251255;--b2:#251255;--b3:#251255;--b4:#251255;--b5:#251255;--more:#ff9d45;--moreink:#1c0a00;--on:#b48bff;--okbox:#1a1030}
+html[data-theme=dark] body{background:radial-gradient(900px 500px at 85% -80px,#3a1d7a,transparent),radial-gradient(700px 500px at 0% 40%,#2a1060,transparent 70%),linear-gradient(var(--grid) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(#0e0620,#170a33 60%,#200f45)}
+html[data-theme=dark] .deco{display:block}
+html[data-theme=dark] .card{background:linear-gradient(160deg,rgba(104,58,200,.30),rgba(34,16,74,.85));box-shadow:0 0 20px rgba(139,92,246,.45),5px 5px 0 #000}
+html[data-theme=dark] .card h2{padding-bottom:10px;border-bottom:3px dotted rgba(167,115,255,.7);margin-bottom:2px}
+html[data-theme=dark] .ico{background:linear-gradient(#3a2178,#251255);border:2px solid #8b5cf6;border-radius:50%;color:#fff;box-shadow:0 0 14px rgba(139,92,246,.55)}
+html[data-theme=dark] .bar{background:linear-gradient(#2b1760,#1d0f45);border-color:#8b5cf6;box-shadow:0 0 22px rgba(139,92,246,.5),5px 5px 0 #000}
+html[data-theme=dark] .jump a{background:rgba(255,255,255,.05);border-color:#6a4bd0;color:var(--ink);box-shadow:2px 2px 0 #000}
+html[data-theme=dark] .jump a.on{background:linear-gradient(#c3a2ff,#8a5cf6);color:#150a2e;border-color:#d9c4ff;box-shadow:0 0 14px rgba(139,92,246,.6)}
+html[data-theme=dark] .t1,html[data-theme=dark] .t2,html[data-theme=dark] .t3{background:linear-gradient(160deg,rgba(104,58,200,.35),rgba(34,16,74,.88));color:var(--ink)}
+html[data-theme=dark] .t1{border-color:#ff8a1f;box-shadow:0 0 22px rgba(255,138,31,.3),5px 5px 0 #000}
+html[data-theme=dark] .t2{border-color:#a773ff;box-shadow:0 0 22px rgba(167,115,255,.4),5px 5px 0 #000}
+html[data-theme=dark] .t3{border-color:#d9c4ff;box-shadow:0 0 22px rgba(217,196,255,.25),5px 5px 0 #000}
+html[data-theme=dark] .more{background:linear-gradient(#ffb066,#ff8a1f);border:2px solid #ffd2a3;box-shadow:2px 2px 0 #000,0 0 12px rgba(255,138,31,.35)}
+html[data-theme=dark] .btn{background:linear-gradient(#ffb066,#ff8a1f);color:#1c0a00;border:2px solid #ffd2a3;box-shadow:3px 3px 0 #000,0 0 14px rgba(255,138,31,.35)}
+html[data-theme=dark] .chip{background:linear-gradient(160deg,rgba(104,58,200,.30),rgba(34,16,74,.85));border-color:#8b5cf6;border-left-color:#ff8a1f}
+html[data-theme=dark] .ghost{background:rgba(255,255,255,.08);border:1px solid #6a4bd0;color:#e0d1ff}
+html[data-theme=dark] .result{border-color:#8b5cf6;box-shadow:0 0 18px rgba(139,92,246,.5),4px 4px 0 #000;background:linear-gradient(160deg,rgba(124,77,255,.35),rgba(30,12,70,.85))}
+html[data-theme=dark] .result .mono{color:var(--ink)}
+html[data-theme=dark] .tomb{background:linear-gradient(#cdb8ff,#8f6ee6);color:#2a1560;box-shadow:0 0 22px rgba(139,92,246,.6),3px 3px 0 #000}
+html[data-theme=dark] .tl{border-color:#8b5cf6;border-left-style:dotted}
+html[data-theme=dark] .chk i{border-color:#b9a8de;background:transparent}
+html[data-theme=dark] .chk.on i{background:#ff8a1f;border-color:#ffb066}
+html[data-theme=dark] .badge{background:rgba(255,255,255,.07);border-color:#6a4bd0}
+html[data-theme=dark] .badge.d{border-color:#ff8a1f;color:#ffb066}
+html[data-theme=dark] .tag{background:#2b1760}
+html[data-theme=dark] .web:after{content:"";position:absolute;top:0;right:0;width:52px;height:52px;border-top-right-radius:18px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'><g fill='none' stroke='%23d9c4ff' stroke-width='1.2' opacity='.8'><path d='M60 0 L0 0 M60 0 L0 14 M60 0 L0 34 M60 0 L12 60 M60 0 L34 60 M60 0 L60 60'/><path d='M44 0 Q42 10 60 16 M28 0 Q26 22 60 30 M12 0 Q10 34 60 46'/></g></svg>") no-repeat top right/contain;pointer-events:none}
+
+html[data-theme=dark] .web{position:relative}
+.moon{position:absolute;right:6px;top:-6px;width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6c9,#f2dc8d 60%,#d9bf6a);box-shadow:0 0 40px 8px rgba(247,233,168,.3);z-index:7}
+.hang{position:absolute;left:-2px;top:46px;height:46px;border-left:2px dashed #cbb8ff;z-index:7}.hang span{position:absolute;bottom:-14px;left:-9px;font-size:18px}
+.ghostf{position:absolute;font-size:32px;opacity:.55;filter:drop-shadow(0 0 10px #fff)}
+.scene{position:relative;height:210px;margin:26px -9999px 0;overflow:hidden}
+.scene svg{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:1500px;height:210px}
+/* Dark borders follow the real app: thin violet line, flat dark-purple fill, no glow, no hard shadow. */
+html[data-theme=dark]{--edge:#8f7cc0}
+html[data-theme=dark] .card,html[data-theme=dark] .t1,html[data-theme=dark] .t2,html[data-theme=dark] .t3,html[data-theme=dark] .bar,html[data-theme=dark] .result,html[data-theme=dark] .chip,html[data-theme=dark] .sub,html[data-theme=dark] .kv div{border:1px solid var(--edge)!important;box-shadow:none!important}
+html[data-theme=dark] .card,html[data-theme=dark] .t1,html[data-theme=dark] .t2,html[data-theme=dark] .t3{background:#1c1530}
+html[data-theme=dark] .bar{background:#241a44}
+html[data-theme=dark] .result{background:#241a44}
+html[data-theme=dark] .chip{background:#1c1530;border-left:6px solid #ff7a1a!important}
+html[data-theme=dark] .sub,html[data-theme=dark] .kv div{background:#150f26}
+html[data-theme=dark] .ico{border:1px solid var(--edge);box-shadow:none;background:#2b1f4d}
+html[data-theme=dark] .jump a{border:1px solid var(--edge);box-shadow:none;background:#2b1f4d}
+html[data-theme=dark] .jump a.on{border:1px solid #ffb066;background:#ff7a1a;color:#1c0a00;box-shadow:none}
+html[data-theme=dark] .ghost{background:#4a2a8c;border:1px solid var(--edge);color:#f4ead7}
+html[data-theme=dark] .badge,html[data-theme=dark] .pill,html[data-theme=dark] .tag{border:1px solid var(--edge);box-shadow:none}
+html[data-theme=dark] .badge.d{border-color:#ff9b45}
+html[data-theme=dark] .tomb{border:1px solid var(--edge);box-shadow:none}
+html[data-theme=dark] .card h2{border-bottom:1px dotted var(--edge)}
+html[data-theme=dark] .more,html[data-theme=dark] .btn{border:1px solid #ffb066;box-shadow:none}
+html[data-theme=dark] .theme-toggle{border:1px solid #ffb066;box-shadow:none}
+/* Dead report: stone tombstone with cross, carved lines and a crack (same drawing as src/components/Tombstone.tsx). Scenery as in the real app. */
+.tombsvg{display:block;height:112px;width:auto;margin:6px auto 8px}
+.tombsvg .st{fill:var(--ink)}.tombsvg .ca rect{fill:var(--card)}.tombsvg .cr{stroke:var(--card)}
+html[data-theme=dark] .tombsvg .st{fill:#f6ead6}
+html[data-theme=dark] .web:after{display:none}
+.fx,.patch{display:none}
+html[data-theme=dark] .fx{display:block;position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+html[data-theme=dark] .patch{display:flex;align-items:flex-end;justify-content:center;gap:12px;margin:34px 0 0;position:relative;z-index:1}
+html[data-theme=dark] .wrap{position:relative;z-index:1}
+.fx .cw{position:absolute;top:0;width:160px;height:160px;opacity:.7}.fx .cw.l{left:0}.fx .cw.r{right:0;transform:scaleX(-1)}
+.fx .bat{position:absolute;opacity:.8}.fx .b1{left:18%;top:24px;width:64px}.fx .b2{right:24%;top:64px;width:48px;opacity:.7}
+.fx .moonsvg{position:absolute;right:3%;top:14%;width:96px;opacity:.9;filter:drop-shadow(0 0 28px rgba(247,233,168,.35))}
+.fx .pk{position:absolute;bottom:0;height:112px;width:auto;transform:translateY(12px)}.fx .pl{left:1%}.fx .pr{right:1.5%;height:96px}
+.patch .p1{height:96px;width:auto}.patch .p2{height:56px;width:auto}.patch .p3{height:72px;width:auto}html{min-height:100vh}body{min-height:100vh}
+/* Dark-mode switch, same look as src/components/ThemeToggle.tsx */
+.theme-switch{position:fixed;right:14px;bottom:14px;z-index:20;display:inline-flex;align-items:center;gap:12px;min-height:44px;padding:6px 12px;background:#f8f1de;color:#1a1612;border:2px solid #7a6a4a;border-radius:8px;box-shadow:3px 3px 0 rgba(26,22,18,.25);font:700 14px "Courier New",monospace;cursor:pointer}
+.theme-switch .trk{position:relative;display:flex;align-items:center;width:48px;height:24px;padding:0 2px;background:#e1d1ad;border:2px solid #1a1612;border-radius:6px}
+.theme-switch .knob{display:block;width:16px;height:16px;background:#a63f22;border:2px solid #1a1612;border-radius:4px;transition:transform .15s}
+html[data-theme=dark] .theme-switch{background:#1c1530;color:#f4ead7;border:1px solid #8f7cc0;box-shadow:none}
+html[data-theme=dark] .theme-switch .trk{background:#150f26;border:2px solid #8f7cc0}
+html[data-theme=dark] .theme-switch .knob{background:#ff7a1a;border-color:#ffb066;transform:translateX(24px)}
+/* The bar stays on screen while scrolling, so jump targets keep clear of it */
+#s-overview,#s-health,#s-fix,#s-community,#s-ecosystem,#s-plan,#s-simulator,#s-more{scroll-margin-top:130px}
+html{scroll-behavior:smooth}
+.bar{z-index:10}.jump a{text-decoration:none;color:var(--ink)}.jump a.on{color:#1a1612}html[data-theme=dark] .jump a.on{color:#1c0a00}</style></head><body><div class="fx" aria-hidden="true"><svg viewBox="0 0 100 100" aria-hidden="true" class="cw l"><path d="M0 0L100.0 0.0M0 0L92.4 38.3M0 0L70.7 70.7M0 0L38.3 92.4M0 0L0.0 100.0M26.0 0.0Q20.9 4.2 24.0 9.9M24.0 9.9Q17.7 11.8 18.4 18.4M18.4 18.4Q11.8 17.7 9.9 24.0M9.9 24.0Q4.2 20.9 0.0 26.0M50.0 0.0Q40.2 8.0 46.2 19.1M46.2 19.1Q34.1 22.8 35.4 35.4M35.4 35.4Q22.8 34.1 19.1 46.2M19.1 46.2Q8.0 40.2 0.0 50.0M74.0 0.0Q59.5 11.8 68.4 28.3M68.4 28.3Q50.5 33.7 52.3 52.3M52.3 52.3Q33.7 50.5 28.3 68.4M28.3 68.4Q11.8 59.5 0.0 74.0" fill="none" stroke="#8f7cc0" stroke-width="1.2" stroke-linecap="round"/><path d="M0 0" fill="none" stroke="#8f7cc0" stroke-width="1.2" stroke-linecap="round"/></svg><svg viewBox="0 0 100 100" aria-hidden="true" class="cw r"><path d="M0 0L100.0 0.0M0 0L92.4 38.3M0 0L70.7 70.7M0 0L38.3 92.4M0 0L0.0 100.0M26.0 0.0Q20.9 4.2 24.0 9.9M24.0 9.9Q17.7 11.8 18.4 18.4M18.4 18.4Q11.8 17.7 9.9 24.0M9.9 24.0Q4.2 20.9 0.0 26.0M50.0 0.0Q40.2 8.0 46.2 19.1M46.2 19.1Q34.1 22.8 35.4 35.4M35.4 35.4Q22.8 34.1 19.1 46.2M19.1 46.2Q8.0 40.2 0.0 50.0M74.0 0.0Q59.5 11.8 68.4 28.3M68.4 28.3Q50.5 33.7 52.3 52.3M52.3 52.3Q33.7 50.5 28.3 68.4M28.3 68.4Q11.8 59.5 0.0 74.0" fill="none" stroke="#8f7cc0" stroke-width="1.2" stroke-linecap="round"/><path d="M0 0" fill="none" stroke="#8f7cc0" stroke-width="1.2" stroke-linecap="round"/></svg><svg viewBox="0 0 80 40" aria-hidden="true" class="bat b1"><path d="M40 9c-2 0-3 2-4 4-3-3-9-5-17-4 3 2 4 4 4 7-4-1-8 0-13 3 6 0 9 2 11 6 2-3 6-4 10-2 1 2 3 3 4 7l4-6 4 6c1-4 3-5 4-7 4-2 8-1 10 2 2-4 5-6 11-6-5-3-9-4-13-3 0-3 1-5 4-7-8-1-14 1-17 4-1-2-2-4-4-4z" fill="#8b5cf6"/></svg><svg viewBox="0 0 80 40" aria-hidden="true" class="bat b2"><path d="M40 9c-2 0-3 2-4 4-3-3-9-5-17-4 3 2 4 4 4 7-4-1-8 0-13 3 6 0 9 2 11 6 2-3 6-4 10-2 1 2 3 3 4 7l4-6 4 6c1-4 3-5 4-7 4-2 8-1 10 2 2-4 5-6 11-6-5-3-9-4-13-3 0-3 1-5 4-7-8-1-14 1-17 4-1-2-2-4-4-4z" fill="#8b5cf6"/></svg><svg viewBox="0 0 100 100" aria-hidden="true" class="moonsvg"><circle cx="50" cy="50" r="46" fill="#f7e9a8"/><circle cx="34" cy="38" r="9" fill="#c2410c" opacity=".28"/><circle cx="64" cy="58" r="12" fill="#c2410c" opacity=".22"/><circle cx="44" cy="72" r="5" fill="#c2410c" opacity=".25"/></svg><svg viewBox="0 0 100 92" aria-hidden="true" class="pk pl"><path d="M47 20C46 11 50 5 58 2l3 6c-5 2-7 6-7 12z" fill="#5b8a32"/><ellipse cx="29" cy="56" rx="23" ry="31" fill="#c2410c"/><ellipse cx="71" cy="56" rx="23" ry="31" fill="#c2410c"/><ellipse cx="50" cy="56" rx="27" ry="33" fill="#ff7a1a"/><path d="M40 27C33 45 33 67 40 85M60 27C67 45 67 67 60 85" fill="none" stroke="#c2410c" stroke-width="2.5" stroke-linecap="round"/><g fill="#f7e9a8"><path d="M28 46l10 4-9 9z"/><path d="M72 46l-10 4 9 9z"/><path d="M50 58l-5 9h10z"/><path d="M31 72l7 6 6-5 6 6 6-6 6 5 7-6c-3 12-12 17-19 17s-16-5-19-17z"/></g></svg><svg viewBox="0 0 100 92" aria-hidden="true" class="pk pr"><path d="M47 20C46 11 50 5 58 2l3 6c-5 2-7 6-7 12z" fill="#5b8a32"/><ellipse cx="29" cy="56" rx="23" ry="31" fill="#c2410c"/><ellipse cx="71" cy="56" rx="23" ry="31" fill="#c2410c"/><ellipse cx="50" cy="56" rx="27" ry="33" fill="#ff7a1a"/><path d="M40 27C33 45 33 67 40 85M60 27C67 45 67 67 60 85" fill="none" stroke="#c2410c" stroke-width="2.5" stroke-linecap="round"/></svg></div><div class="wrap">
+
+<div class="bar">
+ <div class="top"><span class="mono" style="text-decoration:underline">&larr; Back to S&eacute;ance</span><span class="pill">&#128123; atom/atom</span><span class="sp"></span><span class="stamp">STATUS: DEAD</span><span class="mono">Score 30/100</span><span class="small soft">Time of death: Nov 22, 2022</span></div>
+ <div class="jump"><a href="#s-overview" class="on">Overview</a><a href="#s-health">Health</a><a href="#s-fix">The fix</a><a href="#s-community">Community</a><a href="#s-ecosystem">Ecosystem</a><a href="#s-plan">Recovery plan</a><a href="#s-simulator">Simulator</a><a href="#s-more">More</a></div>
+</div>
+
+<div class="hero" id="s-overview">
+ <div class="card" style="text-align:center"><span class="tag">CASE FILE &middot; DEAD</span>
+  <svg class="tombsvg" viewBox="0 0 120 140" role="img" aria-label="Tombstone for atom/atom, 2012 - 2022"><rect x="4" y="134" width="112" height="4" rx="2" class="st" opacity=".45"/><rect x="10" y="124" width="100" height="12" rx="2" class="st"/><path d="M20 126V54C20 29 38 12 60 12s40 17 40 42v72z" class="st"/><g class="ca"><rect x="57" y="26" width="6" height="30" rx="1"/><rect x="47" y="34" width="26" height="6" rx="1"/><rect x="36" y="70" width="48" height="5" rx="2.5"/><rect x="42" y="84" width="36" height="4" rx="2"/><rect x="46" y="98" width="28" height="4" rx="2"/></g><path d="M100 112l-9-7 5-6-7-6" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="cr"/></svg><div class="small soft" style="letter-spacing:.3em">DEATH CERTIFICATE</div><div class="mono" style="font-size:28px">atom/atom</div><div class="soft">2012 &ndash; 2022</div>
+  <div style="margin:12px 0 4px"><span class="stamp" style="font-size:16px;padding:2px 14px">STATUS: DEAD</span></div></div>
+ <div>
+  <div class="tiles">
+   <div class="card tile t1"><h2 style="font-size:16px"><span class="ico b1">&#9889;</span>Revival Score</h2><div class="mono" style="font-size:46px;line-height:1.1;margin-top:8px">30<span style="font-size:16px">/100</span></div><span class="badge">LET IT REST</span><div><span class="more" style="margin-top:10px">See the 7 parts &#9656;</span></div></div>
+   <div class="card tile m t2 web"><h2 style="font-size:16px"><span class="ico b3">&#128128;</span>Cause of death</h2><p class="small" style="margin:10px 0 0">Development of Atom officially ceased when the project was sunset by its maintainers. The repository has been archived, rendering it read-only.</p><span class="more">Show more &#9656;</span></div>
+   <div class="card tile r t3"><h2 style="font-size:16px"><span class="ico b4">&#8987;</span>Time of death</h2><div class="mono" style="font-size:22px;margin-top:8px">Nov 22, 2022</div><div class="small">The final human commit and last merged pull request.</div><div style="margin-top:8px"><span class="badge">Evidence: high</span> <span class="badge">Confidence: high</span></div></div>
+  </div>
+  <div class="label" style="margin-top:20px">WHY THE STATUS IS DEAD</div>
+  <div class="chips" style="margin-top:8px"><div class="chip">GitHub marks the repository as archived, so it is read-only.</div><div class="chip">67% of the 30 most recent issues have no reply, and 31 pull requests are waiting, the oldest for 1,865 days.</div><div class="chip">No activity of any kind for 1,470 days, the commit trend is unknown, and nobody committed in the last year.</div></div>
+  <div style="margin-top:16px"><span class="btn">Copy share link</span></div>
+ </div>
+</div>
+
+<div class="label" id="s-health">HEALTH</div>
+<div class="grid">
+ <div class="card"><h2><span class="ico b1">&#128269;</span>Status evidence</h2><div class="ghost">&#128123; Every clue I weighed, and which way it points.</div>
+  <div class="row"><span>Archived on GitHub</span><span class="badge d">Sign of decay</span></div><div class="row"><span>Last human commit</span><span class="badge">Neutral</span></div><div class="row"><span>Unanswered issues</span><span class="badge d">Sign of decay</span></div><div class="row"><span>Open pull requests</span><span class="badge d">Sign of decay</span></div>
+  <span class="more">Show more (9) &#9656;</span></div>
+ <div class="card web"><h2><span class="ico b2">&#128201;</span>Commits per year</h2><div class="ghost">&#128123; Watch the commits fade like candles.</div>
+  <svg width="100%" height="110" viewBox="0 0 300 110"><rect x="22" y="10" width="38" height="80" rx="6" fill="#ff7a1a" stroke="currentColor" stroke-width="3"/><g font-size="11" text-anchor="middle" fill="currentColor"><text x="41" y="8" font-weight="700">67</text><text x="41" y="104">2022</text><text x="103" y="104">2023</text><text x="165" y="104">2024</text><text x="227" y="104">2025</text><text x="289" y="104">2026</text><text x="103" y="86">0</text><text x="165" y="86">0</text><text x="227" y="86">0</text><text x="289" y="86">0</text></g><line x1="8" x2="296" y1="90" y2="90" stroke="currentColor" stroke-width="2"/></svg>
+  <ul class="small" style="margin:6px 0 0;padding-left:18px"><li>Busiest year: 2022 (67 commits).</li><li>Latest year: 2026 (0 commits).</li></ul><span class="more">Show more &#9656;</span></div>
+ <div class="card"><h2><span class="ico b5">&#129658;</span>Vital signs</h2><div class="ghost">&#128123; These numbers cannot lie, though they sulk.</div>
+  <div class="kv"><div><b>Unanswered</b><span>67%</span></div><div><b>Closed issues</b><span>13%</span></div><div><b>Backlog</b><span>962 + 31</span></div><div><b>Committers</b><span>0 / year</span></div></div>
+  <span class="more">Show more (8) &#9656;</span></div>
+</div>
+
+<div class="label" id="s-fix">THE FIX</div>
+<div class="grid">
+ <div class="card"><h2><span class="ico b3">&#9729;</span>What it was meant to do</h2><div class="ghost">&#128123; Before the dust, this project had a dream.</div>
+  <p style="margin:0">Atom was a highly customizable, open-source text editor built on the Electron framework, designed for software development and general text editing.</p></div>
+ <div class="card"><h2><span class="ico b5">&#128295;</span>What broke it</h2><div class="ghost">&#128123; Nobody dies of one thing, except neglect.</div>
+  <ul style="margin:0;padding-left:20px"><li>Repository is archived and read-only</li><li>No human commits or activity for 1,470 days</li></ul><span class="more">Show more (2) &#9656;</span></div>
+ <div class="card" style="border-color:var(--rust)"><h2><span class="ico b2">&#129668;</span>Resurrection steps</h2><div class="ghost">&#128123; Bring a flashlight and take these in order.</div>
+  <ol style="margin:0;padding-left:20px"><li>Fork the repository to a new location</li><li>Update dependencies to modern versions</li></ol><span class="more">Show more (2) &#9656;</span><div style="margin-top:12px"><span class="btn">Download RESURRECT.md</span></div></div>
+</div>
+
+<div class="label">PEOPLE &amp; PACKAGES</div>
+<div class="grid">
+ <div class="card"><h2><span class="ico b4">&#127860;</span>Living forks</h2><div class="ghost">&#128123; Some relatives are still breathing.</div>
+  <div class="row"><span>janwalenda/photon</span><span class="badge">Nov 22</span></div><div class="row"><span>AutomatedTechnologies/atom</span><span class="badge">Nov 11</span></div><div class="row"><span>Camthalion77/atom</span><span class="badge">Nov 1</span></div><span class="more">Show more (2) &#9656;</span></div>
+ <div class="card web" id="s-ecosystem"><h2><span class="ico b3">&#128230;</span>Ecosystem record</h2><div class="ghost">&#128123; The registries keep records, and I read them aloud.</div>
+  <div class="sub"><b class="small">OpenSSF Scorecard</b><div class="mono" style="font-size:20px">2.5 of 10</div><div class="small soft">Concern: Maintained check rates 0 of 10.</div></div><span class="more">Show more &#9656;</span></div>
+ <div class="card" id="s-plan"><h2><span class="ico b2">&#128220;</span>Recovery plan</h2><div class="ghost">&#128123; A plan is only as honest as its evidence.</div>
+  <p class="small" style="margin:0 0 10px">Drafts a plan from the evidence on this page. Code checks every citation.</p><span class="btn">Draft recovery plan</span></div>
+</div>
+<div class="grid"><div class="card span3" id="s-community"><span class="tag">OPENED &#9656; GROWS SIDEWAYS</span>
+ <h2><span class="ico b5">&#128367;</span>Community fixes waiting</h2><div class="ghost">&#128123; Somebody may already have stitched this body back together.</div>
+ <div class="cols">
+  <div class="sub"><h3>Recommendation</h3><b>Adopt a community fork.</b><div class="small">Camthalion77/atom has 7 human commits ahead, latest on 2026-11-01. Review its changes and contact its maintainer.</div></div>
+  <div class="sub"><h3>Unmerged pull requests</h3><div class="row small"><span>#25741 Update atom.sh</span><span class="badge">source</span></div><div class="row small"><span>#25691 references to community forks</span><span class="badge">source</span></div><div class="row small"><span>#25706 fix(sec): upgrade postcss</span><span class="badge">deps</span></div></div>
+  <div class="sub"><h3>Forks with code changes</h3><div class="small"><b>Camthalion77/atom</b>, 7 commits ahead. Changes 20 source files and 2 dependency files. Mentions a bug fix.</div><div class="note" style="margin-top:6px">Checked 30 recent pull requests; read the files of 5.</div></div>
+ </div><span class="more">&#9666; Show less</span></div></div>
+
+<div class="label">TOOLS</div>
+<div class="grid">
+ <div class="card"><h2><span class="ico b1">&#128368;</span>Project timeline</h2>
+  <div class="tl small" style="margin-top:10px"><p><b>Jan 20, 2012:</b> Repository created<br><span class="soft">Verified. GitHub repository record.</span></p><p><b>Mar 8, 2022:</b> Latest release published<br><span class="soft">Verified. GitHub releases.</span></p><p><b>Nov 22, 2022:</b> Last commit by a person<br><span class="soft">Verified. GitHub commits, bots left out.</span></p></div>
+  <div class="note">Archived on GitHub. GitHub does not say when. 1,470 days since the freshest activity.</div><span class="more">Show more (2) &#9656;</span></div>
+ <div class="card span2" id="s-simulator"><h2><span class="ico b3">&#129514;</span>Resurrection simulator</h2>
+  <div class="note" style="margin:8px 0">Hypothetical. This is arithmetic on the score rules above, not a prediction that the fixes would work.</div>
+  <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:18px;align-items:start"><div>
+   <div class="chk on"><i></i><span>Ship a commit or release this week <span class="soft small">(+25)</span></span></div><div class="chk on"><i></i><span>Get the CI passing <span class="soft small">(+5)</span></span></div><div class="chk dis"><i></i><span>Add a license <span class="soft small">(not available: it already has one)</span></span></div><div class="chk"><i></i><span>Answer the unanswered issues <span class="soft small">(+8)</span></span></div><div class="chk"><i></i><span>Triage the backlog to 3 or fewer <span class="soft small">(+10)</span></span></div><span class="more">Show more (2) &#9656;</span></div>
+   <div class="result"><div class="small soft">Real score &rarr; if you made these fixes</div><div class="mono" style="font-size:32px">30 &rarr; 60</div><div class="small">+30 points &middot; Hard but possible</div><div class="note" style="margin-top:6px">Improve test coverage: not measured, so it changes nothing.</div></div></div></div>
+</div>
+
+<div class="label" id="s-more">MORE</div>
+<div class="grid">
+ <div class="card"><h2><span class="ico b4">&#128682;</span>Modern alternatives</h2><div class="ghost">&#128123; If this grave feels too deep, visit the neighbors.</div>
+  <div class="row"><span><b>Visual Studio Code</b></span><span class="badge">verified</span></div><div class="row"><span><b>Zed</b></span><span class="badge">verified</span></div>
+  <div class="note" style="margin-top:6px">The AI suggests these. S&eacute;ance keeps only those it finds on GitHub.</div></div>
+ <div class="card span2"><h2><span class="ico b1">&#128220;</span>Evidence</h2><div class="ghost">&#128123; I show my work, because ghosts have standards.</div>
+  <ul style="margin:0;padding-left:20px"><li>Repository is marked as archived</li><li>Last real commit occurred on 2022-11-22</li><li>67% of the 30 most recent issues have no reply</li></ul><span class="more">Show more (2) &#9656;</span> <span class="small" style="margin-left:10px">Check the claims yourself: <u>atom/atom on GitHub</u></span></div>
+</div>
+
+<p class="note" style="text-align:center;margin-top:22px">The same layout and the same order in both modes. Use the button at the bottom right to switch between light and dark.</p>
+</div><div class="patch" aria-hidden="true"><svg viewBox="0 0 100 92" aria-hidden="true" class="pk p1"><path d="M47 20C46 11 50 5 58 2l3 6c-5 2-7 6-7 12z" fill="#5b8a32"/><ellipse cx="29" cy="56" rx="23" ry="31" fill="#c2410c"/><ellipse cx="71" cy="56" rx="23" ry="31" fill="#c2410c"/><ellipse cx="50" cy="56" rx="27" ry="33" fill="#ff7a1a"/><path d="M40 27C33 45 33 67 40 85M60 27C67 45 67 67 60 85" fill="none" stroke="#c2410c" stroke-width="2.5" stroke-linecap="round"/><g fill="#f7e9a8"><path d="M28 46l10 4-9 9z"/><path d="M72 46l-10 4 9 9z"/><path d="M50 58l-5 9h10z"/><path d="M31 72l7 6 6-5 6 6 6-6 6 5 7-6c-3 12-12 17-19 17s-16-5-19-17z"/></g></svg><svg viewBox="0 0 100 92" aria-hidden="true" class="pk p2"><path d="M47 20C46 11 50 5 58 2l3 6c-5 2-7 6-7 12z" fill="#5b8a32"/><ellipse cx="29" cy="56" rx="23" ry="31" fill="#c2410c"/><ellipse cx="71" cy="56" rx="23" ry="31" fill="#c2410c"/><ellipse cx="50" cy="56" rx="27" ry="33" fill="#ff7a1a"/><path d="M40 27C33 45 33 67 40 85M60 27C67 45 67 67 60 85" fill="none" stroke="#c2410c" stroke-width="2.5" stroke-linecap="round"/></svg><svg viewBox="0 0 100 92" aria-hidden="true" class="pk p3"><path d="M47 20C46 11 50 5 58 2l3 6c-5 2-7 6-7 12z" fill="#5b8a32"/><ellipse cx="29" cy="56" rx="23" ry="31" fill="#c2410c"/><ellipse cx="71" cy="56" rx="23" ry="31" fill="#c2410c"/><ellipse cx="50" cy="56" rx="27" ry="33" fill="#ff7a1a"/><path d="M40 27C33 45 33 67 40 85M60 27C67 45 67 67 60 85" fill="none" stroke="#c2410c" stroke-width="2.5" stroke-linecap="round"/><g fill="#f7e9a8"><path d="M28 46l10 4-9 9z"/><path d="M72 46l-10 4 9 9z"/><path d="M50 58l-5 9h10z"/><path d="M31 72l7 6 6-5 6 6 6-6 6 5 7-6c-3 12-12 17-19 17s-16-5-19-17z"/></g></svg></div><button type="button" class="theme-switch" role="switch" aria-checked="false" id="themeSwitch"><span>Dark mode</span><span class="trk" aria-hidden="true"><span class="knob"></span></span></button><script>
+(function(){
+ var root=document.documentElement,sw=document.getElementById('themeSwitch');
+ function sync(){sw.setAttribute('aria-checked',root.getAttribute('data-theme')==='dark'?'true':'false')}
+ sw.addEventListener('click',function(){root.setAttribute('data-theme',root.getAttribute('data-theme')==='dark'?'light':'dark');sync()});sync();
+ var links=[].slice.call(document.querySelectorAll('.jump a')),bar=document.querySelector('.bar'),lock=0;
+ var targets=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+ function pick(){
+  var line=bar.getBoundingClientRect().bottom+40,best=0;
+  targets.forEach(function(el,i){ if(el.getBoundingClientRect().top<=line && el.getBoundingClientRect().top>=targets[best].getBoundingClientRect().top) best=i; });
+  if(window.innerHeight+window.scrollY>=document.body.scrollHeight-4) best=links.length-1;
+  links.forEach(function(a,i){a.classList.toggle('on',i===best)});
+ }
+ links.forEach(function(a,i){a.addEventListener('click',function(){links.forEach(function(x,j){x.classList.toggle('on',j===i)});lock=Date.now()+900})});
+ window.addEventListener('scroll',function(){ if(Date.now()>lock) pick() },{passive:true});pick();
+})();
+</script></body></html>

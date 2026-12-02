@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Plan A mockup, desktop</title>
+<style>
+:root{--bg:#0c0a17;--paper:#1b1633;--paper2:#241d45;--line:#7c6fc4;--line2:#4a3f86;--ink:#f4ead8;--soft:#b9b0d6;--rust:#ff7f1e;--tab:#35256e;--ghost:#5b2fb0}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 500px at 50% -100px,#1d1540,transparent),var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 20px 40px}
+.mono{font-family:"Courier New",monospace;font-weight:700}
+.bar{position:sticky;top:0;display:flex;align-items:center;gap:14px;background:var(--tab);border:2px solid var(--line);padding:8px 14px;border-radius:3px;margin-bottom:14px}
+.bar .back{text-decoration:underline;font-family:"Courier New",monospace;font-weight:700}
+.pill{border:2px solid var(--rust);color:var(--rust);padding:1px 10px;font-family:"Courier New",monospace;font-weight:700;letter-spacing:.12em;border-radius:2px}
+.pill.o{border-color:var(--line);color:var(--ink)}
+.sp{flex:1}
+.btn{border:2px solid var(--ink);padding:3px 12px;font-family:"Courier New",monospace;font-weight:700;border-radius:2px;background:var(--paper)}
+.btn.or{background:var(--rust);color:#1a1000;border-color:var(--rust)}
+.rowlabel{font:700 11px "Courier New",monospace;letter-spacing:.3em;color:var(--soft);margin:18px 0 6px;display:flex;gap:10px;align-items:center}
+.rowlabel:after{content:"";flex:1;border-top:1px dashed var(--line2)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-items:stretch}
+.card{background:var(--paper);border:2px solid var(--line2);border-radius:3px;padding:14px 16px;position:relative;min-width:0}
+.card.f{border-color:var(--rust)}
+.card h2{margin:0 0 6px;font:700 19px "Courier New",monospace}
+.card.f h2 span{background:var(--ghost);padding:0 6px}
+.ghost{display:flex;gap:8px;align-items:center;margin:0 0 10px}
+.ghost i{font-style:normal;font-size:16px}
+.ghost span{background:var(--ghost);border:1px solid #8a5fe0;border-radius:3px;padding:2px 8px;font-size:12px;font-style:italic;color:#eadfff}
+.soft{color:var(--soft)}.small{font-size:13px}
+ul{margin:0;padding-left:18px}li{margin:2px 0}
+.more{margin-top:8px;font:700 12px "Courier New",monospace;color:var(--rust);text-decoration:underline}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.kv div{background:#120e26;border-left:3px solid var(--line);padding:5px 8px}
+.kv b{display:block;font-size:10px;letter-spacing:.06em;color:var(--soft);text-transform:uppercase}
+.kv span{font:700 14px "Courier New",monospace}
+.ev{display:flex;justify-content:space-between;gap:6px;border-top:1px solid var(--line2);padding:5px 0}
+.ev:first-of-type{border-top:0}
+.badge{border:1px solid var(--rust);color:var(--rust);font-size:11px;font-weight:700;padding:0 6px;border-radius:2px;white-space:nowrap;height:18px}
+.badge.n{border-color:var(--line);color:var(--soft)}
+.stamp{display:inline-block;transform:rotate(-3deg);border:3px double var(--rust);color:var(--rust);font:700 20px "Courier New",monospace;letter-spacing:.14em;padding:0 12px}
+.tomb{width:34px;height:42px;background:#f1e6cf;border-radius:17px 17px 3px 3px;margin:0 auto 6px;position:relative}
+.tomb:before{content:"";position:absolute;left:15px;top:6px;width:4px;height:16px;background:#2b2250}
+.tomb:after{content:"";position:absolute;left:10px;top:11px;width:14px;height:4px;background:#2b2250}
+.chk{display:flex;gap:8px;margin:5px 0}.chk i{width:14px;height:14px;border:2px solid var(--soft);border-radius:2px;margin-top:3px;flex:none}
+.chk.on i{background:var(--rust);border-color:var(--rust)}
+.tl{border-left:2px solid var(--line2);padding-left:10px}.tl p{margin:0 0 6px}
+.note{font-size:11px;color:var(--soft);margin-top:6px}
+.fold{position:absolute;right:-96px;top:6px;font:700 11px "Courier New",monospace;color:var(--rust)}
+.span2{grid-column:span 2}
+.tag{position:absolute;top:-11px;right:12px;background:var(--tab);border:1px solid var(--line);padding:0 8px;font:700 10px "Courier New",monospace;letter-spacing:.14em}
+</style></head><body><div class="wrap">
+
+<div class="bar"><span class="back">← Back to Séance</span><span class="soft small">EXAMINING <b class="mono">atom/atom</b></span><span class="sp"></span><span class="pill">DEAD</span><span class="mono">Score 30/100</span><span class="soft small">Died Nov 22, 2022</span><span class="btn">Copy share link</span></div>
+
+<div class="rowlabel">1 · VERDICT</div>
+<div class="grid">
+ <div class="card"><span class="tag">CASE FILE · DEAD</span>
+  <div class="tomb"></div>
+  <div style="text-align:center"><div class="small soft" style="letter-spacing:.3em">DEATH CERTIFICATE</div><div class="mono" style="font-size:26px">atom/atom</div><div class="soft">2012 – 2022</div><div style="margin:8px 0"><span class="stamp">STATUS: DEAD</span></div></div>
+  <div class="small"><b>Time of death:</b> Nov 22, 2022 <span class="badge n">Evidence: high</span></div>
+  <ul class="small" style="margin-top:6px"><li>Archived on GitHub, so it is read-only.</li><li>67% of 30 recent issues have no reply; 31 pull requests waiting.</li></ul>
+  <div class="more">Show all reasons (3)</div></div>
+ <div class="card f"><h2><span>Cause of death</span></h2>
+  <div class="ghost"><i>👻</i><span>Here is what the evidence says finished it off.</span></div>
+  <p style="margin:0;font-family:'Courier New',monospace;font-size:13px">Development of the Atom text editor was officially sunset by its maintainers, resulting in the repository being archived and set to read-only status. All development activity ceased in late 2022, and the project no longer receives updates or maintenance.</p></div>
+ <div class="card f"><h2><span>Revival Score</span></h2>
+  <div class="ghost"><i>👻</i><span>The stamp is final, unless someone brave objects.</span></div>
+  <div style="text-align:center"><svg width="190" height="112" viewBox="0 0 200 112"><path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="#0c0a17" stroke-width="16"/><path d="M20 100 A80 80 0 0 1 70 28" fill="none" stroke="#ff7f1e" stroke-width="16"/><text x="100" y="92" text-anchor="middle" font-family="Courier New" font-weight="700" font-size="38" fill="#f4ead8">30</text></svg><div><span class="stamp" style="font-size:15px">LET IT REST</span></div></div>
+  <div class="kv" style="margin-top:8px"><div><b>Activity</b><span>0/25</span></div><div><b>Issues</b><span>5/20</span></div><div><b>Forks</b><span>10/10</span></div><div><b>Backlog</b><span>0/15</span></div></div>
+  <div class="more">All 7 parts</div></div>
+</div>
+
+<div class="rowlabel">2 · HEALTH</div>
+<div class="grid">
+ <div class="card"><h2>Vital signs</h2><div class="ghost"><i>👻</i><span>These numbers cannot lie, though they sulk.</span></div>
+  <div class="kv"><div><b>Last human commit</b><span>Nov 22, 2022</span></div><div><b>Since commit</b><span>4.0 yrs</span></div><div><b>Unanswered issues</b><span>67%</span></div><div><b>Archived</b><span>Yes</span></div><div><b>License</b><span>MIT</span></div><div><b>Open backlog</b><span>31 PRs</span></div></div>
+  <div class="more">Show all (14)</div></div>
+ <div class="card"><h2>Status evidence</h2><div class="ghost"><i>👻</i><span>Every clue I weighed, and which way it points.</span></div>
+  <div class="ev"><span>Archived on GitHub</span><span class="badge">Sign of decay</span></div>
+  <div class="ev"><span>Unanswered issues</span><span class="badge">Sign of decay</span></div>
+  <div class="ev"><span>Open pull requests</span><span class="badge">Sign of decay</span></div>
+  <div class="ev"><span>Long silence</span><span class="badge">Sign of decay</span></div>
+  <div class="more">Show all (13)</div></div>
+ <div class="card"><h2>Commits per year</h2><div class="ghost"><i>👻</i><span>Watch the commits fade like candles in a draft.</span></div>
+  <svg width="100%" height="104" viewBox="0 0 300 104"><rect x="20" y="8" width="34" height="76" fill="#ff7f1e"/><text x="37" y="6" fill="#f4ead8" font-size="11" text-anchor="middle" font-weight="700">67</text><g fill="#b9b0d6" font-size="11" text-anchor="middle"><text x="37" y="98">2022</text><text x="97" y="98">2023</text><text x="157" y="98">2024</text><text x="217" y="98">2025</text><text x="277" y="98">2026</text><text x="97" y="80">0</text><text x="157" y="80">0</text><text x="217" y="80">0</text><text x="277" y="80">0</text></g><line x1="10" x2="290" y1="84" y2="84" stroke="#b9b0d6"/></svg>
+  <ul class="small"><li>Busiest year: 2022 (67 commits).</li><li>Latest year: 2026 (0 commits).</li></ul>
+  <div class="note">Readings from a sample of 100 commits, not a date of death.</div></div>
+</div>
+
+<div class="rowlabel">3 · THE FIX</div>
+<div class="grid">
+ <div class="card"><h2>What it was meant to do</h2><div class="ghost"><i>👻</i><span>Before the dust, this project had a dream.</span></div>
+  <p style="margin:0">A hackable text editor for the 21st century, built on web technologies, so developers could change almost everything about it.</p></div>
+ <div class="card"><h2>What broke it</h2><div class="ghost"><i>👻</i><span>Nobody dies of one thing, except neglect.</span></div>
+  <ul><li>Sunset by its maintainers.</li><li>31 pull requests, the oldest 1,865 days.</li><li>No activity for 1,470 days.</li></ul></div>
+ <div class="card f"><h2><span>Resurrection steps</span></h2><div class="ghost"><i>👻</i><span>Bring a flashlight and take these in order.</span></div>
+  <ol style="margin:0;padding-left:20px"><li>Fork the repository.</li><li>Triage the open pull requests.</li><li>Get CI passing.</li></ol><div class="more">Show all steps (5)</div>
+  <div style="margin-top:8px"><span class="btn">Download RESURRECT.md</span></div></div>
+</div>
+
+<div class="rowlabel">4 · PEOPLE &amp; PACKAGES</div>
+<div class="grid">
+ <div class="card"><h2>Living forks</h2><div class="ghost"><i>👻</i><span>Some relatives are still breathing.</span></div>
+  <div class="ev"><span>pulsar-edit/pulsar</span><span class="badge n">pushed 2 days ago</span></div>
+  <div class="ev"><span>carol/atom-lts</span><span class="badge n">pushed 9 days ago</span></div>
+  <div class="more">Show all (5)</div></div>
+ <div class="card"><h2>Community fixes waiting</h2><div class="ghost"><i>👻</i><span>Somebody may have stitched this body back together.</span></div>
+  <p class="small" style="margin:0 0 6px"><b>Review the unmerged fixes.</b> 4 open pull requests change real code.</p>
+  <div class="ev"><span>#332 Support iterables</span><span class="badge n">source, tests</span></div>
+  <div class="ev"><span>#330 Update isPromise</span><span class="badge n">source</span></div>
+  <div class="more">Show all (4)</div></div>
+ <div class="card"><h2>Ecosystem record</h2><div class="ghost"><i>👻</i><span>The registries keep records, and I read them aloud.</span></div>
+  <div class="small"><b>OpenSSF Scorecard:</b> 2.5 of 10</div>
+  <div class="ev"><span>go: github.com/Atom/atom v1.63.1</span><span class="badge">Concerns found</span></div>
+  <div class="small soft">Stale: last version 1,469 days ago. Downloads: unknown.</div>
+  <div class="more">Show package details</div></div>
+</div>
+
+<div class="rowlabel">5 · TOOLS</div>
+<div class="grid">
+ <div class="card"><h2>Project timeline</h2>
+  <div class="tl small"><p><b>Jan 20, 2012:</b> created</p><p><b>Mar 8, 2022:</b> latest release</p><p><b>Nov 22, 2022:</b> last commit by a person</p><p><b>Jan 3, 2023:</b> last push of any kind</p></div>
+  <div class="note">Archived on GitHub. GitHub does not say when.</div></div>
+ <div class="card"><h2>Resurrection simulator</h2><div class="note" style="margin:0 0 6px">Hypothetical: arithmetic on the score rules, not a prediction.</div>
+  <div class="chk on"><i></i><span>Ship a commit or release this week</span></div><div class="chk on"><i></i><span>Get the CI passing</span></div><div class="chk"><i></i><span>Triage the backlog to 3 or fewer</span></div><div class="chk"><i></i><span class="soft">Improve test coverage (not measured)</span></div>
+  <div class="mono" style="margin-top:6px">Real: 30 → If you made these fixes: 50 <span class="soft small">(+20)</span></div></div>
+ <div class="card"><h2>Recovery plan</h2><div class="ghost"><i>👻</i><span>A plan is only as honest as the evidence behind it.</span></div>
+  <p class="small" style="margin:0 0 8px">Drafts a plan from the evidence above. Every action cites evidence IDs that code checks.</p><span class="btn or">Draft recovery plan</span><div class="note">Asks the AI analyst. Takes a few seconds.</div></div>
+</div>
+
+<div class="rowlabel">6 · MORE</div>
+<div class="grid">
+ <div class="card"><h2>Modern alternatives</h2><div class="ghost"><i>👻</i><span>If this grave feels too deep, visit the neighbors.</span></div>
+  <div class="ev"><span>VS Code</span><span class="badge n">verified on GitHub</span></div><div class="ev"><span>Zed</span><span class="badge n">verified on GitHub</span></div></div>
+ <div class="card span2"><h2>Evidence</h2><div class="ghost"><i>👻</i><span>I show my work, because ghosts have standards.</span></div>
+  <div class="ev"><span>Archived: yes · Last commit Nov 22, 2022 · License MIT</span><span class="badge n">GitHub</span></div>
+  <div class="ev"><span>Every number above comes from the GitHub API at the time of the report.</span><span class="badge n">read</span></div>
+  <div class="more">Show all evidence (9)</div></div>
+</div>
+
+</div></body></html>
