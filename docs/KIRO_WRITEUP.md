@@ -6,7 +6,7 @@ I used Kiro IDE only. I did not try Kiro CLI, Kiro Web or Kiro Crew. Everything 
 
 ## Spec-driven development
 
-I wrote 13 specs: 8 before the Kiroween week and 5 during it (see "The Kiroween week" below). Three were the first build: `core-engine` (GitHub data, score, API), `ai-autopsy` (prompt, safety checks, RESURRECT.md) and `seance-ui`. The other five each came from a real problem:
+I wrote 14 specs: 8 before the Kiroween week and 6 during it (see "The Kiroween week" below). Three were the first build: `core-engine` (GitHub data, score, API), `ai-autopsy` (prompt, safety checks, RESURRECT.md) and `seance-ui`. The other five each came from a real problem:
 
 - `status-and-hardening`: renamed repos, forks and a daily cap.
 - `pulls-disabled-404-fix`: repos with pull requests turned off failed with a 502.
@@ -32,7 +32,7 @@ All three run when a file is saved and speak only when something is wrong.
 
 - `voice-check` flagged the saved-example notice in `ReportNotices.tsx` for having no next step. It read "Saved example report from [date]. The live autopsy failed, so this copy came out of the archive." Git shows the fix: "Try again in a few minutes for a fresh one." was added in the next commit. Later it flagged a notice of four sentences, which I cut to two.
 - `test-on-save` caught a line-break bug. "It is not\nstill maintained." was missed, because READMEs wrap sentences across lines. A sentence now ends at ".", "!", "?" or a blank line.
-- `secret-guard` found only fake test strings, and nothing real. A scan of all 7 commits agrees.
+- `secret-guard` found only fake test strings, and nothing real. A scan of all 28 commits agrees: the only matches are the hook's own pattern and fake keys in tests, such as `sk-ant-should-not-appear`.
 
 ## MCP
 
@@ -55,12 +55,13 @@ Two bugs in my own tests came from fast-check. A property that returned vitest's
 I also broke the code on purpose, then restored the files byte for byte. That was 20 bugs across 4 specs (6, 5, 5 and 4). 19 were caught on the first try. One was not. In `signal-depth`, "use the oldest date instead of the freshest" passed all 9 tests, because the property rarely produced an old date to fill a gap. I added a second property that always adds one and raised the first to 500 cases. Then 2 tests failed, as they should.
 
 ## The Kiroween week
-Five features, each spec first, then pure logic with property tests, then the network code, then the UI.
+Six features. The first five went spec first, then pure logic with property tests, then the network code, then the UI. The sixth was the layout itself.
 - **`community-fixes`:** open pull requests and forks that change real code.
 - **`recovery-architect`:** an AI plan where every action cites an evidence ID that code wrote. Code drops any action that cites an ID that does not exist.
 - **`ecosystem-record`:** deps.dev and npm facts about the packages a repository publishes.
 - **`death-timeline`:** dated facts and labelled trends from data already on the page.
 - **`resurrection-simulator`:** the score rules applied to a copy of the inputs with some fixes ticked, in the browser, labelled hypothetical.
+- **`report-layout`:** the report was one 9,000px column, so the best parts went unseen. I did not start from code. I drew ten HTML mockups first (plans A to H, with variants), looked at each as a screenshot, and chose `plan-f4.html` for both color modes. The app then followed it in stages. Every test that counted all the items in a card or looked for a fold was changed with a "Was / now" note, and a small helper, `openCard()`, opens a card the way a reader does. The spec says what each requirement was before and what it is now. I ran no deliberate-bug checks on this feature, because it holds no rule: the tests cover what opens, what is held back, and that nothing is removed from the page.
 
 Each spec was edited after the code to record where the result differs from the design. The `ecosystem-record` design ends with a list of 12 such differences. The honesty rule shaped every one of them. A request that fails is "unavailable", a 404 is "not found", and neither is ever shown as zero.
 

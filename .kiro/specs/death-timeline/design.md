@@ -1,6 +1,6 @@
 # Design: Death timeline
 
-`src/lib/timeline.ts` is a pure function, `buildTimeline(vitals)`, with a Zod-free typed result. `src/components/DeathTimeline.tsx` renders it under the commits-per-year chart in the existing "timeline" section. There is no service, no route and no new GitHub call, so the section count stays at 15.
+`src/lib/timeline.ts` is a pure function, `buildTimeline(vitals)`, with a Zod-free typed result. `src/components/DeathTimeline.tsx` renders the dated events in the Tools group (three events first, and "Show more" opens the rest and the undated facts). The readings of the commit sample (`CommitReadings`) sit under the commits-per-year chart in the "timeline" section. There is no service, no route and no new GitHub call, so the section count stays at 15.
 
 ```ts
 type TimelineEvent = { id: "created"|"last-commit"|"last-release"|"last-merge"|"last-push"; date: string; label: string; source: string };

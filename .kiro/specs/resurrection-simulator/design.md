@@ -1,6 +1,6 @@
 # Design: Resurrection simulator
 
-`src/lib/simulator.ts` is pure. `src/components/Simulator.tsx` is a client component mounted in the Revival Score section, below the gauge, for dead projects.
+`src/lib/simulator.ts` is pure. `src/components/Simulator.tsx` is a client component for dead projects. It sits in the Tools group next to the project timeline (was: in the Revival Score section, below the gauge). The result is a box with the two scores as large numbers and the points gained; the full sentence stays in the page for a screen reader. Five fixes show first, and "Show more" opens the other two (see `report-layout`).
 
 ```ts
 scoreInputsFrom(v: VitalSigns): ScoreInputs        // the same inputs the real score used

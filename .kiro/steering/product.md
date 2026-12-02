@@ -16,14 +16,14 @@ Séance is a web app. A developer pastes a public GitHub repo URL and gets an "A
 - Next steps
 - Community fixes waiting: open pull requests and forks with real code changes
 - Recovery plan: an on-demand, AI-written plan that cites only evidence Séance collected
-- Ecosystem record, death timeline and living alternatives, when built (see IMPLEMENTATION_ROADMAP.md)
+- Ecosystem record, death timeline and resurrection simulator (built). A comparison of living alternatives was planned and not built (see IMPLEMENTATION_ROADMAP.md)
 
 ## Audience
 Developers deciding whether to depend on, fork, or revive an old project.
 
 ## Scope rules
 - No login, no database.
-- Pages: one input page, one report page. A third page, `/checkup` for dependency lists, is allowed. No others.
+- Pages: one input page, one report page. A third page, `/checkup` for dependency lists, is allowed, but it was not built. No others.
 - Reject any feature that adds accounts, payments, or background jobs.
 - Never store user input (URLs or pasted manifests) beyond the in-memory caches that already exist.
 

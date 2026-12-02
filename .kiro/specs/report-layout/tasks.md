@@ -1,4 +1,11 @@
-# Tasks: Report layout (Plan E)
-- [x] 1. Hero, groups, jump buttons, compact cards, tests updated with "was / now" notes. _Requirements 1-3, 5-7_
-- [x] 2. Folded lists ("Show all (N)") for status evidence and vital signs. _Requirement 4_
-- [x] 3. Phone: collapsed cards, sticky summary bar. _Requirement 3_
+# Tasks: Report layout
+- [x] 1. Hero, groups, jump buttons, compact cards, tests updated with "was / now" notes. _Requirements 1, 2, 3, 7, 9_
+- [x] 2. Folded lists ("Show all (N)") for status evidence and vital signs. _Replaced by task 6._
+- [x] 3. Phone: collapsed cards and a thin summary bar. _Replaced by tasks 4 and 6._
+- [x] 4. One sticky bar with the verdict and the jump buttons, the selected button follows the page. _Requirement 7_
+- [x] 5. The F4 look: frames, shadows, badges, pastel light mode, violet dark mode, switch at the bottom right. _Requirement 10_
+- [x] 6. Short versions and "Show more (n)" (`own`, `expandable`, `MoreList`, `MoreFrame`), open across the row, one open at a time. _Requirements 4, 5, 6_
+- [x] 7. Two cards per row on a phone, equal-height rows, no fold. _Requirement 3_
+- [x] 8. Community opens to the pull requests and forks as cards in rows. _Requirement 8_
+- [x] 9. Hero tiles: compact score tile, time tile with its own Show more, all three in the one-open group. _Requirements 1, 5_
+- [ ] 10. Check by eye at 375px and 1280px, light and dark. _The author's own check. Chrome headless cannot render below about 500px wide, so the phone width was covered by tests only._

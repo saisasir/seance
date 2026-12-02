@@ -10,7 +10,13 @@ Séance gathers the public facts, applies fixed rules to them, and writes a repo
 
 ## Screenshots
 
-Screenshots: see the demo video.
+The report for [atom/atom](https://github.com/atom/atom), from its saved example report (the page says so at the top). Same order and same cards in both modes.
+
+| Light | Dark |
+| --- | --- |
+| ![The Séance report in light mode: parchment, black frames, pastel tiles](docs/screenshots/report-light.png) | ![The Séance report in dark mode: a Halloween night with violet frames and orange buttons](docs/screenshots/report-dark.png) |
+
+The design mockups, from the first idea to the approved one, are in [`docs/mockups`](docs/mockups). More in the demo video.
 
 ## Features
 
@@ -25,6 +31,7 @@ Screenshots: see the demo video.
 - **Resurrection simulator:** for a dead project, tick the fixes you would make (a license, passing CI, fresh activity, a smaller backlog, unarchiving) and see what the same score rules would give. It runs in your browser, labels the result hypothetical, and says that test coverage is not measured. It never changes the real score.
 - **Downloads and sharing:** a `RESURRECT.md` checklist and a share link that regenerates the report.
 - **Example graves:** three one-click examples: atom/atom and ariya/phantomjs (dead) and douglascrockford/JSON-js (complete). Each has a saved report in `src/lib/sampleReports/`, generated from live GitHub data and the AI on 2026-11-30. A saved report is served when the live request fails because GitHub cannot be reached, the daily AI budget is used up, or the AI is out of quota or down, so a demo never ends on a page with no notes. The page says it is a saved copy and gives its date. Any other repository whose AI step fails gets the live numbers without the AI-written sections. The saved reports are a snapshot, so they can go out of date. Run `npm run samples` to refresh them.
+- **A report you can scan:** one bar stays on screen while you scroll, with the status, the score, the date and jump buttons, and the button for the part you are reading is selected. The cards sit in groups (Health, The fix, People & packages, Tools, More), three to a row on a wide screen and two on a phone, all the same height in a row. Each card shows a short version and a **Show more (n)** button that says how many things it holds back. Pressing it opens that card across the row, and opens only one card at a time. What a short version leaves out is still in the page for screen readers, and it opens with the card.
 - **Dark mode:** a switch on both pages turns the parchment case file into a Halloween night: black and violet paper, orange pumpkins, bats, a moon, and cobwebs. It follows your system setting the first time, and your choice is saved in your own browser only.
 - **Accessible:** keyboard navigation, visible focus, reduced-motion support, and text alternatives for every chart and gauge.
 
@@ -103,7 +110,7 @@ npm run typecheck   # TypeScript, strict mode
 npm run build       # production build
 ```
 
-The tests never reach the network. GitHub, GitHub search and the AI providers are all replaced with fakes.
+There are 104 test files and 1,922 tests, as of 2026-12-02. The tests never reach the network. GitHub, GitHub search and the AI providers are all replaced with fakes.
 
 To check real repositories against the live GitHub API, run the benchmark. It needs `GITHUB_TOKEN` in `.env.local` or the shell. It makes no AI calls.
 
@@ -128,8 +135,9 @@ To test the idea on a real dead project, Séance diagnosed [tj/co](https://githu
 - **Honest limits:** it is a case study, not a published package, and for new code the guide in its README says to use `async`/`await`. Séance suggested no alternatives for `co`, so none are listed.
 
 ## Built with Kiro
+
 This project was built with [Kiro](https://kiro.dev), in spec-driven steps:
-- **Specs (13), in [`.kiro/specs`](.kiro/specs):** one folder per feature, each with requirements (or a bug-fix analysis), a design and a task list: `core-engine`, `ai-autopsy`, `seance-ui`, `status-and-hardening`, `pulls-disabled-404-fix`, `readme-signal-precision`, `deprecated-signal-precision`, `signal-depth`, `community-fixes`, `recovery-architect`, `ecosystem-record`, `death-timeline` and `resurrection-simulator`. The last five were built during the Kiroween week, and each records the places where the finished code differs from the first design.
+- **Specs (14), in [`.kiro/specs`](.kiro/specs):** one folder per feature, each with requirements (or a bug-fix analysis), a design and a task list: `core-engine`, `ai-autopsy`, `seance-ui`, `status-and-hardening`, `pulls-disabled-404-fix`, `readme-signal-precision`, `deprecated-signal-precision`, `signal-depth`, `community-fixes`, `recovery-architect`, `ecosystem-record`, `death-timeline`, `resurrection-simulator` and `report-layout`. The last six were built during the Kiroween week, and each records the places where the finished code differs from the first design.
 - **Steering (4), in [`.kiro/steering`](.kiro/steering):** `product.md` (scope and the honesty rule: show "unknown", never invent facts), `tech.md` (stack, server-only secrets, typed errors), `voice.md` (the coroner voice, with a next step in every error) and `external-apis.md` (rules for every call to GitHub, deps.dev, npm and the AI providers: fixed hosts, timeouts, validation, safe logs, caching). It loads only when a file in `src/server` is open.
 - **Custom agents (2), in [`.kiro/agents`](.kiro/agents):** `security-reviewer` reads a diff and reports PASS, PASS WITH NOTES or FAIL against a checklist (secrets, SSRF, prompt injection, output safety, abuse and cost). `test-reviewer` maps every acceptance criterion and correctness property of a spec to tests and proposes deliberate bugs to try. Both are read-only: they never edit a file.
 - **Hooks (3), in [`.kiro/hooks`](.kiro/hooks):** on every file save, `test-on-save` runs the related tests, `voice-check` checks UI text against the voice rules, and `secret-guard` scans for hard-coded secrets.
@@ -137,8 +145,9 @@ This project was built with [Kiro](https://kiro.dev), in spec-driven steps:
 - **Property-based testing, with deliberate-bug checks:** the pure rules in `src/lib` are tested with fast-check properties. After each feature, the code was broken on purpose, one rule at a time, to confirm that a test fails. The recovery plan had 34 such checks, the ecosystem record 17, the timeline 10 and the simulator 13, and all were caught. (A 14th simulator change was one no test can see, because the code around it makes it a no-op, so that code was removed.) Two reviews found real defects that the first round of tests missed. See [How I used Kiro](docs/KIRO_WRITEUP.md).
 - **Not used:** Kiro powers.
 For the full story, including what the hooks caught and what did not work, read [How I used Kiro](docs/KIRO_WRITEUP.md).
+
 ## Third-party work
-The `case-studies/co-revived` folder is a port of [tj/co](https://github.com/tj/co) 4.6.0 (MIT, Copyright (c) 2014 TJ Holowaychuk). The original copyright notice is kept in `case-studies/co-revived/LICENSE`. It is a case study that Séance's own report pointed to, written for this project. It is not part of the web app. Everything else in this repository is original work for this project, built with the packages listed in `package.json`. The data comes from the GitHub, deps.dev and npm public APIs.## License
+The `case-studies/co-revived` folder is a port of [tj/co](https://github.com/tj/co) 4.6.0 (MIT, Copyright (c) 2014 TJ Holowaychuk). The original copyright notice is kept in `case-studies/co-revived/LICENSE`. It is a case study that Séance's own report pointed to, written for this project. It is not part of the web app. Everything else in this repository is original work for this project, built with the packages listed in `package.json`. The data comes from the GitHub, deps.dev and npm public APIs.
 
 ## License
 MIT. See [LICENSE](LICENSE).

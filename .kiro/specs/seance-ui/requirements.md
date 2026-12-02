@@ -1,5 +1,7 @@
 # Requirements: Séance user interface
 
+> Layout note, 2026-12-02: the order of the sections, the gauge and the single-column layout described here were replaced by `.kiro/specs/report-layout`. The content rules, data flow, errors and accessibility rules here still apply.
+
 ## Introduction
 
 This feature adds the user interface on top of `POST /api/autopsy` (see `.kiro/specs/ai-autopsy`). It has two pages, as `product.md` requires: a home page with one input, and a report page that shows the autopsy as a "Death Certificate". All user-facing text follows `.kiro/steering/voice.md`.

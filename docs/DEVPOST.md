@@ -17,11 +17,12 @@ Paste a public GitHub repository URL and Séance writes an **Autopsy Report**:
 - **Community fixes waiting:** open pull requests and forks that change real code, with what changed and why it matters.
 - **Ecosystem record:** what deps.dev and npm say about the packages the repository publishes: latest version and age, deprecation, known security advisories, licence, weekly downloads and the OpenSSF Scorecard.
 - **Recovery plan:** an AI plan where every action cites evidence that code collected. Code removes any action that cites something that does not exist. Download it as `RECOVERY_PLAN.md`.
+- **A report you can scan:** one bar stays on screen with the status, the score and jump buttons. Cards sit in rows of the same height, three to a row on a wide screen and two on a phone. Each shows a short version, and "Show more (n)" opens one card at a time. Light mode is a parchment case file, and dark mode is a Halloween night.
 
 The rule that shapes all of it: **Séance never invents a fact.** If a source does not answer, the page says "unknown". A failed request is never shown as zero, and the page never says "safe".
 
 ## How I built it with Kiro
-- **Specs:** 13 specs in `.kiro/specs`, each with requirements, a design and tasks. The five built this week (`community-fixes`, `recovery-architect`, `ecosystem-record`, `death-timeline` and `resurrection-simulator`) each record where the finished code differs from the design.
+- **Specs:** 14 specs in `.kiro/specs`, each with requirements, a design and tasks. The six built this week (`community-fixes`, `recovery-architect`, `ecosystem-record`, `death-timeline`, `resurrection-simulator` and `report-layout`) each record where the finished code differs from the design.
 - **Steering:** four files. `product.md`, `tech.md` and `voice.md` set scope, the honesty rule and the coroner voice. `external-apis.md` loads only when I edit `src/server`, and holds the rules for every outbound call.
 - **Hooks:** three, on every file save: run the related tests, check UI text against the voice rules, scan for secrets.
 - **Custom agents:** `security-reviewer` and `test-reviewer`, both read-only. The security review failed the first recovery plan with a high finding (AI text could end up in an evidence ID). The fix was to build IDs in code. The test reviewer listed 16 deliberate bugs my tests would miss, and I wrote about 40 tests to close the gaps.
@@ -37,7 +38,7 @@ Séance diagnosed [tj/co](https://github.com/tj/co) as dead (score 46 of 100, no
 - **Free-tier limits.** Without a GitHub token the API allows 60 requests an hour, so every report is built to stay inside a budget, and the page says when a cap was reached.
 
 ## Accomplishments
-- More than 1,800 automated tests, with no network access in any of them.
+- More than 1,900 automated tests, with no network access in any of them.
 - Every AI claim traceable to a fact that code collected.
 - A report that says "unknown" instead of guessing.
 
@@ -54,3 +55,4 @@ Next.js (App Router), TypeScript (strict), Tailwind CSS, Zod, Vitest, fast-check
 - **Live app:** **YOU:** paste the Vercel URL after you deploy.
 - **Code:** https://github.com/saisasir/seance (it must be public, with `.kiro/` in the root and the MIT licence).
 - **Video:** **YOU:** paste the link (under 3 minutes).
+- **Screenshots:** `docs/screenshots/report-light.png` and `docs/screenshots/report-dark.png` (a saved example report), if Devpost asks for images.

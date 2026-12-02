@@ -1,6 +1,6 @@
 # Séance: Implementation Roadmap
 
-Status: **draft, waiting for approval.** No application code has been changed.
+Status: **approved and carried out, 2026-12-01 to 2026-12-02.** Milestones M1 to M3 are built; M2.3 (alternatives comparison) and M2.5 (`/checkup`) were cut. A redesign of the report layout followed (`.kiro/specs/report-layout`). This file keeps the audit as it was on 2026-12-01, so the baseline table and the file counts below are from then. On 2026-12-02 there are 104 test files and 1,922 tests, and all pass.
 Audit date: 2026-12-01, against commit `67ebd71` on `main` (clean working tree).
 
 > **Deadline:** the Kiroween 2026 submission period ends **December 4, 2026, 2:00 pm Pacific** (December 5, 3:30 am IST), per the search result for [kiroween.devpost.com/rules](https://kiroween.devpost.com/rules). The full rules page returned HTTP 403 to Kiro's fetch tool, so the other requirements below come from your list and must be checked on the page itself. The **Hackathon plan** section is what gets built before the deadline. Sections A to J describe the full roadmap, and whatever is not finished by the deadline stays there as future work.

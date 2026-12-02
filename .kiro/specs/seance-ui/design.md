@@ -1,5 +1,7 @@
 # Design: Séance user interface
 
+> Layout note, 2026-12-02: the order of the sections, the gauge and the single-column layout described here were replaced by `.kiro/specs/report-layout`. The content rules, data flow, errors and accessibility rules here still apply.
+
 ## Routes
 
 | Route | File | Notes |
