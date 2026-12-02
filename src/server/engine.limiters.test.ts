@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fakeGitHub } from "../../test/fakeGitHub";
+import { savedExampleReports } from "@/lib/sampleReports";
 import { createEngine } from "./engine";
 import { createUrlRouteHandler } from "./routeHandler";
 import { serverEnvSchema } from "./env";
@@ -103,5 +104,21 @@ describe("the report-section routes use the shared report-section limiter (as in
     const { timeline } = handlers();
     for (let i = 0; i < 21; i++) await timeline(post("7.7.7.8"));
     expect((await timeline(post("7.7.7.9"))).status).not.toBe(429);
+  });
+});
+
+describe("the engine wires the saved example reports into the alternatives comparison", () => {
+  const withSaved = () => createEngine({ env: serverEnvSchema.parse({ GOOGLE_API_KEY: "test-google-key-123456" }), fetch: fakeGitHub().fetch, savedReports: savedExampleReports });
+  it("compares an example grave that is served from its saved copy (not in the report cache)", async () => {
+    const r = await withSaved().alternatives.getAlternatives("https://github.com/atom/atom");
+    expect(r.ok && r.value.state).toBe("ready");
+  });
+  it("says not-ready for a repository with no saved copy and no cached report", async () => {
+    const r = await withSaved().alternatives.getAlternatives("https://github.com/nobody/never-seen");
+    expect(r.ok && r.value.state).toBe("not-ready");
+  });
+  it("says not-ready for an example grave when no saved reports were given, so the wiring is what makes the difference", async () => {
+    const r = await engine().alternatives.getAlternatives("https://github.com/atom/atom");
+    expect(r.ok && r.value.state).toBe("not-ready");
   });
 });

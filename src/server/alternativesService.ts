@@ -22,6 +22,11 @@ export type AlternativesService = { getAlternatives(url: string): Promise<Result
 export type AlternativesServiceDeps = {
   /** The autopsy report cache, read only. A missing report gives `{ state: "not-ready" }`. */
   reports: Pick<TtlCache<Report>, "get">;
+  /**
+   * The saved example reports. When an example grave is served from its saved copy (the live autopsy failed), that copy is
+   * not cached, so the comparison reads it here. It needs no AI, only GitHub, so it works even when the AI is out.
+   */
+  saved?: { get(key: string): Report | null };
   github: Pick<GitHubClient, "fetchAlternative">;
   cache: TtlCache<AlternativesReport>;
   now?: () => Date;
@@ -29,7 +34,7 @@ export type AlternativesServiceDeps = {
 };
 
 export function createAlternativesService(deps: AlternativesServiceDeps): AlternativesService {
-  const { reports, github, cache, now = () => new Date(), log = console.error } = deps;
+  const { reports, saved, github, cache, now = () => new Date(), log = console.error } = deps;
 
   return {
     async getAlternatives(url) {
@@ -37,7 +42,8 @@ export function createAlternativesService(deps: AlternativesServiceDeps): Altern
       if (!parsed.ok) return err(new EngineError("INVALID_URL", parsed.error));
 
       const key = repoKey(parsed.value);
-      const report = reports.get(key);
+      // The cached report first (the live one). Failing that, the saved copy of an example grave.
+      const report = reports.get(key) ?? saved?.get(key) ?? undefined;
       if (report === undefined) return ok({ state: "not-ready" });
 
       // Verified alternatives with a GitHub address. The slug comes from that address, never from the AI's name.

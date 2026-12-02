@@ -64,6 +64,7 @@ export function createEngine(options: { env: ServerEnv; fetch: FetchFn; savedRep
   /** The alternatives comparison (.kiro/specs/alternatives-comparison). Reads the report cache, never writes it. */
   const alternatives = createAlternativesService({
     reports: reportCache,
+    ...(savedReports && { saved: savedReports }),
     github,
     cache: new TtlCache<AlternativesReport>(TEN_MINUTES, 500),
   });

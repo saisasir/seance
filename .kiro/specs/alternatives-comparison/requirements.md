@@ -21,7 +21,7 @@ Revival Score. Every test injects a fake `FetchFn`.
    button. It SHALL use the existing report-section rate limit (20 a minute per IP) and the 32 KB body cap.
 2. THE route SHALL read the verified alternatives and the original's vital signs from the report cache. It SHALL NOT
    start an autopsy or an AI call.
-3. WHEN the report is not in the cache THEN the route SHALL answer 200 with `{ "state": "not-ready" }`, and the UI SHALL say
+3. WHEN the report is not in the cache AND the repository is not one of the three example graves THEN the route SHALL answer 200 with `{ "state": "not-ready" }`. An example grave served from its saved copy (the live autopsy failed, so nothing was cached) SHALL be compared from that saved copy, which needs GitHub only and no AI. Found on 2026-12-03 in a live run: the comparison said "not in memory" on `atom/atom`, and the UI SHALL say
    plainly that the report has to be loaded again first.
 4. THE route SHALL compare at most 3 verified alternatives. WHEN more are listed THEN the answer SHALL carry the number
    left out, and the UI SHALL say so.

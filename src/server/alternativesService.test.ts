@@ -138,3 +138,47 @@ describe("alternatives service", () => {
     else throw new Error("expected a ready report");
   });
 });
+
+describe("alternatives service: example graves served from their saved copy", () => {
+  const savedOnly = (modernAlternatives: ReportAutopsy["modernAlternatives"]) => {
+    const saved = reportFixture({}, { modernAlternatives });
+    const fetchAlternative = vi.fn(async () => okAlt);
+    const service = createAlternativesService({
+      reports: new TtlCache<Report>(600_000, 10),
+      saved: { get: (k: string) => (k === key ? saved : null) },
+      github: { fetchAlternative },
+      cache: new TtlCache<AlternativesReport>(600_000, 10),
+      now: () => NOW,
+      log: vi.fn(),
+    });
+    return { service, fetchAlternative };
+  };
+  it("compares the alternatives of the saved copy when the report is not cached, with no AI and no autopsy", async () => {
+    const { service, fetchAlternative } = savedOnly(alts(2));
+    const r = await service.getAlternatives(URL);
+    expect(r.ok && r.value).toMatchObject({ state: "ready" });
+    expect(r.ok && r.value.state === "ready" && r.value.rows).toHaveLength(2);
+    expect(fetchAlternative).toHaveBeenCalledTimes(2);
+  });
+  it("still answers not-ready for a repository that has neither a cached report nor a saved copy", async () => {
+    const { service, fetchAlternative } = savedOnly(alts(2));
+    const other = await service.getAlternatives("https://github.com/someone/else");
+    expect(other.ok && other.value).toMatchObject({ state: "not-ready" });
+    expect(fetchAlternative).not.toHaveBeenCalled();
+  });
+  it("prefers the cached live report over the saved copy", async () => {
+    const reports = new TtlCache<Report>(600_000, 10);
+    reports.set(key, reportFixture({}, { modernAlternatives: alts(1) }));
+    const fetchAlternative = vi.fn(async () => okAlt);
+    const service = createAlternativesService({
+      reports,
+      saved: { get: () => reportFixture({}, { modernAlternatives: alts(3) }) },
+      github: { fetchAlternative },
+      cache: new TtlCache<AlternativesReport>(600_000, 10),
+      now: () => NOW,
+      log: vi.fn(),
+    });
+    const r = await service.getAlternatives(URL);
+    expect(r.ok && r.value.state === "ready" && r.value.rows).toHaveLength(1);
+  });
+});
