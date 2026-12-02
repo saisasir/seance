@@ -124,9 +124,8 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
     <OpenRequestContext.Provider value={request}>
     {slots?.summary && createPortal(summary, slots.summary)}
     {slots ? slots.chips && createPortal(chips, slots.chips) : chips}
-    <div className="flex flex-col gap-6 sm:gap-8 xl:-mx-24" data-status={status}>
+    <div className="flex flex-col gap-6 sm:gap-8 xl:-mx-36" data-status={status}>
       <section aria-labelledby="report-title" data-section="header" className="flex flex-col gap-5 sm:gap-6">
-        <GhostGuide section="header" status={status} />
         <ReportNotices report={report} />
         <div id="report-hero" className="grid scroll-mt-40 items-start gap-5 lg:grid-cols-[19rem_1fr]" data-testid="report-hero">
           <HeaderCard status={status} tab={`Case file \u00b7 ${status}`}>
@@ -145,11 +144,14 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
             >
               {copy.badge}
             </p>
+            <div className="mt-5 flex justify-center">
+              <GhostGuide section="header" status={status} compact />
+            </div>
           </HeaderCard>
           <div className="grid min-w-0 gap-5">
             <div className="grid items-start gap-5 md:grid-cols-2 lg:grid-cols-3" data-testid="report-verdict">
               <Section id="score" tone="yellow" title={copy.scoreTitle} status={status} compact className="lg:-rotate-[1.2deg]">
-                <Gauge score={vitals.revival.score} label={vitals.revival.label} title={copy.scoreTitle} />
+                <Gauge compact score={vitals.revival.score} label={vitals.revival.label} title={copy.scoreTitle} />
                 <details className="mt-3">
                   <summary className={MORE_PILL}>
                     {SCORE_PARTS_TOGGLE}
@@ -158,14 +160,14 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
                 </details>
               </Section>
               {autopsy && (
-                <Section id="cause" tone="lavender" expandable title={copy.causeTitle} status={status} compact className="lg:rotate-[0.8deg]">
+                <Section id="cause" tone="lavender" expandable previewHeight={128} title={copy.causeTitle} status={status} compact className="lg:rotate-[0.8deg]">
                   <Typewriter key={autopsy.causeOfDeath} text={autopsy.causeOfDeath} className="font-mono text-sm leading-relaxed" />
                 </Section>
               )}
               <div className={`min-w-0 rounded-[1.25rem] border-[length:var(--frame-width)] border-line-strong bg-[#bfe8c8] p-4 shadow-card dark:bg-paper-light lg:-rotate-[0.5deg] ${autopsy ? "md:col-span-2 lg:col-span-1" : "lg:col-span-2"}`}>
                 <p className="text-sm font-bold uppercase tracking-wider text-ink-soft">{copy.timeLabel}</p>
                 <p className="font-typewriter text-2xl font-bold">
-                  <span className="marked px-1">{when.date}</span>
+                  {when.date}
                 </p>
                 <p className="mt-1 break-words text-sm text-ink-soft">{when.detail}</p>
                 <div className="mt-3 flex flex-wrap gap-2">

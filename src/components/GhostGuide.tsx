@@ -16,19 +16,23 @@ export function GhostIcon({ className = "" }: { className?: string }) {
   );
 }
 
-/** The ghost guide and its one line for a section. */
-/** `compact` is for a narrow card: a smaller ghost and a smaller, tighter line. The words are the same. */
+/**
+ * The ghost guide and its one line for a section: a small pill with the ghost inside it.
+ * `compact` is for a narrow card: a smaller, tighter line. The words are the same.
+ */
 export function GhostGuide({ section, status = "dead", compact = false }: { section: SectionId; status?: RepoStatus; compact?: boolean }) {
   return (
-    <div className={`flex items-start ${compact ? "gap-2" : "gap-2.5 sm:gap-3"}`} data-ghost={section}>
-      <GhostIcon className={`shrink-0 text-ink ${compact ? "mt-0.5 size-6" : "mt-1 size-8 sm:mt-0.5 sm:size-10"}`} />
+    <div data-ghost={section}>
       <p
-        className={`min-w-0 rounded-2xl border border-line-strong bg-white dark:bg-marker italic text-ink shadow-card ${
-          compact ? "px-2 py-1 text-xs leading-snug" : "px-3 py-2 text-sm leading-relaxed sm:px-4"
+        className={`inline-flex max-w-full items-start gap-1.5 rounded-2xl border border-line-strong bg-white italic leading-snug text-ink dark:bg-marker ${
+          compact ? "px-2.5 py-1 text-xs" : "px-3 py-1.5 text-sm"
         }`}
       >
-        <span className="sr-only">Ghost guide says: </span>
-        {ghostLine(section, status)}
+        <GhostIcon className={`shrink-0 text-ink ${compact ? "mt-px size-3.5" : "mt-0.5 size-4"}`} />
+        <span className="min-w-0">
+          <span className="sr-only">Ghost guide says: </span>
+          {ghostLine(section, status)}
+        </span>
       </p>
     </div>
   );

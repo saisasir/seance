@@ -53,6 +53,7 @@ export function Section({
   compact = false,
   collapsible = false,
   expandable = false,
+  previewHeight = PREVIEW_HEIGHT_PX,
   tone,
   children,
 }: {
@@ -67,6 +68,8 @@ export function Section({
   collapsible?: boolean;
   /** Shows a preview of long content and a "Show more" button. The server renders it all, so nothing is hidden without JavaScript. */
   expandable?: boolean;
+  /** How tall the preview of an expandable card is, in pixels. A short tile in the hero uses less than a card in a row. */
+  previewHeight?: number;
   /** A pastel fill for the card in the light case file. At night every card is the same dark violet. */
   tone?: keyof typeof TONES;
   children: ReactNode;
@@ -92,7 +95,7 @@ export function Section({
   useLayoutEffect(() => {
     const el = contentRef.current;
     if (!previewable || !el || wide) return;
-    const measure = () => setTooLong(el.scrollHeight > PREVIEW_HEIGHT_PX + 8);
+    const measure = () => setTooLong(el.scrollHeight > previewHeight + 8);
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const resize = new ResizeObserver(measure);
@@ -104,10 +107,10 @@ export function Section({
       resize.disconnect();
       changes?.disconnect();
     };
-  }, [previewable, wide]);
+  }, [previewable, wide, previewHeight]);
   const clamped = previewable && tooLong && !wide;
   const featured = id === "cause" || id === "score" || id === "steps";
-  const titleNode = featured ? <span className="marked px-1">{title}</span> : title;
+  const titleNode = title;
   return (
     <section
       aria-labelledby={headingId}
@@ -150,7 +153,7 @@ export function Section({
             ref={contentRef}
             inert={clamped}
             data-preview={clamped ? "true" : undefined}
-            style={clamped ? { maxHeight: PREVIEW_HEIGHT_PX } : undefined}
+            style={clamped ? { maxHeight: previewHeight } : undefined}
             className={clamped ? "overflow-hidden" : undefined}
           >
             {children}

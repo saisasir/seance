@@ -132,18 +132,19 @@ describe("DeathCertificate", () => {
     });
     const vitals = section("vitals");
     const values = within(vitals).getAllByRole("definition").map((d) => d.textContent);
-    // The last six values are new in signal-depth.
+    // The last six values are new in signal-depth. Was last human commit, years since, unanswered issues, archived,
+    // license, backlog first. Plan G: the four numbers in the mockup come first (unanswered, closed, backlog, people).
     expect(values).toEqual([
+      "unknown",
+      "unknown",
+      "6 issues, 1 pull request",
       "unknown",
       "unknown",
       "unknown",
       "Yes",
       "None detected",
-      "6 issues, 1 pull request",
       "None published",
       "None among recently closed",
-      "unknown",
-      "unknown",
       "unknown",
       "unknown",
     ]);

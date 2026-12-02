@@ -181,7 +181,7 @@ export const showAll = (n: number): string => `Show all (${n})`;
 export const SHOW_MORE = "Show more";
 export const SHOW_LESS = "Show less";
 export const SHOW_FIRST_EVIDENCE = 4;
-export const SHOW_FIRST_VITALS = 6;
+export const SHOW_FIRST_VITALS = 4;
 export function ghostLine(section: SectionId, status: RepoStatus = "dead"): string {
   return GHOST_LINES_BY_STATUS[status][section] ?? GHOST_LINES[section];
 }

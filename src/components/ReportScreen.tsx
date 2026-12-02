@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { GhostIcon } from "./GhostGuide";
-import { Pumpkin, PumpkinPatch } from "./Halloween";
+import { PumpkinPatch } from "./Halloween";
 import { ReportBarProvider } from "./ReportBar";
 import { ReportView } from "./ReportView";
 
@@ -21,7 +21,7 @@ export function ReportScreen({ owner, repo }: { owner: string; repo: string }) {
         {/* One bar, always on screen: where you are, the verdict, and the jump buttons. */}
         <nav
           aria-label="Report navigation"
-          className="sticky top-3 z-30 flex flex-col xl:-mx-24 gap-1 rounded-[1.25rem] border-[length:var(--frame-width)] border-line-strong bg-tab px-2 py-1.5 shadow-card sm:px-3"
+          className="sticky top-3 z-30 flex flex-col xl:-mx-36 gap-1 rounded-[1.25rem] border-[length:var(--frame-width)] border-line-strong bg-tab px-2 py-1.5 shadow-card sm:px-3"
         >
           <div className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1">
             <Link
@@ -33,11 +33,12 @@ export function ReportScreen({ owner, repo }: { owner: string; repo: string }) {
               </span>
               <span>Back to Séance</span>
             </Link>
-            <span className="flex min-w-0 items-center gap-2 text-sm text-tab-ink" aria-label={`Report for ${owner}/${repo}`}>
-              <GhostIcon className="size-6 shrink-0 dark:hidden" />
-              <Pumpkin face className="hidden size-6 shrink-0 dark:block" />
-              <span className="hidden font-typewriter uppercase tracking-wider sm:inline">Examining</span>
-              <span className="max-w-36 truncate font-typewriter font-bold sm:max-w-64">
+            <span
+              className="flex min-w-0 items-center gap-1.5 rounded-full border-2 border-line-strong bg-white px-3 py-0.5 text-sm text-ink dark:border dark:bg-tab"
+              aria-label={`Report for ${owner}/${repo}`}
+            >
+              <GhostIcon className="size-4 shrink-0" />
+              <span className="max-w-36 truncate font-bold sm:max-w-64">
                 {owner}/{repo}
               </span>
             </span>

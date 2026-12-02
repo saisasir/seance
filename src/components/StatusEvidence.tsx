@@ -33,13 +33,13 @@ export function StatusEvidence({ vitals }: { vitals: VitalSigns }) {
 }
 function EvidenceList({ items }: { items: VitalSigns["statusEvidence"] }) {
   return (
-    <ul className="mt-3 divide-y divide-line rounded-sm border-2 border-line-strong" aria-label="Signals the status rules weighed">
+    <ul className="mt-3 divide-y-2 divide-dashed divide-line" aria-label="Signals the status rules weighed">
       {items.map((item) => (
-        <li key={item.signal} data-direction={item.direction} className="px-3 py-2">
+        <li key={item.signal} data-direction={item.direction} className="py-2">
           <div className="flex items-start justify-between gap-2">
             <span className="min-w-0 font-semibold">{EVIDENCE_LABELS[item.signal]}</span>
             <span
-              className={`inline-block shrink-0 whitespace-nowrap rounded-sm border px-2 py-0.5 text-xs font-bold ${DIRECTION_STYLE[item.direction] ?? ""}`}
+              className={`inline-block shrink-0 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-bold ${DIRECTION_STYLE[item.direction] ?? ""}`}
             >
               {DIRECTION_LABELS[item.direction]}
             </span>

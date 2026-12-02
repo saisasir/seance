@@ -6,9 +6,9 @@ import type { CiStatus, CommitTrend } from "@/lib/status";
 
 function Item({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0 border-l-4 border-line-strong bg-paper px-4 py-3">
+    <div className="min-w-0 rounded-xl border-2 border-line-strong bg-paper px-3 py-2 dark:border">
       <dt className="text-xs font-bold uppercase tracking-wider text-ink-soft">{label}</dt>
-      <dd className="mt-1 break-words font-typewriter text-lg font-bold">{value}</dd>
+      <dd className="mt-1 break-words font-typewriter text-base font-bold">{value}</dd>
     </div>
   );
 }
@@ -54,17 +54,17 @@ function backlogText(v: VitalSigns): string {
 export function VitalSignsList({ vitals }: { vitals: VitalSigns }) {
   const license = vitals.metadata.license;
   const items: { label: string; value: string }[] = [
+    { label: "Unanswered issues", value: formatPercent(vitals.percentUnansweredIssues) },
+    { label: "Closed issues", value: formatPercent(vitals.issueCloseRate) },
+    { label: "Open backlog", value: backlogText(vitals) },
+    { label: "People committing in the last year", value: vitals.distinctContributors12m === null ? "unknown" : String(vitals.distinctContributors12m) },
     { label: "Last human commit", value: formatIsoDate(vitals.lastRealCommitDate) },
     { label: "Years since last human commit", value: formatYearsSince(vitals.daysSinceLastRealCommit) },
-    { label: "Unanswered issues", value: formatPercent(vitals.percentUnansweredIssues) },
     { label: "Archived", value: vitals.archived ? "Yes" : "No" },
     { label: "License", value: license ? license.name : "None detected" },
-    { label: "Open backlog", value: backlogText(vitals) },
     { label: "Last release", value: optionalDate(vitals, "release", vitals.lastReleaseDate, "None published") },
     { label: "Last merged pull request", value: optionalDate(vitals, "mergedPulls", vitals.lastMergedPullRequestDate, "None among recently closed") },
-    { label: "People committing in the last year", value: vitals.distinctContributors12m === null ? "unknown" : String(vitals.distinctContributors12m) },
     { label: "Commit trend", value: TREND_TEXT[vitals.commitTrend] },
-    { label: "Closed issues", value: formatPercent(vitals.issueCloseRate) },
     { label: "CI on the default branch", value: vitals.unavailableSignals.includes("ci") ? GITHUB_SILENT : CI_TEXT[vitals.ciStatus] },
   ];
   const notes = sampleNotes(vitals);

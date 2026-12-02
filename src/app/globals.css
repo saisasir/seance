@@ -210,7 +210,9 @@ html[data-theme="dark"] {
 html[data-theme="dark"] body::before {
   background:
     radial-gradient(50rem 22rem at 50% 108%, rgb(255 122 26 / 0.16), transparent 70%),
-    radial-gradient(70rem 40rem at 50% 20%, transparent 50%, rgb(0 0 0 / 0.55) 100%);
+    radial-gradient(56rem 32rem at 85% -4rem, rgb(88 40 190 / 0.5), transparent),
+    radial-gradient(44rem 32rem at 0% 40%, rgb(70 24 160 / 0.4), transparent 70%),
+    radial-gradient(70rem 40rem at 50% 20%, transparent 55%, rgb(0 0 0 / 0.4) 100%);
 }
 /*
  * The highlighter pen: a marker stroke behind the words that matter most (yellow in light mode, violet in dark).

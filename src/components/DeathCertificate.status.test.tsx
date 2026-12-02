@@ -418,12 +418,13 @@ describe("folded lists (report-layout stage 2)", () => {
     expect(rest.querySelectorAll("li")).toHaveLength(total - 4);
     expect(within(screen.getByTestId("status-evidence")).getAllByRole("list")[0]?.querySelectorAll("li")).toHaveLength(4);
   });
-  it("shows the first 6 vital signs and folds the other 6, and keeps the sampling notes in view", () => {
+  // Was the first 6 and the other 6. Plan G: four boxed numbers, as in the mockup, and the other 8 folded.
+  it("shows the first 4 vital signs and folds the other 8, and keeps the sampling notes in view", () => {
     renderReport(reportFixture({ status: "dead" }));
     const rest = screen.getByTestId("vital-signs-rest") as HTMLDetailsElement;
     expect(rest.open).toBe(false);
     expect(rest.querySelector("summary")?.textContent).toBe("Show all (12)");
-    expect(rest.querySelectorAll("dt")).toHaveLength(6);
+    expect(rest.querySelectorAll("dt")).toHaveLength(8);
     const notes = screen.getByTestId("sample-notes");
     expect(rest.contains(notes)).toBe(false);
     expect(notes.querySelectorAll("li").length).toBeGreaterThan(0);

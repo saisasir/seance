@@ -125,15 +125,40 @@ export function Icon({ name, className = "size-5" }: { name: IconName; className
   );
 }
 /** The round-cornered badge that holds an icon beside a heading. A quiet violet ring at night, ink in daylight. */
+/** The symbol on each card, as an emoji so it keeps its own colors in both modes. Decoration only. */
+const EMOJI: Record<IconName, string> = {
+  skull: "\u{1F480}",
+  bolt: "\u26A1",
+  hourglass: "\u23F3",
+  search: "\u{1F50D}",
+  chart: "\u{1F4C9}",
+  pulse: "\u{1FA7A}",
+  cloud: "\u2601\uFE0F",
+  wrench: "\u{1F527}",
+  wand: "\u{1FA84}",
+  fork: "\u{1F374}",
+  package: "\u{1F4E6}",
+  scroll: "\u{1F4DC}",
+  candle: "\u{1F56F}\uFE0F",
+  clock: "\u{1F570}\uFE0F",
+  flask: "\u{1F9EA}",
+  door: "\u{1F6AA}",
+  dots: "\u2026",
+  layers: "\u{1F4DA}",
+  archive: "\u{1F5C4}\uFE0F",
+  message: "\u{1F4AC}",
+  bars: "\u{1F4CA}",
+  ghost: "\u{1F47B}",
+};
 export function IconBadge({ name, large = false, tint }: { name: IconName; large?: boolean; tint?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={`grid shrink-0 place-items-center rounded-xl border-2 border-line-strong ${tint ?? "bg-paper-light"} text-ink shadow-[2px_2px_0_var(--ink-shadow)] dark:rounded-full dark:border dark:border-line-strong dark:bg-tab dark:shadow-none ${
-        large ? "size-10" : "size-8"
+      className={`grid shrink-0 place-items-center rounded-full border-2 border-line-strong ${tint ?? "bg-paper-light"} leading-none text-ink shadow-[2px_2px_0_var(--ink-shadow)] dark:border dark:bg-tab dark:shadow-none ${
+        large ? "size-11 text-2xl" : "size-9 text-xl"
       }`}
     >
-      <Icon name={name} className={large ? "size-5" : "size-4"} />
+      {EMOJI[name]}
     </span>
   );
 }
