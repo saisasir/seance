@@ -77,3 +77,9 @@ What they found:
 
 ## Not used
 Kiro powers. All three hooks use the agent action, with no command hooks.
+
+## Last-day additions, and a mistake the tests caught
+
+On 2026-12-02 I added nine specs in one evening (`reliability-retry`, `alternatives-comparison`, `community-maintained`, `timeline-history`, `simulator-scenarios`, `recovery-plan-sections`, `dependency-checkup`, `report-export`, `lint-setup`). Four of the features were written in parallel by Kiro sub-agents, each given the steering files, one finished spec as a model, and a brief that said which shared files to touch with small edits only. The agents were stopped before they ran their own checks, so I finished them: the full suite had 15 failures from half-wired pages, two of them real defects (an encoding mix-up that turned an ellipsis into three garbled characters, and a missing page for the check-up), and I fixed each.
+
+The honest mistake: my deliberate-bug script restores a file after each run. One run was interrupted, the restore never happened, and I committed the file with the bug still in it (a timeout was being retried). A test I had written for exactly that rule failed on the next full run and pointed at the line. A second interrupted run left a harmless line-ending change. Since then the script reads its changes from a file and I check `git status` after every batch. One bug check also showed a real test gap (the NDJSON line cap), so I added the test first and then confirmed the check was caught.

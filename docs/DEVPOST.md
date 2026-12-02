@@ -13,6 +13,9 @@ Paste a public GitHub repository URL and Séance writes an **Autopsy Report**:
 - **Status:** alive, complete (quiet but finished) or dead, with the reasons and how strong the evidence is.
 - **Revival Score, 0 to 100:** seven visible parts, each with its points. For a dead project, a **resurrection simulator** lets you tick the fixes you would make (license, passing CI, fresh commit, a smaller backlog) and see what the same rules would give. It is labelled hypothetical, and it says that test coverage is not measured.
 - **Cause of death, what it was meant to do, what broke it, and next steps**, written by an AI model, then checked by code. An invented date becomes "unknown", and suggested alternatives stay only if GitHub search finds them.
+- **Alternatives compared from data, community-maintained forks, release history, three more simulator scenarios and a 10-section recovery plan.** Every line is built by code from collected facts or cites evidence IDs that code checks. A missing value says "unknown".
+- **Dependency check-up (`/checkup`):** paste a `package.json`, lockfile, `requirements.txt` or `pyproject.toml`, or a GitHub URL, and get each package classed Healthy, Finished-Stable, Watch, Critical or Unknown with a recommendation. Unknown is never shown as healthy.
+- **Downloads:** the whole report as Markdown or JSON, `RESURRECT.md`, and the recovery plan.
 - **Death timeline:** dated facts from GitHub, then what has no date, then readings of the commit sample, labelled as inferred. It never states a date of death.
 - **Community fixes waiting:** open pull requests and forks that change real code, with what changed and why it matters.
 - **Ecosystem record:** what deps.dev and npm say about the packages the repository publishes: latest version and age, deprecation, known security advisories, licence, weekly downloads and the OpenSSF Scorecard.
@@ -22,7 +25,7 @@ Paste a public GitHub repository URL and Séance writes an **Autopsy Report**:
 The rule that shapes all of it: **Séance never invents a fact.** If a source does not answer, the page says "unknown". A failed request is never shown as zero, and the page never says "safe".
 
 ## How I built it with Kiro
-- **Specs:** 14 specs in `.kiro/specs`, each with requirements, a design and tasks. The six built this week (`community-fixes`, `recovery-architect`, `ecosystem-record`, `death-timeline`, `resurrection-simulator` and `report-layout`) each record where the finished code differs from the design.
+- **Specs:** 23 specs in `.kiro/specs`, each with requirements, a design and tasks. The six built this week (`community-fixes`, `recovery-architect`, `ecosystem-record`, `death-timeline`, `resurrection-simulator` and `report-layout`) each record where the finished code differs from the design.
 - **Steering:** four files. `product.md`, `tech.md` and `voice.md` set scope, the honesty rule and the coroner voice. `external-apis.md` loads only when I edit `src/server`, and holds the rules for every outbound call.
 - **Hooks:** three, on every file save: run the related tests, check UI text against the voice rules, scan for secrets.
 - **Custom agents:** `security-reviewer` and `test-reviewer`, both read-only. The security review failed the first recovery plan with a high finding (AI text could end up in an evidence ID). The fix was to build IDs in code. The test reviewer listed 16 deliberate bugs my tests would miss, and I wrote about 40 tests to close the gaps.
@@ -38,7 +41,7 @@ Séance diagnosed [tj/co](https://github.com/tj/co) as dead (score 46 of 100, no
 - **Free-tier limits.** Without a GitHub token the API allows 60 requests an hour, so every report is built to stay inside a budget, and the page says when a cap was reached.
 
 ## Accomplishments
-- More than 1,900 automated tests, with no network access in any of them.
+- More than 2,300 automated tests, and ESLint with no errors,, with no network access in any of them.
 - Every AI claim traceable to a fact that code collected.
 - A report that says "unknown" instead of guessing.
 
@@ -46,7 +49,7 @@ Séance diagnosed [tj/co](https://github.com/tj/co) as dead (score 46 of 100, no
 Writing the spec first, then deliberately breaking the code to see the tests fail, found more real bugs than reading the code did. Two independent reviewers (security and tests) each found issues that I had missed.
 
 ## What's next
-Release history in the timeline, a comparison of living alternatives, and a way to check a project's own dependency list. None of these is built yet, and the app does not claim them.
+A neutral "clinical" look, automated responsive-layout tests, an installed-versus-latest list of the repository's own dependencies in the ecosystem record, and the date a repository was archived (GitHub does not give it). None of these is built, and the app does not claim them.
 
 ## Built with
 Next.js (App Router), TypeScript (strict), Tailwind CSS, Zod, Vitest, fast-check, Google Gemini (default) or Anthropic Claude, the GitHub REST API, deps.dev, npm, Kiro.

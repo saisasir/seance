@@ -13,7 +13,7 @@ The official rules page returned an error when I tried to read it, so the checkl
 
 | Item | State |
 | --- | --- |
-| Code builds | `npm run build` passes. `npm run typecheck` passes. All 1,922 tests in 104 files pass (2026-12-02). |
+| Code builds | `npm run build` passes. `npm run typecheck` passes. All 2,391 tests in 141 files pass (2026-12-02). `npm run lint` has 0 errors and 3 warnings. |
 | Report layout | Redesigned from approved mockups (`docs/mockups/plan-f4.html`): one sticky bar, cards in same-height rows, "Show more (n)" that opens one card at a time, two cards per row on a phone. Spec: `.kiro/specs/report-layout`. Screenshots: `docs/screenshots/`. Not seen by me on a real phone: Chrome headless cannot render below about 500px wide, so the phone width is covered by tests only. |
 | Licence | MIT, `LICENSE` in the root, copyright 2026 saisasir. |
 | `.kiro/` in the root and tracked by git | Yes. Not in `.gitignore`. Specs, steering, hooks, agents and the MCP config are all tracked. |
@@ -54,6 +54,10 @@ Do these on the deployed URL, not on localhost. Tick each one.
 - [ ] A repository you have not tried: the loading text shows, then the report.
 - [ ] The community, ecosystem and recovery plan sections each load or show a clear message with a next step.
 - [ ] A package repository (for example `tj/co` or a small npm library) shows a package in the ecosystem record, with a link to its registry page.
+- [ ] `/checkup`: paste `{ "dependencies": { "left-pad": "^1.3.0" } }`, press Scan. Rows stream in, each with a class and a recommendation, and "Copy share link" and "Download TRIAGE.md" appear when it ends.
+- [ ] `/checkup` with a GitHub URL (for example a small npm library): the root manifest is read and scanned. A private-looking package is labelled, not sent.
+- [ ] Report page: "Download full report (.md)" and "(.json)" both download, and the .md says what is not in it.
+- [ ] Report page: the alternatives comparison, the release list in the timeline and the 10-section recovery plan load or show a clear message with a next step.
 - [ ] A bad URL (`https://example.com/x/y`) shows an error that says what to do next.
 - [ ] A repository that does not exist shows "No body found at that address".
 - [ ] Download `RESURRECT.md`, and the recovery plan as `RECOVERY_PLAN.md`.
@@ -81,10 +85,11 @@ Rehearse once with a stopwatch. Do not record on a repository that has never bee
 
 ## 6. Not built, and not claimed
 
-- A comparison of living alternatives with strengths and limitations.
-- A page that checks a project's own `package.json` or `requirements.txt`.
-- Release history in the timeline, and the date a repository was archived.
-- Streaming reports. A "clinical mode".
+- A "clinical mode" (a neutral look).
+- Automated responsive-layout tests (Playwright).
+- An installed-versus-latest list of the repository's own dependencies in the ecosystem record. PyPI downloads read "unknown".
+- The date a repository was archived (GitHub does not give it).
+- Streaming of the main report (only `/checkup` streams).
 
 The app, the README and the Devpost text do not claim any of these.
 
