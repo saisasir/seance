@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { CommunityReport } from "./communityFixes";
+import { allowedVerdicts, type Verdict } from "./planDecision";
 import type { EcosystemPackage, EcosystemReport } from "./ecosystem";
 import type { ReportAutopsy } from "./report";
 import { gitHubRepoUrl, type VitalSigns } from "./schemas";
@@ -12,7 +13,7 @@ const TITLE_LIMIT = 120;
 
 export const EVIDENCE_KINDS = [
   "status", "score", "activity", "commits", "issues", "backlog", "ci", "license", "archived", "readme",
-  "pull", "fork", "alternative", "community", "alternatives", "dependencies", "scorecard", "ecosystem", "package",
+  "pull", "fork", "alternative", "community", "alternatives", "dependencies", "scorecard", "ecosystem", "package", "recommendation",
 ] as const;
 export type EvidenceKind = (typeof EVIDENCE_KINDS)[number];
 
@@ -39,6 +40,10 @@ export type Catalogue = {
   dates: ReadonlySet<string>;
   /** Pull request numbers in the catalogue. */
   pullNumbers: ReadonlySet<number>;
+  /** The community-fixes recommendation, written by code. Null when the community section failed. */
+  recommendation: Pick<CommunityReport["recommendation"], "kind" | "title" | "detail"> | null;
+  /** The decision verdicts that do not contradict the status or the recommendation. See planDecision.ts. */
+  allowedVerdicts: readonly Verdict[];
 };
 
 /** "owner/repo" from a verified GitHub repository address. Only characters that are safe in an ID can match. */
@@ -124,6 +129,10 @@ export function buildCatalogue({ vitals: v, community, alternatives, ecosystem =
         : `Community fixes: ${plural(found, "finding")} with code changes.${partly}`,
     );
   }
+  if (community !== null) {
+    const r = community.recommendation;
+    add("RECOMMENDATION", "recommendation", "Code recommendation", `Code recommendation: ${r.title}. ${r.detail}`);
+  }
   for (const f of community?.findings ?? []) {
     const label = f.kind === "pull" ? `Open pull request #${f.number ?? "?"}` : "Fork";
     const head = f.kind === "pull" ? `${label}: ${cut(f.title, TITLE_LIMIT)}.` : `Fork ${cut(f.title, TITLE_LIMIT)} has ${plural(f.humanCommitsAhead ?? 0, "human commit")} ahead.`;
@@ -191,7 +200,8 @@ export function buildCatalogue({ vitals: v, community, alternatives, ecosystem =
   const pullNumbers = new Set<number>();
   for (const f of community?.findings ?? []) if (f.kind === "pull" && f.number !== null) pullNumbers.add(f.number);
 
-  return { entries, blocking, dates, pullNumbers };
+  const recommendation = community === null ? null : { kind: community.recommendation.kind, title: community.recommendation.title, detail: community.recommendation.detail };
+  return { entries, blocking, dates, pullNumbers, recommendation, allowedVerdicts: allowedVerdicts(v.status, recommendation?.kind ?? null) };
 }
 
 /** One line per entry, the form the prompt uses. */

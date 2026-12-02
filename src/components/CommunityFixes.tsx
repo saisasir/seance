@@ -84,6 +84,8 @@ function CommunityBody({ report }: { report: CommunityReport }) {
         )}
       </div>
 
+      <MaintainedForks report={report} />
+
       {report.findings.length === 0 && report.complete && <p className="font-bold lg:col-span-3">{COMMUNITY_COPY.emptyHeading}</p>}
 
       {wide && pulls.length > 0 && (
@@ -92,6 +94,44 @@ function CommunityBody({ report }: { report: CommunityReport }) {
       {wide && forks.length > 0 && <FindingList heading="Forks with code changes" findings={forks} testId="community-forks" />}
 
       {wide && <Checked report={report} />}
+    </div>
+  );
+}
+
+/** Forks that look community-maintained. Facts only: the link, the counts, the last push. The owner is not described. */
+function MaintainedForks({ report }: { report: CommunityReport }) {
+  const forks = report.maintainedForks;
+  return (
+    <div data-testid="community-maintained" data-count={forks.length}>
+      <h3 className="font-typewriter text-lg font-bold">{COMMUNITY_COPY.maintainedHeading}</h3>
+      {forks.length === 0 ? (
+        <p className="mt-2 break-words">{report.complete ? COMMUNITY_COPY.maintainedNone : COMMUNITY_COPY.maintainedUnknown}</p>
+      ) : (
+        <ul className="mt-3 space-y-3">
+          {forks.map((m) => (
+            <li key={m.id} data-maintained={m.id} className="min-w-0 break-words rounded-xl border-2 border-ink bg-paper p-3 text-sm [overflow-wrap:anywhere] dark:border dark:border-line-strong">
+              <p>
+                <a href={m.url} target="_blank" rel="noopener noreferrer" className={LINK}>
+                  {m.fullName}
+                  <span className="sr-only"> on GitHub (opens in a new tab)</span>
+                </a>
+              </p>
+              <dl className="mt-2 grid grid-cols-1 gap-y-0.5 text-xs sm:grid-cols-[auto_1fr] sm:gap-x-2 sm:gap-y-1">
+                <dt className="font-bold text-ink-soft">Commits ahead</dt>
+                <dd>{m.commitsAhead} ({m.humanCommitsAhead} by people)</dd>
+                <dt className="font-bold text-ink-soft">Commits behind</dt>
+                <dd>{m.behindBy ?? "unknown"}</dd>
+                <dt className="font-bold text-ink-soft">Last push</dt>
+                <dd>{formatIsoDate(m.pushedAt)}</dd>
+                <dt className="font-bold text-ink-soft">Evidence ID</dt>
+                <dd className="break-all font-mono">{m.id}</dd>
+              </dl>
+              <p className="mt-2 break-words">{m.summary}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-2 text-xs text-ink-soft">{COMMUNITY_COPY.maintainedRule}</p>
     </div>
   );
 }

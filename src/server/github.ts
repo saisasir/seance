@@ -8,6 +8,7 @@ import {
   type CommunityRaw,
   type ForkCompareResult,
 } from "@/lib/communityFixes";
+import type { AltRaw } from "@/lib/alternativesCompare";
 import { parseRetryAfterMs, retryWaitMs } from "@/lib/backoff";
 import type { RepoRef } from "@/lib/repoUrl";
 import {
@@ -20,10 +21,14 @@ import {
   gitHubPullFilesSchema,
   gitHubPullsSchema,
   gitHubReadmeSchema,
+  gitHubReleaseListSchema,
   gitHubReleaseSchema,
   gitHubRepoSchema,
   gitHubSearchSchema,
+  gitHubAlternativeRepoSchema,
+  gitHubAlternativeReleaseSchema,
   gitHubWorkflowRunsSchema,
+  type GitHubReleaseListItem,
   type GitHubSearchItem,
   type OptionalSignal,
 } from "@/lib/schemas";
@@ -76,9 +81,31 @@ export type GitHubClient = {
    * each fork. At most 11 calls. Never rejects for GitHub problems: failed parts come back as null or "unavailable".
    */
   fetchCommunity(ref: RepoRef, options: { defaultBranch: string; forks: readonly string[] }): Promise<CommunityRaw>;
+  /**
+   * The release list for the project timeline (.kiro/specs/timeline-history): one call for the latest 100 releases.
+   * Fail-soft: null (and one safe log line) when GitHub does not answer. An empty list is a real answer.
+   */
+  fetchReleases(ref: RepoRef): Promise<GitHubReleaseListItem[] | null>;
+  /**
+   * Alternatives comparison (.kiro/specs/alternatives-comparison): the repository, then its latest release. At most
+   * 2 calls. Never rejects for GitHub problems: a failed repository gives `repo: null` (and no release call), a failed
+   * release gives `{ kind: "unavailable" }`, a 404 release gives `{ kind: "none" }`.
+   */
+  fetchAlternative(ref: RepoRef): Promise<Pick<AltRaw, "repo" | "release">>;
   /** Repository search. Returns no items (not an error) when GitHub says the query names no repository. */
   searchRepositories(query: string, options?: { sortByStars?: boolean }): Promise<GitHubSearchItem[]>;
+  /**
+   * Dependency check-up (.kiro/specs/dependency-checkup): the text of ONE of four root files of the default branch, as
+   * raw text, at most 200 KB. Any other name is refused without a request. Fail-soft: never rejects for GitHub problems.
+   */
+  fetchRootFile(ref: RepoRef, name: RootFileName): Promise<RootFileResult>;
 };
+
+/** The only files the check-up ever reads from a repository. */
+export const ROOT_FILE_NAMES = ["package.json", "package-lock.json", "requirements.txt", "pyproject.toml"] as const;
+export type RootFileName = (typeof ROOT_FILE_NAMES)[number];
+export const MAX_ROOT_FILE_BYTES = 200 * 1024;
+export type RootFileResult = { status: "ok"; text: string } | { status: "not-found" } | { status: "too-large" } | { status: "unavailable" };
 
 const JSON_ACCEPT = "application/vnd.github+json";
 const RAW_ACCEPT = "application/vnd.github.raw+json";
@@ -166,7 +193,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
    * Fail-soft: any GitHub error (4xx, 5xx, network, timeout, bad redirect, malformed body) gives null and one
    * safe log line, and never fails the report. Other errors are bugs and are thrown.
    */
-  async function optional<T>(signal: OptionalSignal, path: string, read: (res: Response) => Promise<T>): Promise<Optional<T>> {
+  async function optional<T>(signal: OptionalSignal | "releases", path: string, read: (res: Response) => Promise<T>): Promise<Optional<T>> {
     try {
       return { value: await read(await get(path, JSON_ACCEPT)) };
     } catch (e) {
@@ -345,6 +372,49 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
       return { pulls, pullFiles, forks: forkResults };
     },
 
+    async fetchReleases({ owner, repo }) {
+      const path = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/releases?per_page=100`;
+      const got = await optional("releases", path, async (res) => {
+        if (!res.ok) fail(res);
+        return parseJson(res, gitHubReleaseListSchema);
+      });
+      return got === null ? null : got.value;
+    },
+
+    async fetchAlternative({ owner, repo }) {
+      const base = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+
+      /** Any GitHubError gives null and one safe line. Other errors are bugs and are thrown. */
+      async function soft<T>(what: string, run: () => Promise<T>): Promise<T | null> {
+        try {
+          return await run();
+        } catch (e) {
+          if (!(e instanceof GitHubError)) throw e;
+          log(`github: alternative ${what} unavailable code=${e.code} status=${e.status ?? "none"}`);
+          return null;
+        }
+      }
+
+      const found = await soft("repo", async () => {
+        const res = await get(base, JSON_ACCEPT);
+        if (!res.ok) fail(res);
+        return parseJson(res, gitHubAlternativeRepoSchema);
+      });
+      // No repository answer: the release request is skipped, so a failed alternative costs one call.
+      if (found === null) return { repo: null, release: { kind: "unavailable" } };
+
+      const release = await soft<AltRaw["release"]>("release", async () => {
+        const res = await get(`${base}/releases/latest`, JSON_ACCEPT);
+        if (res.status === 404) {
+          await res.body?.cancel();
+          return { kind: "none" };
+        }
+        if (!res.ok) fail(res);
+        return { kind: "ok", value: await parseJson(res, gitHubAlternativeReleaseSchema) };
+      });
+      return { repo: found, release: release ?? { kind: "unavailable" } };
+    },
+
     async searchRepositories(query, { sortByStars = false } = {}) {
       const params = new URLSearchParams({ q: query, per_page: "10" });
       if (sortByStars) {
@@ -359,6 +429,45 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
       }
       if (!res.ok) fail(res);
       return (await parseJson(res, gitHubSearchSchema)).items;
+    },
+
+    async fetchRootFile({ owner, repo }, name) {
+      // Only the four names in ROOT_FILE_NAMES are ever requested, whatever the caller passes.
+      if (!(ROOT_FILE_NAMES as readonly string[]).includes(name)) return { status: "unavailable" };
+      try {
+        const res = await get(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${name}`, RAW_ACCEPT);
+        if (res.status === 404) {
+          await res.body?.cancel();
+          return { status: "not-found" };
+        }
+        if (!res.ok) fail(res);
+        const declared = Number(res.headers.get("content-length"));
+        if (Number.isFinite(declared) && declared > MAX_ROOT_FILE_BYTES) {
+          await res.body?.cancel();
+          return { status: "too-large" };
+        }
+        if (res.body === null) return { status: "ok", text: "" };
+        // Count bytes as they arrive, so a chunked answer with no content-length is never held in full.
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let total = 0;
+        let text = "";
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          total += value.byteLength;
+          if (total > MAX_ROOT_FILE_BYTES) {
+            await reader.cancel();
+            return { status: "too-large" };
+          }
+          text += decoder.decode(value, { stream: true });
+        }
+        return { status: "ok", text: text + decoder.decode() };
+      } catch (e) {
+        if (!(e instanceof GitHubError)) throw e;
+        log(`github: root file unavailable code=${e.code} status=${e.status ?? "none"}`);
+        return { status: "unavailable" };
+      }
     },
   };
 }

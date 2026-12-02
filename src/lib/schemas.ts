@@ -79,6 +79,20 @@ export type OptionalSignal = (typeof OPTIONAL_SIGNALS)[number];
  */
 export const gitHubReleaseSchema = z.object({ published_at: isoDate.nullish() });
 export type GitHubRelease = z.infer<typeof gitHubReleaseSchema>;
+/**
+ * GET /releases?per_page=100 (.kiro/specs/timeline-history). Zod strips every field not listed. A release with no
+ * published_at is a draft or unpublished, and the builder leaves it out.
+ */
+export const gitHubReleaseListSchema = z.array(
+  z.object({
+    tag_name: z.string().min(1),
+    name: z.string().nullish(),
+    published_at: isoDate.nullish(),
+    prerelease: z.boolean().optional(),
+    draft: z.boolean().optional(),
+  }),
+);
+export type GitHubReleaseListItem = z.infer<typeof gitHubReleaseListSchema>[number];
 
 const gitHubUser = z.object({ login: z.string(), type: z.string() }).nullish();
 
@@ -120,6 +134,28 @@ export const gitHubSearchSchema = z.object({
 });
 export type GitHubSearchItem = z.infer<typeof gitHubSearchSchema>["items"][number];
 
+// ---- Alternatives comparison (.kiro/specs/alternatives-comparison). Only the fields the comparison shows. ----
+
+/** GET /repos/{owner}/{repo} for a verified alternative. */
+export const gitHubAlternativeRepoSchema = z.object({
+  full_name: repoFullName,
+  stargazers_count: count,
+  forks_count: count,
+  open_issues_count: count,
+  archived: z.boolean(),
+  license: z.object({ spdx_id: z.string().nullable(), name: z.string() }).nullable(),
+  language: z.string().nullable().optional(),
+  pushed_at: isoDate.nullable(),
+});
+export type GitHubAlternativeRepo = z.infer<typeof gitHubAlternativeRepoSchema>;
+
+/** GET /repos/{owner}/{repo}/releases/latest. */
+export const gitHubAlternativeReleaseSchema = z.object({
+  published_at: isoDate.nullish(),
+  tag_name: z.string().max(200).nullish(),
+});
+export type GitHubAlternativeRelease = z.infer<typeof gitHubAlternativeReleaseSchema>;
+
 // ---- Community fixes (.kiro/specs/community-fixes). Zod strips patches and every field not listed. ----
 
 /** GET /pulls?state=open&sort=updated. Recently updated open pull requests. */
@@ -149,6 +185,8 @@ export const gitHubPullFilesSchema = z.array(changedFile);
 export const gitHubCompareSchema = z.object({
   status: z.string(),
   ahead_by: count,
+  /** Commits the fork lacks from upstream. Optional: a missing value reads as unknown, never as 0. */
+  behind_by: count.optional(),
   total_commits: count,
   commits: z.array(
     z.object({
@@ -209,6 +247,10 @@ export const depsDevVersionSchema = z.object({
   deprecatedReason: z.string().optional(),
   licenses: z.array(z.string()).optional(),
   advisoryKeys: z.array(z.object({ id: z.string() })).optional(),
+  /** The projects deps.dev relates to this version. The dependency check-up reads the SOURCE_REPO on GitHub. */
+  relatedProjects: z
+    .array(z.object({ projectKey: z.object({ id: z.string() }), relationType: z.string().optional(), relationProvenance: z.string().optional() }))
+    .optional(),
 });
 export type DepsDevVersion = z.infer<typeof depsDevVersionSchema>;
 
@@ -257,6 +299,11 @@ export const vitalSignsSchema = z.object({
   lastRealCommitDate: isoDate.nullable(),
   daysSinceLastRealCommit: count.nullable(),
   commitsPerYear: z.array(z.object({ year: z.number().int(), commits: count })).length(5),
+  /**
+   * Distinct human commit authors per year of the commit sample, counts only (timeline-history). Optional so reports
+   * saved before this field existed stay valid: absent reads as unknown.
+   */
+  authorsPerYear: z.array(z.object({ year: z.number().int(), authors: count })).length(5).optional(),
   percentUnansweredIssues: z.number().min(0).max(100).nullable(),
   archived: z.boolean(),
   hasLicense: z.boolean(),

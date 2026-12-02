@@ -3,24 +3,34 @@ import { MoreFrame, useCardMore } from "./Section";
 import { TIMELINE_COPY } from "@/lib/copy";
 import { formatIsoDate } from "@/lib/format";
 import type { VitalSigns } from "@/lib/schemas";
+import type { ReleaseReport } from "@/lib/releaseHistory";
 import { buildTimeline } from "@/lib/timeline";
+import { TimelineHistory } from "./TimelineHistory";
+import type { PartState } from "./usePart";
 
 /**
  * Dated facts from GitHub, then what is known without a date, then readings of the commit sample.
  * Everything is built from the vital signs already on the page. It never states a date of death.
  */
-export function DeathTimeline({ vitals, className = "", wideClassName = "" }: { vitals: VitalSigns; className?: string; wideClassName?: string }) {
+/**
+ * `releases` is the release list loaded for the timeline (.kiro/specs/timeline-history). When it is given, "Show more"
+ * also opens the release history, the contributor chart, the issue and pull request facts and the archive note.
+ */
+export function DeathTimeline({ vitals, releases, className = "", wideClassName = "" }: { vitals: VitalSigns; releases?: PartState<ReleaseReport>; className?: string; wideClassName?: string }) {
   return (
     <MoreFrame testId="death-timeline" className={className} wideClassName={wideClassName}>
-      <TimelineBody vitals={vitals} />
+      <TimelineBody vitals={vitals} releases={releases} />
     </MoreFrame>
   );
 }
 /** Three dated events and the quiet line first. "Show more" opens every event, the undated facts and the method. */
-function TimelineBody({ vitals }: { vitals: VitalSigns }) {
+function TimelineBody({ vitals, releases }: { vitals: VitalSigns; releases: PartState<ReleaseReport> | undefined }) {
   const timeline = buildTimeline(vitals);
   const FIRST = 3;
-  const hidden = timeline.events.length > FIRST || timeline.undated.length > 0 ? Math.max(0, timeline.events.length - FIRST) + timeline.undated.length : null;
+  // With the history, the archive fact moves into its own note, so it is not listed twice.
+  const undated = releases ? timeline.undated.filter((u) => u.id !== "archived") : timeline.undated;
+  const base = timeline.events.length > FIRST || undated.length > 0 ? Math.max(0, timeline.events.length - FIRST) + undated.length : null;
+  const hidden = releases ? (base ?? 0) + 1 : base;
   const wide = useCardMore(hidden);
   return (
     <>
@@ -43,7 +53,7 @@ function TimelineBody({ vitals }: { vitals: VitalSigns }) {
       </div>
       {wide && (
         <ul className="list-disc space-y-1 pl-6" data-testid="timeline-undated">
-          {timeline.undated.map((u) => (
+          {undated.map((u) => (
             <li key={u.id} data-fact={u.id}>
               {u.text}
             </li>
@@ -53,7 +63,8 @@ function TimelineBody({ vitals }: { vitals: VitalSigns }) {
       <p data-testid="timeline-quiet" className="font-bold">
         {timeline.quiet}
       </p>
-      {wide && <p className="text-sm text-ink-soft">{TIMELINE_COPY.method}</p>}
+      {wide && releases && <TimelineHistory vitals={vitals} releases={releases} />}
+      {wide && !releases && <p className="text-sm text-ink-soft">{TIMELINE_COPY.method}</p>}
     </>
   );
 }

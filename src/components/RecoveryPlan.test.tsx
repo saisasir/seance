@@ -7,7 +7,7 @@ import { buildCommunityFixes } from "@/lib/communityFixes";
 import { AI_REASON_COPY, ERROR_COPY, PLAN_COPY } from "@/lib/copy";
 import { buildCatalogue } from "@/lib/evidence";
 import { AI_FAILURE_REASONS } from "@/lib/errors";
-import { checkPlan, planReportSchema, type PlanReport, type RawPlan } from "@/lib/recoveryPlan";
+import { checkPlan, planReportSchema, SCHEMA_VERSION, type PlanReport, type RawPlan } from "@/lib/recoveryPlan";
 import { err, ok } from "@/lib/result";
 import { RecoveryPlan } from "./RecoveryPlan";
 import { downloadTextFile } from "./downloadFile";
@@ -46,6 +46,7 @@ const planReport = (removed = 0, lowered = 0): PlanReport => {
   const checked = checkPlan(raw(), c);
   if (!checked.ok) throw new Error("fixture");
   return planReportSchema.parse({
+    schemaVersion: SCHEMA_VERSION,
     owner: "acme",
     repo: "widget",
     fullName: "acme/widget",
@@ -54,6 +55,7 @@ const planReport = (removed = 0, lowered = 0): PlanReport => {
     catalogue: c.entries,
     removed,
     lowered,
+    capped: checked.value.capped,
   });
 };
 

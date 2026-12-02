@@ -1,3 +1,4 @@
+> Extended by `.kiro/specs/timeline-history` (release history, contributors per year, issue and pull request facts, archive note).
 # Requirements: Death timeline
 
 ## Intent

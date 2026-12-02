@@ -3,7 +3,7 @@ import { daysAgo, NOW, vitalsFixture } from "../../test/fixtures";
 import type { VitalSigns } from "./schemas";
 import { buildCommunityFixes, type CommunityReport } from "./communityFixes";
 import { buildCatalogue, catalogueLines, evidenceEntrySchema, type Catalogue } from "./evidence";
-import { checkPlan, parsePlanText, planReportSchema, type RawPlan } from "./recoveryPlan";
+import { checkPlan, parsePlanText, planReportSchema, SCHEMA_VERSION, type RawPlan } from "./recoveryPlan";
 
 const community = (): CommunityReport =>
   buildCommunityFixes(
@@ -214,7 +214,7 @@ describe("planReportSchema", () => {
     const checked = checkPlan(plan(), c);
     expect(checked.ok).toBe(true);
     if (!checked.ok) return;
-    const report = { owner: "acme", repo: "widget", fullName: "acme/widget", generatedAt: NOW.toISOString(), plan: checked.value.plan, catalogue: c.entries, removed: 0, lowered: 0 };
+    const report = { schemaVersion: SCHEMA_VERSION, owner: "acme", repo: "widget", fullName: "acme/widget", generatedAt: NOW.toISOString(), plan: checked.value.plan, catalogue: c.entries, removed: 0, lowered: 0, capped: 0 };
     expect(planReportSchema.safeParse(report).success).toBe(true);
   });
 
@@ -222,7 +222,7 @@ describe("planReportSchema", () => {
     const c = catalogue();
     const checked = checkPlan(plan(), c);
     if (!checked.ok) throw new Error("setup");
-    const report = { owner: "acme", repo: "widget", fullName: "acme/widget", generatedAt: NOW.toISOString(), plan: checked.value.plan, catalogue: c.entries.filter((e) => e.id !== "CI"), removed: 0, lowered: 0 };
+    const report = { schemaVersion: SCHEMA_VERSION, owner: "acme", repo: "widget", fullName: "acme/widget", generatedAt: NOW.toISOString(), plan: checked.value.plan, catalogue: c.entries.filter((e) => e.id !== "CI"), removed: 0, lowered: 0, capped: 0 };
     expect(planReportSchema.safeParse(report).success).toBe(false);
   });
 });

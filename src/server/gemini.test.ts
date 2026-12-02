@@ -71,6 +71,21 @@ describe("Gemini client, with a mocked Google endpoint", () => {
     expect(sent.map((s) => s.body.max_tokens)).toEqual([4000, 1200]);
   });
 
+  it("a request's own timeoutMs replaces the client's, both ways (recovery plan)", async () => {
+    // Answers after 60 ms unless the request is aborted first.
+    const slow: FetchFn = (_url, init) =>
+      new Promise((resolve, reject) => {
+        const timer = setTimeout(() => resolve(Response.json({ choices: [{ message: { role: "assistant", content: "{}" }, finish_reason: "stop" }] })), 60);
+        init.signal?.addEventListener("abort", () => {
+          clearTimeout(timer);
+          reject(init.signal?.reason);
+        });
+      });
+    // The client's 10 ms would time out, but the request allows 5 seconds.
+    expect((await client(slow, FAKE_KEY, 10).complete({ ...REQUEST, timeoutMs: 5000 })).text).toBe("{}");
+    expect((await caught(client(slow, FAKE_KEY, 10).complete(REQUEST))).reason).toBe("timeout");
+    expect((await caught(client(slow, FAKE_KEY, 5000).complete({ ...REQUEST, timeoutMs: 10 }))).reason).toBe("timeout");
+  });
   it("maps a cut-off reply to max_tokens, so the generator adds its retry note", async () => {
     const { fetch } = fake(answer('{"causeOf', "length"));
     expect((await client(fetch).complete(REQUEST)).stopReason).toBe("max_tokens");

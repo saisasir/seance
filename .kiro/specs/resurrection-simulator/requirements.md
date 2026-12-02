@@ -1,3 +1,4 @@
+> Extended by `.kiro/specs/simulator-scenarios` (three more scenarios and the "Remaining risks and next steps" panel).
 # Requirements: Resurrection simulator
 
 ## Intent

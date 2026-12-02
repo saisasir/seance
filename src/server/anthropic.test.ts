@@ -225,6 +225,24 @@ describe("request shape", () => {
     expect(fake.sent.map((s) => s.body.max_tokens)).toEqual([4000, 1200]);
   });
 
+  it("a request's own timeoutMs replaces the client's, both ways (recovery plan)", async () => {
+    // Answers after 60 ms unless the request is aborted first.
+    const slow: FetchFn = (_url, init) =>
+      new Promise((resolve, reject) => {
+        const timer = setTimeout(() => resolve(Response.json({ content: [{ type: "text", text: "{}" }], stop_reason: "end_turn" })), 60);
+        init.signal?.addEventListener("abort", () => {
+          clearTimeout(timer);
+          reject(init.signal?.reason);
+        });
+      });
+    const req = { system: "s", messages: [{ role: "user" as const, content: "u" }] };
+    const short = createAnthropicClient({ fetch: slow, apiKey: API_KEY, model: MODEL, timeoutMs: 10 });
+    // The client's 10 ms would time out, but the request allows 5 seconds.
+    expect((await short.complete({ ...req, timeoutMs: 5000 })).text).toBe("{}");
+    await expect(short.complete(req)).rejects.toMatchObject({ reason: "timeout" });
+    const long = createAnthropicClient({ fetch: slow, apiKey: API_KEY, model: MODEL, timeoutMs: 5000 });
+    await expect(long.complete({ ...req, timeoutMs: 10 })).rejects.toMatchObject({ reason: "timeout" });
+  });
   it("uses the configured model with its options", async () => {
     const { generator, sent } = setup([textReply(VALID_JSON)], { model: "claude-haiku-4-5" });
     await generator.generate(vitals);

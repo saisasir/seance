@@ -82,7 +82,8 @@ describe("the Community card", () => {
     const headings = within(body)
       .getAllByRole("heading", { level: 3 })
       .map((h) => h.textContent);
-    expect(headings).toEqual(["Unmerged pull requests", "Forks with code changes"]);
+    // Was two headings. Now: the community-maintained fork block is always shown, above the lists (.kiro/specs/community-maintained).
+    expect(headings).toEqual(["Community-maintained fork", "Unmerged pull requests", "Forks with code changes"]);
     for (const testId of ["community-pulls", "community-forks"]) {
       const list = within(body).getByTestId(testId);
       expect(list.className).toContain("grid-cols-2");

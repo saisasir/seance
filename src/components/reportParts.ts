@@ -1,7 +1,9 @@
 import type { z } from "zod";
+import { alternativesReportSchema, type AlternativesReport } from "@/lib/alternativesCompare";
 import { communityReportSchema, type CommunityReport } from "@/lib/communityFixes";
 import { ecosystemReportSchema, type EcosystemReport } from "@/lib/ecosystem";
 import { planReportSchema, type PlanReport } from "@/lib/recoveryPlan";
+import { releaseReportSchema, type ReleaseReport } from "@/lib/releaseHistory";
 import { apiErrorSchema } from "@/lib/report";
 import { err, ok, type Result } from "@/lib/result";
 import type { UiError } from "./reportApi";
@@ -15,8 +17,12 @@ type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
 export type PartLoader<T> = (signal: AbortSignal) => Promise<Result<T, UiError>>;
 
 export type ReportParts = {
+  /** The alternatives comparison (.kiro/specs/alternatives-comparison). Asked for with a button, never on page load. */
+  alternatives?: PartLoader<AlternativesReport>;
   community?: PartLoader<CommunityReport>;
   ecosystem?: PartLoader<EcosystemReport>;
+  /** The release list for the project timeline (.kiro/specs/timeline-history). */
+  timeline?: PartLoader<ReleaseReport>;
   plan?: PartLoader<PlanReport>;
 };
 
@@ -30,7 +36,7 @@ async function readJson(res: Response): Promise<unknown> {
 }
 
 export async function fetchPart<S extends z.ZodType>(
-  part: "community" | "ecosystem" | "plan",
+  part: "alternatives" | "community" | "ecosystem" | "timeline" | "plan",
   schema: S,
   url: string,
   options: { fetch?: FetchLike; signal?: AbortSignal } = {},
@@ -60,11 +66,31 @@ export async function fetchPart<S extends z.ZodType>(
   return err({ code: res.status === 429 ? "RATE_LIMITED" : "INTERNAL_ERROR" });
 }
 
+/**
+ * One request per page for a part that several cards read (the community and ecosystem sections, the timeline and the
+ * simulator). Callers share the answer. The request ignores a caller's abort signal, because another card may still
+ * be waiting for it. A failed answer is not kept, so a retry asks again.
+ */
+export function sharedLoader<T>(load: PartLoader<T>): PartLoader<T> {
+  let inflight: Promise<Result<T, UiError>> | null = null;
+  return () => {
+    if (inflight === null) {
+      const own = load(new AbortController().signal);
+      inflight = own;
+      void own.then((result) => {
+        if (!result.ok && inflight === own) inflight = null;
+      });
+    }
+    return inflight;
+  };
+}
 /** The loaders the report page uses for a repository URL. */
 export function reportPartsFor(url: string, options: { fetch?: FetchLike } = {}): ReportParts {
   return {
-    community: (signal) => fetchPart("community", communityReportSchema, url, { ...options, signal }),
-    ecosystem: (signal) => fetchPart("ecosystem", ecosystemReportSchema, url, { ...options, signal }),
+    alternatives: (signal) => fetchPart("alternatives", alternativesReportSchema, url, { ...options, signal }),
+    community: sharedLoader((signal) => fetchPart("community", communityReportSchema, url, { ...options, signal })),
+    ecosystem: sharedLoader((signal) => fetchPart("ecosystem", ecosystemReportSchema, url, { ...options, signal })),
+    timeline: sharedLoader((signal) => fetchPart("timeline", releaseReportSchema, url, { ...options, signal })),
     plan: (signal) => fetchPart("plan", planReportSchema, url, { ...options, signal }),
   };
 }

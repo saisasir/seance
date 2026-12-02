@@ -46,7 +46,8 @@ export function mentionsBilling(message: string | undefined): boolean {
 export type ChatMessage = { role: "user" | "assistant"; content: string };
 export type Completion = { text: string; stopReason: string | null };
 /** `maxTokens` defaults to MAX_TOKENS, which fits the autopsy. The recovery plan is longer and asks for more. */
-export type AnthropicClient = { complete(req: { system: string; messages: ChatMessage[]; maxTokens?: number }): Promise<Completion> };
+/** `timeoutMs` replaces the client's own timeout for this request. The recovery plan reply is long and asks for more. */
+export type AnthropicClient = { complete(req: { system: string; messages: ChatMessage[]; maxTokens?: number; timeoutMs?: number }): Promise<Completion> };
 
 /** Every Anthropic request, retries included, first takes one use from the daily budget. */
 export function withDailyCap(client: AnthropicClient, cap: { tryConsume(): boolean }): AnthropicClient {
@@ -90,7 +91,7 @@ export function createAnthropicClient(options: AnthropicClientOptions): Anthropi
   const { fetch: fetchFn, apiKey, model, timeoutMs = AI_TIMEOUT_MS, baseUrl = "https://api.anthropic.com" } = options;
 
   return {
-    async complete({ system, messages, maxTokens = MAX_TOKENS }) {
+    async complete({ system, messages, maxTokens = MAX_TOKENS, timeoutMs: requestTimeoutMs }) {
       if (!apiKey) throw new AnthropicError("missing_key");
 
       let res: Response;
@@ -103,7 +104,7 @@ export function createAnthropicClient(options: AnthropicClientOptions): Anthropi
             "content-type": "application/json",
           },
           body: JSON.stringify({ model, max_tokens: maxTokens, system, messages, ...modelOptions(model) }),
-          signal: AbortSignal.timeout(timeoutMs),
+          signal: AbortSignal.timeout(requestTimeoutMs ?? timeoutMs),
           cache: "no-store",
         });
       } catch (cause) {

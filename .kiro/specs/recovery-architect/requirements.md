@@ -1,3 +1,5 @@
+> Extended by `.kiro/specs/recovery-plan-sections` (ten sections, `schemaVersion: 2`). Where the two differ, the newer spec wins.
+
 # Requirements: Recovery architect
 
 ## Introduction

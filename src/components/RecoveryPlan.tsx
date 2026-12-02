@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { AI_REASON_COPY, ERROR_COPY, PLAN_COPY } from "@/lib/copy";
 import type { EvidenceEntry } from "@/lib/evidence";
 import { generatePlanJson, generatePlanMd } from "@/lib/planExport";
-import { PRIORITIES, type PlanReport } from "@/lib/recoveryPlan";
+import { VERDICT_LABEL } from "@/lib/planDecision";
+import { PRIORITIES, ROADMAP_PHASES, type PlanItem, type PlanReport } from "@/lib/recoveryPlan";
 import { downloadTextFile } from "./downloadFile";
 import type { PartLoader } from "./reportParts";
 import type { UiError } from "./reportApi";
@@ -93,32 +94,113 @@ function PlanError({ error, onRetry }: { error: UiError; onRetry: () => void }) 
   );
 }
 
+type SectionKey = keyof typeof PLAN_COPY.sections;
+
+/** The ten sections, in order. The first three and the priority actions are open. The others open with their heading button. */
+const SECTION_ORDER: readonly SectionKey[] = ["summary", "rootCauses", "currentState", "actions", "migration", "testing", "deployment", "roadmap", "risks", "decision"];
+const OPEN_SECTIONS = 3;
+
+/**
+ * One section of the plan: a plain numbered heading, a ghost line, and a body. After the first three, and except for the
+ * priority actions, the heading is a real button that opens and closes the body, so the page stays short.
+ */
+function PlanSection({ id, children }: { id: SectionKey; children: ReactNode }) {
+  const index = SECTION_ORDER.indexOf(id);
+  const collapsible = index >= OPEN_SECTIONS && id !== "actions";
+  const [open, setOpen] = useState(!collapsible);
+  const bodyId = useId();
+  const { title, ghost } = PLAN_COPY.sections[id];
+  const label = `${index + 1}. ${title}`;
+  return (
+    <section className="space-y-2" data-testid={`plan-section-${id}`} aria-labelledby={`${bodyId}-h`}>
+      <h3 id={`${bodyId}-h`} className="font-typewriter text-lg font-bold">
+        {collapsible ? (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={bodyId}
+            onClick={() => setOpen((o) => !o)}
+            className="flex w-full items-center justify-between gap-3 rounded-sm text-left focus-visible:outline-3 focus-visible:outline-offset-2"
+          >
+            <span>{label}</span>
+            <span aria-hidden="true" className="text-sm text-ink-soft">
+              {open ? "Hide" : "Show"}
+            </span>
+          </button>
+        ) : (
+          label
+        )}
+      </h3>
+      <p className="text-sm italic text-ink-soft" data-testid={`plan-ghost-${id}`}>
+        {ghost}
+      </p>
+      <div id={bodyId} hidden={!open} className="space-y-3">
+        {children}
+      </div>
+    </section>
+  );
+}
+
+const CARD = "rounded-sm border-2 border-ink dark:border-line-strong bg-paper p-4";
+
+/** A list of items, each with its evidence. An empty list says so plainly: code never fills a section. */
+function ItemList({ items, byId, testId, state }: { items: readonly PlanItem[] | readonly (PlanItem & { state: "works" | "broken" })[]; byId: Map<string, EvidenceEntry>; testId: string; state?: boolean }) {
+  if (items.length === 0) return <p data-testid={`${testId}-empty`}>{PLAN_COPY.notEnough}</p>;
+  return (
+    <ul className="space-y-3" data-testid={testId}>
+      {items.map((item, i) => (
+        <li key={`${i}-${item.text}`} className={CARD}>
+          {state && "state" in item && (
+            <span className="mr-2 rounded-sm border-2 border-ink px-2 py-0.5 text-xs font-bold uppercase tracking-wider dark:border-line-strong" data-state={item.state}>
+              {PLAN_COPY.states[item.state]}
+            </span>
+          )}
+          <span className="break-words">{item.text}</span>
+          <EvidenceList ids={item.evidence} byId={byId} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function PlanBody({ report }: { report: PlanReport }) {
   const byId = new Map(report.catalogue.map((e) => [e.id, e]));
   const { plan } = report;
+  const d = plan.decision;
+  const roadmapEmpty = ROADMAP_PHASES.every((p) => plan.roadmap[p].length === 0);
 
   return (
     <div className="space-y-6" data-testid="recovery-plan">
-      <p className="break-words" data-testid="plan-summary">
-        {plan.summary}
-      </p>
-
-      {(report.removed > 0 || report.lowered > 0) && (
+      {(report.removed > 0 || report.lowered > 0 || report.capped > 0) && (
         <div className="space-y-1 text-sm text-ink-soft" data-testid="plan-checks">
           {report.removed > 0 && <p>{PLAN_COPY.removed(report.removed)}</p>}
           {report.lowered > 0 && <p>{PLAN_COPY.lowered(report.lowered)}</p>}
+          {report.capped > 0 && <p>{PLAN_COPY.capped(report.capped)}</p>}
         </div>
       )}
 
-      <div>
-        <h3 className="font-typewriter text-lg font-bold">{PLAN_COPY.actionsHeading}</h3>
+      <PlanSection id="summary">
+        <p className="break-words" data-testid="plan-summary">
+          {plan.summary}
+        </p>
+      </PlanSection>
+
+      <PlanSection id="rootCauses">
+        <ItemList items={plan.rootCauses} byId={byId} testId="plan-root-causes" />
+      </PlanSection>
+
+      <PlanSection id="currentState">
+        <ItemList items={plan.currentState} byId={byId} testId="plan-current-state" state />
+      </PlanSection>
+
+      <PlanSection id="actions">
         {PRIORITIES.map((priority) => {
           const actions = plan.actions.filter((a) => a.priority === priority);
           if (actions.length === 0) return null;
           return (
-            <ul key={priority} className="mt-3 space-y-4" data-testid={`plan-${priority}`}>
+            <ul key={priority} className="space-y-4" data-testid={`plan-${priority}`}>
               {actions.map((a) => (
-                <li key={`${priority}-${a.title}`} className="rounded-sm border-2 border-ink dark:border-line-strong bg-paper p-4" data-priority={priority}>
+                <li key={`${priority}-${a.title}`} className={CARD} data-priority={priority}>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className={`rounded-sm border-2 px-2 py-0.5 text-xs font-bold uppercase tracking-wider ${PRIORITY_STYLE[priority]}`}>
                       {PLAN_COPY.priority[priority]}
@@ -139,28 +221,76 @@ function PlanBody({ report }: { report: PlanReport }) {
             </ul>
           );
         })}
-      </div>
+      </PlanSection>
 
-      {plan.risks.length > 0 && (
-        <div>
-          <h3 className="font-typewriter text-lg font-bold">{PLAN_COPY.risksHeading}</h3>
-          <ul className="mt-3 space-y-3" data-testid="plan-risks">
-            {plan.risks.map((r) => (
-              <li key={r.risk} className="rounded-sm border-2 border-ink dark:border-line-strong bg-paper p-4">
+      <PlanSection id="migration">
+        <ItemList items={plan.migration} byId={byId} testId="plan-migration" />
+      </PlanSection>
+
+      <PlanSection id="testing">
+        <ItemList items={plan.testing} byId={byId} testId="plan-testing" />
+      </PlanSection>
+
+      <PlanSection id="deployment">
+        <ItemList items={plan.deployment} byId={byId} testId="plan-deployment" />
+      </PlanSection>
+
+      <PlanSection id="roadmap">
+        {roadmapEmpty ? (
+          <p data-testid="plan-roadmap-empty">{PLAN_COPY.notEnough}</p>
+        ) : (
+          ROADMAP_PHASES.map((phase) => (
+            <div key={phase}>
+              <h4 className="mb-2 text-sm font-bold uppercase tracking-wider text-ink-soft">{PLAN_COPY.phases[phase]}</h4>
+              <ItemList items={plan.roadmap[phase]} byId={byId} testId={`plan-roadmap-${phase}`} />
+            </div>
+          ))
+        )}
+      </PlanSection>
+
+      <PlanSection id="risks">
+        {plan.risks.length === 0 ? (
+          <p data-testid="plan-risks-empty">{PLAN_COPY.notEnough}</p>
+        ) : (
+          <ul className="space-y-3" data-testid="plan-risks">
+            {plan.risks.map((r, i) => (
+              <li key={`${i}-${r.risk}`} className={CARD}>
                 <p className="break-words">{r.risk}</p>
                 <EvidenceList ids={r.evidence} byId={byId} />
               </li>
             ))}
           </ul>
+        )}
+      </PlanSection>
+
+      <PlanSection id="decision">
+        <div className="space-y-3" data-testid="plan-decision">
+          {d.recommendation && (
+            <div className={CARD} data-testid="plan-decision-code">
+              <p className="text-sm font-bold">{PLAN_COPY.decision.recommendation}</p>
+              <p className="mt-1 break-words font-bold">{d.recommendation.title}</p>
+              <p className="break-words">{d.recommendation.detail}</p>
+            </div>
+          )}
+          {d.verdict !== null && (
+            <div className={CARD} data-testid="plan-decision-ai">
+              <p className="text-sm font-bold">{PLAN_COPY.decision.verdict}</p>
+              <p className="mt-1 font-bold">{VERDICT_LABEL[d.verdict]}</p>
+              <ItemList items={d.reasons} byId={byId} testId="plan-decision-reasons" />
+            </div>
+          )}
+          {d.verdict === null && d.conflict && <p data-testid="plan-decision-conflict">{PLAN_COPY.decision.conflict}</p>}
+          {d.verdict === null && !d.conflict && d.recommendation && <p data-testid="plan-decision-none">{PLAN_COPY.decision.noVerdict}</p>}
+          {d.verdict === null && !d.conflict && !d.recommendation && <p data-testid="plan-decision-empty">{PLAN_COPY.notEnough}</p>}
         </div>
-      )}
+      </PlanSection>
 
       {plan.unknowns.length > 0 && (
         <div>
           <h3 className="font-typewriter text-lg font-bold">{PLAN_COPY.unknownsHeading}</h3>
           <ul className="mt-3 list-disc space-y-1 pl-6 [&>li]:break-words" data-testid="plan-unknowns">
-            {plan.unknowns.map((u) => (
-              <li key={u}>{u}</li>
+            {plan.unknowns.map((u, i) => (
+              <li key={`${i}-${u}`}>{u}</li>
             ))}
           </ul>
         </div>

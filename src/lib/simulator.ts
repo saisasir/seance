@@ -85,8 +85,9 @@ export type SimulationResult = {
   /** Ticked scenarios that Séance cannot measure. */
   notMeasured: ScenarioId[];
 };
+export type Applied = Pick<SimulationResult, "applied" | "ignored" | "notMeasured"> & { inputs: ScoreInputs };
 /** Applies the ticked scenarios to a copy of the inputs. The vital signs are never changed. */
-export function simulate(v: VitalSigns, ticked: readonly ScenarioId[]): SimulationResult {
+export function applyTicked(v: VitalSigns, ticked: readonly ScenarioId[]): Applied {
   const catalogue = new Map(scenariosFor(v).map((s) => [s.id, s]));
   const wanted = SCENARIO_IDS.filter((id) => ticked.includes(id));
   const applied: ScenarioId[] = [];
@@ -105,15 +106,22 @@ export function simulate(v: VitalSigns, ticked: readonly ScenarioId[]): Simulati
       applied.push(id);
     }
   }
+  return { inputs, applied, ignored, notMeasured };
+}
+/** The numbers for a set of inputs: the real score, the score the same rules give for `inputs`, and the parts. */
+export function buildResult(v: VitalSigns, done: Applied): SimulationResult {
   const baseline = revivalScore(scoreInputsFrom(v), v.status);
-  const simulated = revivalScore(inputs, v.status);
+  const simulated = revivalScore(done.inputs, v.status);
   return {
     baseline,
     simulated,
     delta: simulated.score - baseline.score,
     parts: SCENARIO_PARTS.map((key) => ({ key, before: baseline.breakdown[key], after: simulated.breakdown[key], max: SCORE_MAX[key] })),
-    applied,
-    ignored,
-    notMeasured,
+    applied: done.applied,
+    ignored: done.ignored,
+    notMeasured: done.notMeasured,
   };
+}
+export function simulate(v: VitalSigns, ticked: readonly ScenarioId[]): SimulationResult {
+  return buildResult(v, applyTicked(v, ticked));
 }

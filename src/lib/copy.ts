@@ -96,6 +96,30 @@ export const PLAN_COPY = {
     `Code discarded ${n} AI suggestion${n === 1 ? "" : "s"} that cited evidence which does not exist or mentioned an unknown pull request.`,
   lowered: (n: number) =>
     `Code lowered ${n} critical priorit${n === 1 ? "y" : "ies"} to high, because no blocking evidence was cited.`,
+  capped: (n: number) => `Code cut ${n} item${n === 1 ? "" : "s"} that went over the limit for a section.`,
+  /** Shown for a section with no valid item. Same words as NOT_ENOUGH_EVIDENCE in recoveryPlan.ts (a test checks it). */
+  notEnough: "Not enough evidence was collected for this section.",
+  /** The ten sections (.kiro/specs/recovery-plan-sections). Titles are plain. Each ghost line is at most 15 words. */
+  sections: {
+    summary: { title: "Executive summary", ghost: "The short version, before the long one." },
+    rootCauses: { title: "Root causes", ghost: "Every death has a cause. I checked the paperwork." },
+    currentState: { title: "Current state", ghost: "Some parts still twitch. Others are properly gone." },
+    actions: { title: "Priority actions", ghost: "Do these first. The dead can wait, the deadlines cannot." },
+    migration: { title: "Migration and dependency plan", ghost: "Moving house, with furniture from the last decade." },
+    testing: { title: "Testing strategy", ghost: "Poke it gently, then check it still does not bite." },
+    deployment: { title: "Deployment and release plan", ghost: "Releasing a revived thing back into the wild." },
+    roadmap: { title: "Roadmap", ghost: "A week, a month, then the long haunting." },
+    risks: { title: "Risks", ghost: "Here be dragons, and one very old cron job." },
+    decision: { title: "Decision", ghost: "The coroner signs the form. Code has the final say." },
+  },
+  phases: { firstWeek: "First week", firstMonth: "First month", later: "Later" },
+  states: { works: "Works", broken: "Broken" },
+  decision: {
+    recommendation: "Code recommendation",
+    verdict: "AI verdict",
+    conflict: "The AI's verdict contradicted the code's recommendation or the project's status, so code dropped it.",
+    noVerdict: "The AI gave no verdict that the evidence supports.",
+  },
   actionsHeading: "Actions",
   risksHeading: "Risks",
   unknownsHeading: "What could not be checked",
@@ -120,6 +144,11 @@ export const COMMUNITY_COPY = {
   notRequested: "Community fixes were not loaded. Reload the page to summon them.",
   retry: "Search again",
   emptyHeading: "No fixes waiting in the sample.",
+  maintainedHeading: "Community-maintained fork",
+  maintainedNone: "No community-maintained fork with real code changes was found.",
+  maintainedUnknown: "Unknown. GitHub did not answer for some forks, so a community-maintained fork may exist. Reload in a few minutes.",
+  maintainedRule:
+    "Listed only when a fork has at least 3 commits by people ahead of the original, changes source files, and was pushed in the last 180 days. Only the 5 most recently pushed forks are looked at.",
   pullsUnknown: "GitHub did not answer the pull request list, so open pull requests are unknown. Reload in a few minutes.",
   notCheckedNext: "Check those on GitHub.",
   notCheckedReason: {
@@ -128,6 +157,37 @@ export const COMMUNITY_COPY = {
   },
   method:
     "Only changes to source, tests or dependencies count. Bots, drafts, and docs-only or CI-only changes are left out. Every link goes to GitHub.",
+} as const;
+
+/** The alternatives comparison (.kiro/specs/alternatives-comparison). Facts stay plain; see voice.md. */
+export const ALTERNATIVES_COPY = {
+  button: "Compare them in the morgue",
+  buttonHint: "Reads GitHub for each verified alternative. No AI writes the comparison.",
+  loading: "Measuring the alternatives against the deceased...",
+  retry: "Compare again",
+  notRequested: "The comparison was not loaded. Reload the page to summon it.",
+  notReady:
+    "The report is no longer in the server's memory, so there is nothing to compare yet. Reload the page to load the report again, then compare.",
+  noRows: "No verified alternatives to compare. The comparison needs at least one alternative that GitHub confirmed.",
+  suitsHeading: "Why it may suit you",
+  notSuitHeading: "Why it may not",
+  suitsEmpty: "No rule matched. That does not make it a bad choice.",
+  notSuitEmpty: "No rule matched. That does not make it a good choice.",
+  incomplete: "GitHub did not answer for part of this comparison. Unknown values are shown as unknown. Compare again in a few minutes.",
+  omitted: (n: number) => `${n} more verified alternative${n === 1 ? " was" : "s were"} not compared. The limit is 3.`,
+  method:
+    "Built from GitHub data only, by fixed rules. The AI did not write it. Two GitHub requests per alternative: the repository and its latest release. Commits per year are not collected.",
+  activity: {
+    "more-active": "More active than the original (later last push)",
+    "less-active": "Less active than the original (earlier last push)",
+    similar: "Similar activity to the original (last pushes within 30 days)",
+    unknown: "unknown",
+  },
+  license: {
+    same: "Same as the original",
+    different: "Different from the original",
+    unknown: "unknown",
+  },
 } as const;
 
 /** The ecosystem record (.kiro/specs/ecosystem-record). Facts stay plain; see voice.md. */

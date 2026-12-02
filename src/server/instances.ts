@@ -2,6 +2,7 @@ import "server-only";
 import { savedExampleReports } from "@/lib/sampleReports";
 import { createEngine } from "./engine";
 import { getServerEnv, warnIfGitHubTokenMissing } from "./env";
+import { createCheckupHandler } from "./checkupHandler";
 import { createHealthHandler } from "./health";
 import { createUrlRouteHandler } from "./routeHandler";
 import { createVitalsHandler } from "./vitalsHandler";
@@ -30,6 +31,16 @@ export const communityHandler = createUrlRouteHandler({
   limiter: engine.partsLimiter,
 });
 
+export const alternativesHandler = createUrlRouteHandler({
+  name: "alternatives",
+  run: (url) => engine.alternatives.getAlternatives(url),
+  limiter: engine.partsLimiter,
+});
+export const timelineHandler = createUrlRouteHandler({
+  name: "timeline",
+  run: (url) => engine.timeline.getTimeline(url),
+  limiter: engine.partsLimiter,
+});
 export const ecosystemHandler = createUrlRouteHandler({
   name: "ecosystem",
   run: (url) => engine.ecosystem.getEcosystem(url),
@@ -41,4 +52,5 @@ export const planHandler = createUrlRouteHandler({
   limiter: engine.planLimiter,
 });
 
+export const checkupHandler = createCheckupHandler({ service: engine.checkup, limiter: engine.checkupLimiter });
 export const healthHandler = createHealthHandler({ env });

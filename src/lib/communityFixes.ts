@@ -220,6 +220,75 @@ export const findingSchema = z.object({
 });
 export type CommunityFinding = z.infer<typeof findingSchema>;
 
+// ---- Community-maintained fork (.kiro/specs/community-maintained) ----
+
+export const MAINTAINED_RECENT_DAYS = 180;
+export const MAINTAINED_MIN_COMMITS = ADOPT_MIN_COMMITS;
+export const MAINTAINED_MAX = 3;
+
+const forkUrl = z.string().regex(/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/);
+
+/** A fork that is ahead with real source changes and was pushed recently. A fact about activity, not a successor claim. */
+export const maintainedForkSchema = z.object({
+  /** The ID of the matching fork finding, so the recovery plan already has it as evidence. */
+  id: z.string().min(1).max(220).startsWith("FORK-"),
+  fullName: repoFullName,
+  url: forkUrl,
+  commitsAhead: count,
+  humanCommitsAhead: count,
+  /** GitHub's count of commits the fork lacks from upstream. Null when GitHub left it out: unknown, not 0. */
+  behindBy: count.nullable(),
+  pushedAt: isoDate,
+  /** The latest human commit ahead, only when every commit ahead was read. */
+  lastCommitAhead: isoDate.nullable(),
+  categories: z.array(z.enum(FILE_CATEGORIES)).max(FILE_CATEGORIES.length),
+  summary: z.string().min(1).max(500),
+});
+export type MaintainedFork = z.infer<typeof maintainedForkSchema>;
+
+const plainDay = (iso: string) => iso.slice(0, 10);
+
+/**
+ * Forks worth calling community-maintained, from fork findings that already passed the compare checks.
+ * Each needs a source file, at least MAINTAINED_MIN_COMMITS human commits ahead, and a known push date within
+ * MAINTAINED_RECENT_DAYS. Unknown is never enough. At most MAINTAINED_MAX, most recent push first.
+ */
+export function pickMaintainedForks(
+  forks: readonly CommunityFinding[],
+  extra: ReadonlyMap<string, { pushedAt: string | null; behindBy: number | null }>,
+  upstream: string,
+  now: Date,
+): MaintainedFork[] {
+  const earliest = now.getTime() - MAINTAINED_RECENT_DAYS * DAY_MS;
+  const picked: MaintainedFork[] = [];
+  for (const f of forks) {
+    const info = extra.get(f.repoFullName);
+    const pushedAt = info?.pushedAt ?? null;
+    if (f.kind !== "fork" || pushedAt === null || Date.parse(pushedAt) < earliest) continue;
+    if (!f.categories.includes("source") || (f.humanCommitsAhead ?? 0) < MAINTAINED_MIN_COMMITS) continue;
+    const behindBy = info?.behindBy ?? null;
+    const ahead = f.commitsAhead ?? 0;
+    picked.push({
+      id: f.id,
+      fullName: f.repoFullName,
+      url: `https://github.com/${f.repoFullName}`,
+      commitsAhead: ahead,
+      humanCommitsAhead: f.humanCommitsAhead ?? 0,
+      behindBy,
+      pushedAt,
+      lastCommitAhead: f.dateKind === "last-commit" ? f.date : null,
+      categories: f.categories,
+      summary:
+        `GitHub shows this fork ${ahead} commits ahead of ${upstream} (${f.humanCommitsAhead ?? 0} by people), ` +
+        `behind: ${behindBy === null ? "unknown" : `${behindBy} commits`}. Last push on ${plainDay(pushedAt)}. ` +
+        `It changes ${f.categories.join(", ")} files. The push date is the fork's own activity, not a promise of support.`,
+    });
+  }
+  return picked
+    .sort((a, b) => Date.parse(b.pushedAt) - Date.parse(a.pushedAt) || b.humanCommitsAhead - a.humanCommitsAhead)
+    .slice(0, MAINTAINED_MAX);
+}
+
 /** "unknown": nothing found, but GitHub left part of the sample unanswered, so "none" would be a guess. */
 export const RECOMMENDATIONS = ["continue", "adopt-fork", "review-pulls", "reuse-contribution", "none", "unknown"] as const;
 export type RecommendationKind = (typeof RECOMMENDATIONS)[number];
@@ -241,6 +310,8 @@ export const communityReportSchema = z.object({
   /** True when every part GitHub was asked for answered. Only complete sections are cached. */
   complete: z.boolean(),
   findings: z.array(findingSchema).max(FINDINGS_PER_KIND * 2),
+  /** Forks that look community-maintained. A subset of the fork findings. Empty means none qualified. */
+  maintainedForks: z.array(maintainedForkSchema).max(MAINTAINED_MAX),
   recommendation: z.object({
     kind: z.enum(RECOMMENDATIONS),
     title: z.string().min(1),
@@ -426,6 +497,7 @@ export function buildCommunityFixes(v: CommunityVitals, raw: CommunityRaw, now: 
   }
 
   const pushedAt = new Map(v.activeForks.map((f) => [f.fullName, f.pushedAt]));
+  const forkExtra = new Map<string, { pushedAt: string | null; behindBy: number | null }>();
   const forkFindings: CommunityFinding[] = [];
   const compared: string[] = [];
   for (const { fullName, result } of raw.forks) {
@@ -439,6 +511,7 @@ export function buildCommunityFixes(v: CommunityVitals, raw: CommunityRaw, now: 
       continue;
     }
     compared.push(fullName);
+    forkExtra.set(fullName, { pushedAt: pushedAt.get(fullName) ?? null, behindBy: result.compare.behind_by ?? null });
     const finding = forkFinding(fullName, pushedAt.get(fullName) ?? null, result.compare);
     if (finding) forkFindings.push(finding);
   }
@@ -465,6 +538,7 @@ export function buildCommunityFixes(v: CommunityVitals, raw: CommunityRaw, now: 
     notChecked: notChecked.slice(0, 10),
     complete,
     findings: [...pulls, ...forks],
+    maintainedForks: pickMaintainedForks(forks, forkExtra, `${v.owner}/${v.repo}`, now),
     recommendation: recommend(v, pulls, forks, now, complete),
   };
 }

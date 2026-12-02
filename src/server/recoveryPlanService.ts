@@ -2,7 +2,7 @@ import "server-only";
 import type { EcosystemReport } from "@/lib/ecosystem";
 import { buildCatalogue } from "@/lib/evidence";
 import { EngineError } from "@/lib/errors";
-import { checkPlan, parsePlanText, planReportSchema, type PlanReport } from "@/lib/recoveryPlan";
+import { checkPlan, parsePlanText, planReportSchema, SCHEMA_VERSION, type PlanReport } from "@/lib/recoveryPlan";
 import { buildPlanPrompt, buildPlanRetryMessage } from "@/lib/recoveryPrompt";
 import type { Report } from "@/lib/report";
 import { parseRepoUrl, repoKey } from "@/lib/repoUrl";
@@ -15,8 +15,13 @@ import type { VitalsService } from "./vitalsService";
 
 // The recovery plan: one AI call (two with a retry), then checks in code. See .kiro/specs/recovery-architect.
 
-/** The plan is longer than an autopsy, so it asks for more room than the default. */
-export const PLAN_MAX_TOKENS = 4000;
+/**
+ * The plan is longer than an autopsy, so it asks for more room than the default. A plan that is full to the prompt's
+ * own limits is about 8,300 tokens at a pessimistic 3 characters a token (see recoveryPlanSize.test.ts), and a typical one about 3,000.
+ */
+export const PLAN_MAX_TOKENS = 10_000;
+/** The reply is long, so the plan call waits longer than the autopsy's 30 seconds. */
+export const PLAN_TIMEOUT_MS = 60_000;
 const ATTEMPTS = 2;
 
 type Log = (message: string) => void;
@@ -81,7 +86,7 @@ export function createRecoveryPlanService(deps: PlanServiceDeps): PlanService {
     for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
       let reply;
       try {
-        reply = await client.complete({ system: prompt.system, messages, maxTokens: PLAN_MAX_TOKENS });
+        reply = await client.complete({ system: prompt.system, messages, maxTokens: PLAN_MAX_TOKENS, timeoutMs: PLAN_TIMEOUT_MS });
       } catch (e) {
         if (!(e instanceof AnthropicError)) throw e;
         if (e.reason === "daily_limit") {
@@ -101,6 +106,7 @@ export function createRecoveryPlanService(deps: PlanServiceDeps): PlanService {
         const checked = checkPlan(raw.value, catalogue);
         if (checked.ok) {
           const report = planReportSchema.safeParse({
+            schemaVersion: SCHEMA_VERSION,
             owner: v.value.owner,
             repo: v.value.repo,
             fullName: `${v.value.owner}/${v.value.repo}`,
@@ -109,6 +115,7 @@ export function createRecoveryPlanService(deps: PlanServiceDeps): PlanService {
             catalogue: catalogue.entries,
             removed: checked.value.removed,
             lowered: checked.value.lowered,
+            capped: checked.value.capped,
           });
           if (!report.success) {
             log(`plan: final report failed validation: ${report.error.issues.map((i) => i.path.join(".")).join(", ")}`);

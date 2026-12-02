@@ -4,13 +4,13 @@ import { daysAgo, NOW, vitalsFixture } from "../../test/fixtures";
 import { buildCommunityFixes } from "./communityFixes";
 import { buildCatalogue } from "./evidence";
 import { generatePlanJson, generatePlanMd, mdText } from "./planExport";
-import { checkPlan, planReportSchema, type PlanReport, type RawPlan } from "./recoveryPlan";
+import { checkPlan, NOT_ENOUGH_EVIDENCE, planReportSchema, SCHEMA_VERSION, type PlanReport, type RawPlan } from "./recoveryPlan";
 
-const report = (title = "Fix memory leak", why = "A fix is waiting.", overrides: Partial<RawPlan> = {}): PlanReport | null => {
+const report = (title = "Fix memory leak", why = "A fix is waiting.", overrides: Partial<RawPlan> = {}, status: "alive" | "dead" = "dead"): PlanReport | null => {
   const c = buildCatalogue({
-    vitals: { ...vitalsFixture(), archived: true },
+    vitals: { ...vitalsFixture(), archived: true, status },
     community: buildCommunityFixes(
-      { owner: "acme", repo: "widget", status: "dead", activeForks: [], metadata: { defaultBranch: "main" } },
+      { owner: "acme", repo: "widget", status, activeForks: [], metadata: { defaultBranch: "main" } },
       {
         pulls: [{ number: 12, title, user: { login: "eve", type: "User" }, draft: false, created_at: daysAgo(90), updated_at: daysAgo(9) }],
         pullFiles: [{ number: 12, files: [{ filename: "src/a.js", additions: 4, deletions: 1 }] }],
@@ -29,11 +29,23 @@ const report = (title = "Fix memory leak", why = "A fix is waiting.", overrides:
     ],
     risks: [{ risk: "Nobody merges pull requests.", evidence: ["BACKLOG"] }],
     unknowns: ["Whether the tests pass is unknown."],
+    // The hostile text goes into every new section too, so each one is covered by the properties below.
+    rootCauses: [{ text: `Nobody answered. ${why}`, evidence: ["BACKLOG"] }],
+    currentState: [
+      { text: "The license is clear.", evidence: ["LICENSE"], state: "works" },
+      { text: why, evidence: ["CI"], state: "broken" },
+    ],
+    migration: [{ text: why, evidence: ["DEPENDENCIES"] }],
+    testing: [{ text: why, evidence: ["CI"] }],
+    deployment: [{ text: why, evidence: ["STATUS"] }],
+    roadmap: { firstWeek: [{ text: why, evidence: ["PR-12"] }], firstMonth: [{ text: "Triage the backlog.", evidence: ["BACKLOG"] }], later: [] },
+    decision: { verdict: "fork", reasons: [{ text: why, evidence: ["STATUS"] }] },
     ...overrides,
   };
   const checked = checkPlan(raw, c);
   if (!checked.ok) return null;
   return planReportSchema.parse({
+    schemaVersion: SCHEMA_VERSION,
     owner: "acme",
     repo: "widget",
     fullName: "acme/widget",
@@ -42,6 +54,7 @@ const report = (title = "Fix memory leak", why = "A fix is waiting.", overrides:
     catalogue: c.entries,
     removed: checked.value.removed,
     lowered: checked.value.lowered,
+    capped: checked.value.capped,
   });
 };
 
@@ -53,6 +66,19 @@ const need = (r: PlanReport | null): PlanReport => {
 /** Every Markdown link target in the text. */
 const targets = (md: string) => [...md.matchAll(/\]\(([^)\s]*)\)/g)].map((m) => m[1] ?? "");
 const SAFE = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+(?:\/pull\/\d+)?$/;
+
+const HEADINGS = [
+  "## 1. Executive summary",
+  "## 2. Root causes",
+  "## 3. Current state",
+  "## 4. Priority actions",
+  "## 5. Migration and dependency plan",
+  "## 6. Testing strategy",
+  "## 7. Deployment and release plan",
+  "## 8. Roadmap",
+  "## 9. Risks",
+  "## 10. Decision",
+];
 
 describe("mdText", () => {
   it("collapses whitespace, escapes tags and entities, and escapes Markdown characters", () => {
@@ -84,20 +110,67 @@ describe("mdText", () => {
 });
 
 describe("generatePlanMd", () => {
-  it("writes a checklist with actions in priority order, steps as tasks, and the evidence behind each", () => {
+  it("writes the ten sections in order, under numbered headings", () => {
     const md = generatePlanMd(need(report()));
     expect(md.startsWith("# Recovery plan for acme/widget\n")).toBe(true);
-    expect(md).toContain("## Summary");
+    const positions = HEADINGS.map((h) => md.indexOf(`\n${h}\n`));
+    for (const p of positions) expect(p).toBeGreaterThan(0);
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+    expect(md.indexOf("## What could not be checked")).toBeGreaterThan(positions[9]!);
+    expect(md.indexOf("## Evidence catalogue")).toBeGreaterThan(md.indexOf("## What could not be checked"));
+    expect(md).toContain("an AI's opinion");
+  });
+
+  it("writes actions in priority order, steps as tasks, and the evidence behind each", () => {
+    const md = generatePlanMd(need(report()));
     expect(md.indexOf("### Critical: Fork it")).toBeLessThan(md.indexOf("### High: Review the open fix"));
     expect(md.indexOf("### High: Review the open fix")).toBeLessThan(md.indexOf("### Low: Keep the license"));
     expect(md).toContain("- [ ] Create a fork");
     expect(md).toContain("- [ ] Read the change");
     // "#" is escaped, so a title can never start a heading. It still renders as "#12".
     expect(md).toContain("- `PR-12`: Open pull request \\#12");
-    expect(md).toContain("## Risks");
+    expect(md).toContain("- Nobody merges pull requests. (evidence: `BACKLOG`)");
+  });
+
+  it("writes the new sections with their evidence, the current state labels, and the roadmap phases", () => {
+    const md = generatePlanMd(need(report()));
+    expect(md).toContain("- Nobody answered. A fix is waiting. (evidence: `BACKLOG`)");
+    expect(md).toContain("- Works: The license is clear. (evidence: `LICENSE`)");
+    expect(md).toContain("- Broken: A fix is waiting. (evidence: `CI`)");
+    expect(md).toContain("### First week\n\n- [ ] A fix is waiting. (evidence: `PR-12`)");
+    expect(md).toContain("### First month\n\n- [ ] Triage the backlog. (evidence: `BACKLOG`)");
+    expect(md).toContain(`### Later\n\n${NOT_ENOUGH_EVIDENCE}`);
+  });
+
+  it("writes the code's recommendation and the AI's verdict with its reasons", () => {
+    const md = generatePlanMd(need(report()));
+    expect(md).toMatch(/## 10\. Decision\n\nCode recommendation: Review the unmerged fixes\./);
+    expect(md).toContain("AI verdict: Fork: fork it, or adopt a community fork.");
+    expect(md).toContain("- A fix is waiting. (evidence: `STATUS`)");
+  });
+
+  it("says the AI's verdict was dropped when it contradicted the code, and shows the code's line", () => {
+    const md = generatePlanMd(need(report("Fix", "Why", { decision: { verdict: "do-not-revive", reasons: [{ text: "Dead.", evidence: ["STATUS"] }] } })));
+    expect(md).not.toContain("AI verdict");
+    expect(md).toContain("The AI's verdict contradicted the code's recommendation or the project's status, so code dropped it.");
+    expect(md).toContain("Code recommendation: Review the unmerged fixes.");
+  });
+
+  it("says plainly that a section has no evidence, for every empty section", () => {
+    const empty = need(report("Fix", "Why", { risks: [], rootCauses: [], currentState: [], migration: [], testing: [], deployment: [], roadmap: {}, decision: null }));
+    const md = generatePlanMd(empty);
+    // Root causes, current state, migration, testing, deployment, roadmap and risks.
+    expect(md.split(NOT_ENOUGH_EVIDENCE).length - 1).toBe(7);
+    expect(md).toMatch(/## 8\. Roadmap\n\nNot enough evidence was collected for this section\.\n/);
+    expect(md).toContain("The AI gave no verdict that the evidence supports.");
     expect(md).toContain("## What could not be checked");
-    expect(md).toContain("## Evidence catalogue");
-    expect(md).toContain("an AI's opinion");
+    expect(generatePlanMd({ ...empty, plan: { ...empty.plan, unknowns: [] } })).not.toContain("## What could not be checked");
+  });
+
+  it("says nothing is known about the decision when there is no recommendation and no verdict", () => {
+    const base = need(report("Fix", "Why", { decision: null }));
+    const md = generatePlanMd({ ...base, plan: { ...base.plan, decision: { ...base.plan.decision, recommendation: null } } });
+    expect(md).toMatch(/## 10\. Decision\n\nNot enough evidence was collected for this section\./);
   });
 
   it("links to GitHub only, from the catalogue", () => {
@@ -115,33 +188,42 @@ describe("generatePlanMd", () => {
     for (const t of targets(md)) expect(t).toMatch(SAFE);
   });
 
-  it("says when code discarded or lowered something", () => {
+  it("says when code discarded, lowered or cut something", () => {
     const base = need(report());
-    const md = generatePlanMd({ ...base, removed: 2, lowered: 1 });
+    const md = generatePlanMd({ ...base, removed: 2, lowered: 1, capped: 3 });
     expect(md).toContain("Code discarded 2 AI suggestions");
     expect(md).toContain("Code lowered 1 critical priority to high.");
-    expect(generatePlanMd({ ...base, removed: 0, lowered: 0 })).not.toContain("Code discarded");
-  });
-
-  it("leaves out empty sections", () => {
-    const md = generatePlanMd(need(report("Fix", "Why", { risks: [], unknowns: [] })));
-    expect(md).not.toContain("## Risks");
-    expect(md).not.toContain("## What could not be checked");
+    expect(md).toContain("Code cut 3 items that went over the limit for a section.");
+    const quiet = generatePlanMd({ ...base, removed: 0, lowered: 0, capped: 0 });
+    expect(quiet).not.toContain("Code discarded");
+    expect(quiet).not.toContain("Code cut");
   });
 });
 
 describe("generatePlanJson", () => {
-  it("round-trips through the report schema and ends with a newline", () => {
+  it("round-trips through the report schema, carries schemaVersion 2, and ends with a newline", () => {
     const original = need(report());
     const json = generatePlanJson(original);
     expect(json.endsWith("\n")).toBe(true);
+    expect(JSON.parse(json).schemaVersion).toBe(2);
     expect(planReportSchema.parse(JSON.parse(json))).toEqual(original);
+  });
+
+  it("includes every section", () => {
+    const parsed = JSON.parse(generatePlanJson(need(report()))) as { plan: Record<string, unknown> };
+    for (const key of ["summary", "rootCauses", "currentState", "actions", "migration", "testing", "deployment", "roadmap", "risks", "decision"]) {
+      expect(parsed.plan).toHaveProperty(key);
+    }
   });
 
   it("refuses to export a report that cites evidence missing from its catalogue", () => {
     const r = need(report());
     const broken: PlanReport = { ...r, catalogue: r.catalogue.filter((e) => e.id !== "PR-12") };
     expect(() => generatePlanJson(broken)).toThrow();
+  });
+
+  it("refuses to export a report of another schema version", () => {
+    expect(() => generatePlanJson({ ...need(report()), schemaVersion: 1 } as unknown as PlanReport)).toThrow();
   });
 
   it("holds no secret-like text", () => {
@@ -152,7 +234,7 @@ describe("generatePlanJson", () => {
 describe("plan export properties", () => {
   const text = fc.string({ minLength: 1, maxLength: 120 }).filter((s) => s.trim().length > 0);
 
-  it("P11: whatever the text, every line is safe: no raw tags, only GitHub link targets, no injected headings", () => {
+  it("P7: whatever the text, every line is safe: no raw tags, only GitHub link targets, no injected headings", () => {
     fc.assert(
       fc.property(text, text, (title, why) => {
         const r = report(title, why);
@@ -165,14 +247,39 @@ describe("plan export properties", () => {
         }
         for (const t of targets(md)) expect(t).toMatch(SAFE);
         const headings = lines.filter((l) => /^#{1,3} /.test(l)).length;
-        const expected = 1 + 3 + r.plan.actions.length + (r.plan.risks.length > 0 ? 1 : 0) + (r.plan.unknowns.length > 0 ? 1 : 0);
+        const phases = Object.values(r.plan.roadmap).every((p) => p.length === 0) ? 0 : 3;
+        // Title, the ten sections, each action, the roadmap phases, "What could not be checked", the catalogue.
+        const expected = 1 + 10 + r.plan.actions.length + phases + (r.plan.unknowns.length > 0 ? 1 : 0) + 1;
         expect(headings).toBe(expected);
       }),
       { numRuns: 200 },
     );
   });
 
-  it("P11 guard: most generated texts survive the checks, so the property above checks something", () => {
+  // Fragments that look like links, written in many forms. They are put in the pull request title and in every section.
+  const linky = fc
+    .array(fc.constantFrom("https://evil.example/a", "http://evil.test", "www.evil.org", "evil.com/x", "//evil.net/y", "javascript:evil(1)", "mailto:evil@evil.io", "see", "the", "fix", "[a](https://evil.example)", "<https://evil.example>"), { minLength: 1, maxLength: 6 })
+    .map((parts) => parts.join(" "));
+
+  it("P7: the Markdown holds no raw URL from the inputs, whatever form it is written in", () => {
+    fc.assert(
+      fc.property(linky, linky, (title, why) => {
+        const r = report(title, why);
+        if (r === null) return;
+        const md = generatePlanMd(r);
+        expect(md).not.toMatch(/evil/i);
+        // The only addresses left are the ones code built from the catalogue.
+        const urls = md.match(/\b(?:https?|ftp):\/\/\S*/gi) ?? [];
+        for (const u of urls) expect(u.replace(/\)$/, "")).toMatch(SAFE);
+        // The AI's text in the JSON is clean too. The catalogue is not checked here: it quotes a pull request title as
+        // data, and the page and the Markdown escape it. (The JSON is data, not a rendered document.)
+        expect(JSON.stringify((JSON.parse(generatePlanJson(r)) as { plan: unknown }).plan)).not.toMatch(/evil/i);
+      }),
+      { numRuns: 200 },
+    );
+  });
+
+  it("P7 guard: most generated texts survive the checks, so the properties above check something", () => {
     const samples = fc.sample(fc.tuple(text, text), { numRuns: 200, seed: 7 });
     const kept = samples.filter(([title, why]) => report(title, why) !== null);
     expect(kept.length / samples.length).toBeGreaterThan(0.8);

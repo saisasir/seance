@@ -5,14 +5,20 @@ import type { Report } from "@/lib/report";
 import type { SavedReports } from "@/lib/sampleReports";
 import type { VitalSigns } from "@/lib/schemas";
 import { TtlCache } from "@/lib/ttlCache";
+import type { AlternativesReport } from "@/lib/alternativesCompare";
+import { createAlternativesService } from "./alternativesService";
 import { createAlternativesVerifier } from "./alternativesVerifier";
 import { createAnthropicClient, withDailyCap, type AnthropicClient } from "./anthropic";
 import { createAutopsyGenerator, createAutopsyService } from "./autopsyService";
+import { createCheckupService } from "./checkupService";
 import { createCommunityService } from "./communityService";
 import { createDepsDevClient } from "./depsDev";
 import { createEcosystemService } from "./ecosystemService";
 import { createNpmDownloadsClient } from "./npmDownloads";
+import { createOsvClient } from "./osv";
 import { createRecoveryPlanService } from "./recoveryPlanService";
+import { createTimelineService } from "./timelineService";
+import type { ReleaseReport } from "@/lib/releaseHistory";
 import type { CommunityReport } from "@/lib/communityFixes";
 import type { EcosystemReport } from "@/lib/ecosystem";
 import type { PlanReport } from "@/lib/recoveryPlan";
@@ -55,6 +61,15 @@ export function createEngine(options: { env: ServerEnv; fetch: FetchFn; savedRep
   /** Report sections that load after the certificate (.kiro/specs/community-fixes). */
   const community = createCommunityService({ vitals, github, cache: new TtlCache<CommunityReport>(TEN_MINUTES, 500) });
 
+  /** The alternatives comparison (.kiro/specs/alternatives-comparison). Reads the report cache, never writes it. */
+  const alternatives = createAlternativesService({
+    reports: reportCache,
+    github,
+    cache: new TtlCache<AlternativesReport>(TEN_MINUTES, 500),
+  });
+
+  /** The release history for the project timeline (.kiro/specs/timeline-history). Kept for 10 minutes, GitHub answers only. */
+  const timeline = createTimelineService({ vitals, github, cache: new TtlCache<ReleaseReport>(TEN_MINUTES, 500) });
   /** The ecosystem record (.kiro/specs/ecosystem-record): deps.dev and npm, no key needed. Kept for 30 minutes, complete records only. */
   const ecosystemCache = new TtlCache<EcosystemReport>(30 * 60 * 1000, 500);
   const ecosystem = createEcosystemService({
@@ -97,5 +112,27 @@ export function createEngine(options: { env: ServerEnv; fetch: FetchFn; savedRep
    */
   const partsLimiter = new SlidingWindowRateLimiter(20, 60 * 1000);
 
-  return { github, vitals, autopsy, community, ecosystem, ecosystemCache, plan, limiter, partsLimiter, planLimiter, dailyCap };
+  /** The dependency check-up (.kiro/specs/dependency-checkup): deps.dev, OSV and npm, with a few GitHub calls for the riskiest packages. */
+  const checkup = createCheckupService({
+    depsDev: createDepsDevClient({ fetch }),
+    osv: createOsvClient({ fetch }),
+    npm: createNpmDownloadsClient({ fetch }),
+    github,
+    vitals,
+    community,
+  });
+  /**
+   * A scan makes up to a few hundred requests, so it has tight limits: 3 a minute per IP, and 12 a minute across all
+   * callers (a caller can rotate its x-forwarded-for header). The shared ceiling is checked second, like the plan limiter.
+   */
+  const checkupPerIp = new SlidingWindowRateLimiter(3, 60 * 1000);
+  const checkupShared = new SlidingWindowRateLimiter(12, 60 * 1000);
+  const checkupLimiter = {
+    check(ip: string): RateLimitDecision {
+      const own = checkupPerIp.check(ip);
+      return own.allowed ? checkupShared.check("all-callers") : own;
+    },
+  };
+
+  return { github, vitals, autopsy, community, alternatives, timeline, ecosystem, ecosystemCache, plan, checkup, checkupLimiter, limiter, partsLimiter, planLimiter, dailyCap };
 }

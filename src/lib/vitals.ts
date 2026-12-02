@@ -153,7 +153,27 @@ export function lastHumanMerge(pulls: GitHubClosedPull[]): Date | null {
 const authorKey = (c: GitHubCommit): string | null =>
   (c.author?.login ?? c.commit.author?.name ?? "").trim().toLowerCase() || null;
 
-/** Distinct human commit authors within the last 365 days of the sample. */
+/**
+ * Distinct human commit authors per UTC year, for the same 5 years as commitsPerYear. Counts only, no names.
+ * Read from the commit sample that is already fetched (.kiro/specs/timeline-history).
+ */
+export function authorsPerYear(commits: GitHubCommit[], now: Date): { year: number; authors: number }[] {
+  const lastYear = now.getUTCFullYear();
+  const firstYear = lastYear - (YEARS - 1);
+  const people = new Map<number, Set<string>>();
+  for (const c of commits) {
+    if (isBotCommit(c)) continue;
+    const d = commitDate(c);
+    const key = authorKey(c);
+    if (d === null || key === null) continue;
+    const y = d.getUTCFullYear();
+    if (y < firstYear || y > lastYear) continue;
+    const set = people.get(y) ?? new Set<string>();
+    set.add(key);
+    people.set(y, set);
+  }
+  return Array.from({ length: YEARS }, (_, i) => ({ year: firstYear + i, authors: people.get(firstYear + i)?.size ?? 0 }));
+}/** Distinct human commit authors within the last 365 days of the sample. */
 export function distinctContributors(commits: GitHubCommit[], now: Date): number {
   const people = new Set<string>();
   for (const c of commits) {
@@ -323,6 +343,7 @@ export function computeVitalSigns(requested: RepoRef, snap: RepoSnapshot, now: D
     lastRealCommitDate: last === null ? null : last.toISOString(),
     daysSinceLastRealCommit,
     commitsPerYear: commitsPerYear(dates, now),
+    authorsPerYear: authorsPerYear(snap.commits, now),
     percentUnansweredIssues,
     archived,
     hasLicense,

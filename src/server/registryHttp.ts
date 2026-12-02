@@ -7,7 +7,7 @@ import type { FetchFn } from "./github";
 // One careful way to read JSON from a package registry. Used by the deps.dev and npm clients.
 // Rules from .kiro/steering/external-apis.md: fixed host, timeout, no redirects, Zod, typed errors, safe logs.
 
-export type RegistrySource = "deps.dev" | "npm";
+export type RegistrySource = "deps.dev" | "npm" | "osv.dev";
 export type RegistryErrorCode = "RATE_LIMITED" | "UPSTREAM_ERROR" | "NETWORK_ERROR" | "INVALID_INPUT";
 
 export class RegistryError extends Error {
@@ -85,7 +85,7 @@ async function send<S extends z.ZodType>(o: GetJsonOptions<S>): Promise<Response
       });
     } catch (cause) {
       // fetch only throws for network failures and timeouts. A timeout is final, other network errors are tried again.
-      if (retries >= MAX_RETRIES) throw new RegistryError(o.source, "NETWORK_ERROR", null, { cause });
+      if (isTimeout(cause) || retries >= MAX_RETRIES) throw new RegistryError(o.source, "NETWORK_ERROR", null, { cause });
       await sleep(retryWaitMs(retries + 1, wait, Math.random, null));
       continue;
     }

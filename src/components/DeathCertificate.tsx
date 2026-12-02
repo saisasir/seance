@@ -7,6 +7,7 @@ import { COMMUNITY_COPY, ECOSYSTEM_COPY, evidenceBadge, PLAN_COPY, SCORE_PARTS_T
 import { formatIsoDate, formatShortDate, tombstoneYears, yearOf } from "@/lib/format";
 import type { Report, ReportAutopsy } from "@/lib/report";
 import type { RepoStatus } from "@/lib/status";
+import { AlternativesCompare } from "./AlternativesCompare";
 import { CaseFile } from "./CaseFile";
 import { CommunityFixes } from "./CommunityFixes";
 import { CommitReadings, DeathTimeline } from "./DeathTimeline";
@@ -14,6 +15,7 @@ import { Simulator } from "./Simulator";
 import { EcosystemRecord } from "./EcosystemRecord";
 import { RecoveryPlan } from "./RecoveryPlan";
 import type { ReportParts } from "./reportParts";
+import { usePart } from "./usePart";
 import { Gauge } from "./Gauge";
 import { GhostGuide } from "./GhostGuide";
 import { DownloadButton, DownloadUnavailable, ShareButton } from "./ReportActions";
@@ -84,6 +86,13 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
   const { vitals, autopsy } = report;
   const status = vitals.status;
   const copy = STATUS_COPY[status];
+  // The timeline and the simulator read parts that other cards load too. The loaders are shared, so there is one request each.
+  const releases = usePart(parts.timeline);
+  const ecosystemPart = usePart(parts.ecosystem);
+  const communityPart = usePart(parts.community);
+  // The simulator hides what is still loading, and says "unavailable" for a part that failed. It never assumes it is fine.
+  const ecosystemForSim = ecosystemPart.status === "ready" ? ecosystemPart.value : ecosystemPart.status === "error" ? ("unavailable" as const) : undefined;
+  const communityForSim = communityPart.status === "ready" ? communityPart.value : communityPart.status === "error" ? ("unavailable" as const) : undefined;
   const headingRef = useRef<HTMLHeadingElement>(null);
   // A new report replaces the loading screen, so move focus to its title.
   useEffect(() => {
@@ -258,17 +267,18 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
       <div className="grid items-stretch gap-5 xl:grid-cols-3" data-testid="report-tools">
         <DeathTimeline
           vitals={vitals}
+          releases={releases}
           className={status === "dead" ? "xl:col-span-1" : "xl:col-span-3"}
           wideClassName="col-span-full xl:col-span-3"
         />
         {status === "dead" && (
           <div id="simulator" className="min-w-0 scroll-mt-40 xl:col-span-2">
-            <Simulator vitals={vitals} wideClassName="" />
+            <Simulator vitals={vitals} ecosystem={ecosystemForSim} community={communityForSim} wideClassName="" />
           </div>
         )}
       </div>
       </Group>
-      {autopsy && <CoronerSections autopsy={autopsy} vitals={vitals} status={status} />}
+      {autopsy && <CoronerSections autopsy={autopsy} vitals={vitals} status={status} parts={parts} />}
     </div>
     </OpenCardContext.Provider>
   );
@@ -355,14 +365,14 @@ function CheckOnGitHub({ vitals }: { vitals: Report["vitals"] }) {
 }
 
 /** The alternatives and evidence sections, which come from the coroner's notes. */
-function CoronerSections({ autopsy, vitals, status }: { autopsy: ReportAutopsy; vitals: Report["vitals"]; status: RepoStatus }) {
+function CoronerSections({ autopsy, vitals, status, parts }: { autopsy: ReportAutopsy; vitals: Report["vitals"]; status: RepoStatus; parts: ReportParts }) {
   const verified = autopsy.modernAlternatives.filter((alt) => alt.verified);
   const unverified = autopsy.modernAlternatives.filter((alt) => !alt.verified);
   return (
     <Group id="more" title="More">
     <div className="grid grid-cols-2 items-stretch gap-3 sm:gap-5 xl:grid-cols-3" data-testid="report-more">
       <Section id="alternatives" own compact title="Modern alternatives" status={status}>
-        <AlternativesBody verified={verified} unverified={unverified} />
+        <AlternativesBody verified={verified} unverified={unverified} parts={parts} />
       </Section>
 
       <Section id="evidence" own compact title="Evidence" status={status} className="xl:col-span-2">
@@ -382,7 +392,7 @@ function CoronerSections({ autopsy, vitals, status }: { autopsy: ReportAutopsy; 
 }
 
 /** Each alternative is a name and a pill. What each one does opens with the card. */
-function AlternativesBody({ verified, unverified }: { verified: ReportAutopsy["modernAlternatives"]; unverified: ReportAutopsy["modernAlternatives"] }) {
+function AlternativesBody({ verified, unverified, parts }: { verified: ReportAutopsy["modernAlternatives"]; unverified: ReportAutopsy["modernAlternatives"]; parts: ReportParts }) {
   const wide = useCardMore(0);
   return (
     <>
@@ -421,6 +431,7 @@ function AlternativesBody({ verified, unverified }: { verified: ReportAutopsy["m
           ))}
         </ul>
       )}
+      {verified.some((alt) => alt.url) && <AlternativesCompare load={parts.alternatives} show={wide} />}
       <p className="mt-3 text-xs text-ink-soft">
         The AI suggests these from general knowledge. S&eacute;ance keeps only those it finds on GitHub as well-known public
         repositories. Unverified means GitHub search was unavailable.

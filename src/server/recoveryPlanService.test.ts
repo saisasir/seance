@@ -15,7 +15,7 @@ import { TtlCache } from "@/lib/ttlCache";
 import { AnthropicError, withDailyCap, type AnthropicClient, type ChatMessage } from "./anthropic";
 import { createCommunityService, type CommunityService } from "./communityService";
 import { createGitHubClient } from "./github";
-import { createRecoveryPlanService, PLAN_MAX_TOKENS } from "./recoveryPlanService";
+import { createRecoveryPlanService, PLAN_MAX_TOKENS, PLAN_TIMEOUT_MS } from "./recoveryPlanService";
 import { createUrlRouteHandler } from "./routeHandler";
 import { createVitalsService } from "./vitalsService";
 
@@ -46,10 +46,10 @@ type Script = (string | Error)[];
 
 /** An AI that answers from a script and records every request. */
 function fakeAi(script: Script, stopReason = "end_turn") {
-  const calls: { system: string; messages: ChatMessage[]; maxTokens?: number }[] = [];
+  const calls: { system: string; messages: ChatMessage[]; maxTokens?: number; timeoutMs?: number }[] = [];
   const client: AnthropicClient = {
     async complete(req) {
-      calls.push({ system: req.system, messages: [...req.messages], ...(req.maxTokens !== undefined && { maxTokens: req.maxTokens }) });
+      calls.push({ system: req.system, messages: [...req.messages], ...(req.maxTokens !== undefined && { maxTokens: req.maxTokens }), ...(req.timeoutMs !== undefined && { timeoutMs: req.timeoutMs }) });
       const next = script.shift();
       if (next === undefined) throw new Error("unexpected extra AI call");
       if (next instanceof Error) throw next;
@@ -458,5 +458,94 @@ describe("POST /api/report/plan handler", () => {
     const res = await handler(post({ url: URL_IN }));
     expect(res.status).toBe(429);
     expect(res.headers.get("retry-after")).not.toBeNull();
+  });
+});
+
+// .kiro/specs/recovery-plan-sections: ten sections, one AI call, schema version 2.
+describe("recoveryPlanService: the ten sections", () => {
+  const item = (text: string, evidence: string[]) => ({ text, evidence });
+  const full = (overrides: Partial<RawPlan> = {}): RawPlan =>
+    goodPlan({
+      rootCauses: [item("The last human commit is old.", ["ACTIVITY"])],
+      currentState: [{ ...item("The license is known.", ["LICENSE"]), state: "works" }],
+      migration: [item("Dependencies are not checked yet.", ["DEPENDENCIES"])],
+      testing: [item("Get CI green first.", ["CI"])],
+      deployment: [item("Release only after the tests pass.", ["CI", "STATUS"])],
+      roadmap: { firstWeek: [item("Read the open pull request.", ["PR-12"])], firstMonth: [item("Triage the backlog.", ["BACKLOG"])], later: [] },
+      decision: { verdict: "fork", reasons: [item("The repository is archived.", ["ARCHIVED"])] },
+      ...overrides,
+    });
+
+  it("returns every section in a schema version 2 report, for one AI call with a longer timeout", async () => {
+    const { service, ai } = setup([reply(full())]);
+    const r = await service.getPlan(URL_IN);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.schemaVersion).toBe(2);
+    expect(r.value.plan.rootCauses[0]?.evidence).toEqual(["ACTIVITY"]);
+    expect(r.value.plan.roadmap.firstWeek[0]?.evidence).toEqual(["PR-12"]);
+    expect(r.value.plan.roadmap.later).toEqual([]);
+    expect(r.value.plan.decision.verdict).toBe("fork");
+    expect(r.value.plan.decision.recommendation?.kind).toBe("review-pulls");
+    expect(r.value.removed).toBe(0);
+    expect(r.value.capped).toBe(0);
+    expect(ai.calls).toHaveLength(1);
+    expect(ai.calls[0]?.timeoutMs).toBe(PLAN_TIMEOUT_MS);
+    expect(PLAN_TIMEOUT_MS).toBeGreaterThan(30_000);
+  });
+
+  it("tells the AI which verdicts are allowed, and that the code's recommendation is evidence", async () => {
+    const { service, ai } = setup([reply(full())]);
+    await service.getPlan(URL_IN);
+    const user = ai.calls[0]?.messages[0]?.content ?? "";
+    expect(user).toContain("Allowed decision verdicts: go, fork.");
+    expect(user).toContain("RECOMMENDATION | Code recommendation | Code recommendation: Review the unmerged fixes.");
+  });
+
+  it("drops a verdict that contradicts the code, without a retry, and keeps the code's recommendation", async () => {
+    const { service, ai } = setup([reply(full({ decision: { verdict: "do-not-revive", reasons: [item("Archived.", ["ARCHIVED"])] } }))]);
+    const r = await service.getPlan(URL_IN);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.plan.decision).toMatchObject({ verdict: null, reasons: [], conflict: true });
+    expect(r.value.plan.decision.recommendation?.kind).toBe("review-pulls");
+    expect(ai.calls).toHaveLength(1);
+  });
+
+  it("removes invented evidence from the new sections and counts it, with the cap counted apart", async () => {
+    const many = Array.from({ length: 5 }, (_, n) => item(`Step ${n}.`, ["CI"]));
+    const r = await setup([reply(full({ testing: [item("Invented.", ["MADE-UP"]), ...many], migration: [item("Merge #999.", ["CI"])] }))]).service.getPlan(URL_IN);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.plan.testing).toHaveLength(4);
+    expect(r.value.plan.migration).toEqual([]);
+    expect(r.value.removed).toBe(2);
+    expect(r.value.capped).toBe(1);
+  });
+
+  it("accepts a reply that has only the four old fields, and shows every new section as empty", async () => {
+    const { service, ai } = setup([reply(goodPlan())]);
+    const r = await service.getPlan(URL_IN);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.plan.rootCauses).toEqual([]);
+    expect(r.value.plan.decision.verdict).toBeNull();
+    expect(ai.calls).toHaveLength(1);
+  });
+
+  it("asks again, once, when a section has the wrong shape, and says which section", async () => {
+    const bad = { ...full(), testing: [{ text: "x".repeat(401), evidence: ["CI"] }] };
+    const { service, ai } = setup([reply(bad), reply(full())]);
+    const r = await service.getPlan(URL_IN);
+    expect(r.ok).toBe(true);
+    expect(ai.calls).toHaveLength(2);
+    expect(ai.calls[1]?.messages.at(-1)?.content).toContain("testing");
+  });
+
+  it("every attempt counts against the daily cap, as before", async () => {
+    const { service, dailyCap } = setup([reply({ nope: true }), reply(full())], { dailyLimit: 2 });
+    expect(dailyCap.exhausted()).toBe(false);
+    await service.getPlan(URL_IN);
+    expect(dailyCap.exhausted()).toBe(true);
   });
 });
