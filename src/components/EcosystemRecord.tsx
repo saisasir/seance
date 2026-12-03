@@ -7,6 +7,8 @@ import type { EcosystemPackage, EcosystemReport, EcosystemSignal } from "@/lib/e
 import { formatIsoDate } from "@/lib/format";
 import type { UiError } from "./reportApi";
 import type { PartLoader } from "./reportParts";
+import { OwnDependencies } from "./OwnDependencies";
+import type { OwnDependenciesReport } from "@/lib/ownDependencies";
 
 const LINK = "font-semibold text-rust-dark underline underline-offset-4 transition hover:brightness-125 [overflow-wrap:anywhere]";
 const BUTTON =
@@ -18,9 +20,14 @@ type State = { status: "loading" } | { status: "error"; error: UiError } | { sta
  * What deps.dev and npm say about the packages published from this repository, loaded after the certificate.
  * Every value is read from the record. A missing value says "unknown". Links are built by the server from validated names.
  */
-export function EcosystemRecord({ load }: { load: PartLoader<EcosystemReport> | undefined }) {
+export function EcosystemRecord({ load, dependencies }: { load: PartLoader<EcosystemReport> | undefined; dependencies?: PartLoader<OwnDependenciesReport> }) {
   if (!load) return <p className="text-ink-soft">{ECOSYSTEM_COPY.notRequested}</p>;
-  return <EcosystemLoader load={load} />;
+  return (
+    <>
+      <EcosystemLoader load={load} />
+      <OwnDependencies load={dependencies} />
+    </>
+  );
 }
 
 function EcosystemLoader({ load }: { load: PartLoader<EcosystemReport> }) {

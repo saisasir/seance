@@ -16,6 +16,8 @@ import { createDepsDevClient } from "./depsDev";
 import { createEcosystemService } from "./ecosystemService";
 import { createNpmDownloadsClient } from "./npmDownloads";
 import { createOsvClient } from "./osv";
+import { createOwnDependenciesService } from "./ownDependenciesService";
+import type { OwnDependenciesReport } from "@/lib/ownDependencies";
 import { createRecoveryPlanService } from "./recoveryPlanService";
 import { createTimelineService } from "./timelineService";
 import type { ReleaseReport } from "@/lib/releaseHistory";
@@ -62,6 +64,13 @@ export function createEngine(options: { env: ServerEnv; fetch: FetchFn; savedRep
   const community = createCommunityService({ vitals, github, cache: new TtlCache<CommunityReport>(TEN_MINUTES, 500) });
 
   /** The alternatives comparison (.kiro/specs/alternatives-comparison). Reads the report cache, never writes it. */
+  /** The repository's own dependency list (.kiro/specs/own-dependencies). Shown inside the ecosystem record. Kept for 10 minutes, complete answers only. */
+  const ownDependencies = createOwnDependenciesService({
+    github,
+    depsDev: createDepsDevClient({ fetch }),
+    osv: createOsvClient({ fetch }),
+    cache: new TtlCache<OwnDependenciesReport>(TEN_MINUTES, 200),
+  });
   const alternatives = createAlternativesService({
     reports: reportCache,
     ...(savedReports && { saved: savedReports }),
@@ -144,5 +153,5 @@ export function createEngine(options: { env: ServerEnv; fetch: FetchFn; savedRep
     },
   };
 
-  return { github, vitals, autopsy, community, alternatives, timeline, ecosystem, ecosystemCache, plan, checkup, checkupLimiter, limiter, partsLimiter, planLimiter, dailyCap };
+  return { github, vitals, autopsy, community, alternatives, timeline, ecosystem, ownDependencies, ecosystemCache, plan, checkup, checkupLimiter, limiter, partsLimiter, planLimiter, dailyCap };
 }

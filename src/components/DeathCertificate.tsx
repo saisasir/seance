@@ -253,7 +253,7 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
           <ForksList forks={vitals.activeForks} />
         </Section>
         <Section id="ecosystem" own compact title={ECOSYSTEM_COPY.title} status={status}>
-          <EcosystemRecord load={parts.ecosystem} />
+          <EcosystemRecord load={parts.ecosystem} dependencies={parts.dependencies} />
         </Section>
         <Section id="plan" expandable compact title={PLAN_COPY.title} status={status} className="col-span-2 xl:col-span-1">
           <RecoveryPlan load={parts.plan} />

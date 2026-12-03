@@ -41,6 +41,11 @@ export const timelineHandler = createUrlRouteHandler({
   run: (url) => engine.timeline.getTimeline(url),
   limiter: engine.partsLimiter,
 });
+export const dependenciesHandler = createUrlRouteHandler({
+  name: "dependencies",
+  run: (url) => engine.ownDependencies.getDependencies(url),
+  limiter: engine.partsLimiter,
+});
 export const ecosystemHandler = createUrlRouteHandler({
   name: "ecosystem",
   run: (url) => engine.ecosystem.getEcosystem(url),

@@ -3,6 +3,7 @@ import { alternativesReportSchema, type AlternativesReport } from "@/lib/alterna
 import { communityReportSchema, type CommunityReport } from "@/lib/communityFixes";
 import { ecosystemReportSchema, type EcosystemReport } from "@/lib/ecosystem";
 import { planReportSchema, type PlanReport } from "@/lib/recoveryPlan";
+import { ownDependenciesReportSchema, type OwnDependenciesReport } from "@/lib/ownDependencies";
 import { releaseReportSchema, type ReleaseReport } from "@/lib/releaseHistory";
 import { apiErrorSchema } from "@/lib/report";
 import { err, ok, type Result } from "@/lib/result";
@@ -21,6 +22,8 @@ export type ReportParts = {
   alternatives?: PartLoader<AlternativesReport>;
   community?: PartLoader<CommunityReport>;
   ecosystem?: PartLoader<EcosystemReport>;
+  /** The repository's own dependency list, shown inside the ecosystem record (.kiro/specs/own-dependencies). */
+  dependencies?: PartLoader<OwnDependenciesReport>;
   /** The release list for the project timeline (.kiro/specs/timeline-history). */
   timeline?: PartLoader<ReleaseReport>;
   plan?: PartLoader<PlanReport>;
@@ -36,7 +39,7 @@ async function readJson(res: Response): Promise<unknown> {
 }
 
 export async function fetchPart<S extends z.ZodType>(
-  part: "alternatives" | "community" | "ecosystem" | "timeline" | "plan",
+  part: "alternatives" | "community" | "ecosystem" | "dependencies" | "timeline" | "plan",
   schema: S,
   url: string,
   options: { fetch?: FetchLike; signal?: AbortSignal } = {},
@@ -91,6 +94,7 @@ export function reportPartsFor(url: string, options: { fetch?: FetchLike } = {})
     community: sharedLoader((signal) => fetchPart("community", communityReportSchema, url, { ...options, signal })),
     ecosystem: sharedLoader((signal) => fetchPart("ecosystem", ecosystemReportSchema, url, { ...options, signal })),
     timeline: sharedLoader((signal) => fetchPart("timeline", releaseReportSchema, url, { ...options, signal })),
+    dependencies: (signal) => fetchPart("dependencies", ownDependenciesReportSchema, url, { ...options, signal }),
     plan: (signal) => fetchPart("plan", planReportSchema, url, { ...options, signal }),
   };
 }

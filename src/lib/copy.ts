@@ -469,3 +469,40 @@ export const AI_REASON_COPY: Record<AiFailureReason, ErrorCopy> = {
     retry: "refetch",
   },
 };
+
+/** The repository's own dependency list inside the ecosystem record (.kiro/specs/own-dependencies). Facts stay plain. */
+export const OWN_DEPS_COPY = {
+  heading: "Your own dependencies",
+  intro: "The packages this repository installs, read from its root files. Each one is compared with the default version the registry lists for it (normally its latest stable release).",
+  loading: "Reading the repository's own dependency list...",
+  retry: "Read again",
+  show: "Show your dependencies",
+  hide: "Hide your dependencies",
+  noManifest: "No package.json, package-lock.json, requirements.txt or pyproject.toml was found at the root of this repository, so its own dependencies were not read.",
+  unreadable: "The root manifest could not be read. Check that the file is valid, then reload the page.",
+  unavailable: "GitHub did not answer for the root files, so the list is not available. Reload in a few minutes.",
+  noRuntime: "No runtime dependencies are listed in the root manifest.",
+  incomplete: "Some answers were missing, so some values read unknown. They are not safe, only unchecked. Reload in a few minutes.",
+  counts: (c: { current: number; behind: number; range: number; unknown: number; private: number; withAdvisories: number }) =>
+    `${c.current} current, ${c.behind} behind the default version, ${c.range} given as a range, ${c.unknown} unknown, ${c.private} private or local, ${c.withAdvisories} with known advisories.`,
+  devCount: (n: number) => `${n} dev dependenc${n === 1 ? "y" : "ies"} listed, not checked.`,
+  skipped: (n: number) => `${n} runtime dependenc${n === 1 ? "y" : "ies"} beyond the first 25 were not checked.`,
+  statusLabel: {
+    current: "Current",
+    behind: "Behind the default",
+    range: "Range: installed unknown",
+    unknown: "Unknown",
+    private: "Not looked up",
+  },
+  advisoryLabel: {
+    none: "No advisories found (OSV)",
+    found: (n: number) => `${n} known advisor${n === 1 ? "y" : "ies"} (OSV)`,
+    unknown: "Advisories unknown",
+    "not-checked": "Advisories not checked",
+  },
+  installed: "Installed",
+  latest: "Registry default",
+  requested: "Declared",
+  noVersion: "unknown",
+  linkNote: "(opens in a new tab)",
+};
