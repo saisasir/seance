@@ -12,6 +12,8 @@ import { createAnthropicClient, withDailyCap, type AnthropicClient } from "./ant
 import { createAutopsyGenerator, createAutopsyService } from "./autopsyService";
 import { createCheckupService } from "./checkupService";
 import { createCommunityService } from "./communityService";
+import { createCodeStudyService } from "./codeStudyService";
+import type { CodeStudyReport, ReadOutcome } from "@/lib/codeStudy";
 import { createDepsDevClient } from "./depsDev";
 import { createEcosystemService } from "./ecosystemService";
 import { createNpmDownloadsClient } from "./npmDownloads";
@@ -99,6 +101,39 @@ export function createEngine(options: { env: ServerEnv; fetch: FetchFn; savedRep
     dailyCap,
   });
 
+  /** The code study (.kiro/specs/code-study): one file list and at most 12 files of the default branch. Complete studies only. */
+  const codeStudy = createCodeStudyService({
+    vitals,
+    github,
+    cache: new TtlCache<CodeStudyReport>(TEN_MINUTES, 200),
+    // File text that was read, so a deeper study does not read the same files again. At most 200 files of 40 KB, so about 8 MB.
+    fileCache: new TtlCache<ReadOutcome>(TEN_MINUTES, 200),
+  });
+
+  /**
+   * Deep and Extensive studies read up to 30 and 50 files, so they are limited like the check-up: 2 a minute per IP and
+   * 2 a minute across all callers (a caller can rotate its x-forwarded-for header). The shared ceiling is checked
+   * second, so a caller who is already over their own limit does not use up a shared slot.
+   */
+  const codeDeepPerIp = new SlidingWindowRateLimiter(2, 60 * 1000);
+  const codeDeepShared = new SlidingWindowRateLimiter(2, 60 * 1000);
+  const codeDeepLimiter = {
+    check(ip: string): RateLimitDecision {
+      const own = codeDeepPerIp.check(ip);
+      return own.allowed ? codeDeepShared.check("all-callers") : own;
+    },
+  };
+
+  /** The Standard code study: 10 a minute per IP and 15 a minute across all callers, apart from the report sections. */
+  const codeStandardPerIp = new SlidingWindowRateLimiter(10, 60 * 1000);
+  const codeStandardShared = new SlidingWindowRateLimiter(15, 60 * 1000);
+  const codeStandardLimiter = {
+    check(ip: string): RateLimitDecision {
+      const own = codeStandardPerIp.check(ip);
+      return own.allowed ? codeStandardShared.check("all-callers") : own;
+    },
+  };
+
   /** Shared by /api/vitals and /api/autopsy: 10 requests per minute per IP across both. */
   const limiter = new SlidingWindowRateLimiter(10, 60 * 1000);
 
@@ -153,5 +188,5 @@ export function createEngine(options: { env: ServerEnv; fetch: FetchFn; savedRep
     },
   };
 
-  return { github, vitals, autopsy, community, alternatives, timeline, ecosystem, ownDependencies, ecosystemCache, plan, checkup, checkupLimiter, limiter, partsLimiter, planLimiter, dailyCap };
+  return { github, vitals, autopsy, community, codeStudy, codeDeepLimiter, codeStandardLimiter, alternatives, timeline, ecosystem, ownDependencies, ecosystemCache, plan, checkup, checkupLimiter, limiter, partsLimiter, planLimiter, dailyCap };
 }

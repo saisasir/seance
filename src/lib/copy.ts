@@ -35,6 +35,7 @@ export const SECTION_IDS = [
   "ecosystem",
   "plan",
   "community",
+  "code",
   "alternatives",
   "evidence",
 ] as const;
@@ -53,6 +54,7 @@ export const GHOST_LINES: Record<SectionId, string> = {
   steps: "Bring a flashlight and take these in order.",
   forks: "Some relatives are still breathing, and they have forks.",
   community: "Somebody may already have stitched this body back together.",
+  code: "I read a few bones and say exactly which ones.",
   ecosystem: "The registries keep records, and I read them aloud.",
   plan: "A plan is only as honest as the evidence behind it.",
   alternatives: "If this grave feels too deep, visit the neighbors.",
@@ -378,7 +380,7 @@ export const ERROR_COPY: Record<UiErrorCode, ErrorCopy> = {
   },
   RATE_LIMITED: {
     headline: "The spirits are overwhelmed.",
-    happened: "You asked for more than ten autopsies in a minute.",
+    happened: "You sent more than ten requests in a minute.",
     nextStep: "Wait a minute, then ring again.",
     retry: "refetch",
   },

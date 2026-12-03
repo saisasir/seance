@@ -95,8 +95,9 @@ describe("ReportView", () => {
     // Was 2 calls (the report and community). Then 3: the ecosystem record loads on its own, like community.
     // Now 4: the release list for the timeline (.kiro/specs/timeline-history) loads on its own too.
     // Now 5: the repository's own dependency list, inside the ecosystem card (.kiro/specs/own-dependencies).
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(5));
-    expect(fetchMock.mock.calls.map((c) => c[0]).sort()).toEqual(["/api/autopsy", "/api/report/community", "/api/report/dependencies", "/api/report/ecosystem", "/api/report/timeline"]);
+    // Now 6: the code study card (.kiro/specs/code-study) reads its own report part when it is shown.
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(6));
+    expect(fetchMock.mock.calls.map((c) => c[0]).sort()).toEqual(["/api/autopsy", "/api/report/code", "/api/report/community", "/api/report/dependencies", "/api/report/ecosystem", "/api/report/timeline"]);
     const [url, init] = fetchMock.mock.calls.find((c) => c[0] === "/api/report/community")!;
     expect(url).toBe("/api/report/community");
     expect(JSON.parse(String(init?.body))).toEqual({ url: "https://github.com/acme/widget" });

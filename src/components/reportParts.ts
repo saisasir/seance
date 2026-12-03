@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import { alternativesReportSchema, type AlternativesReport } from "@/lib/alternativesCompare";
+import { codeStudyReportSchema, type CodeStudyReport } from "@/lib/codeStudy";
 import { communityReportSchema, type CommunityReport } from "@/lib/communityFixes";
 import { ecosystemReportSchema, type EcosystemReport } from "@/lib/ecosystem";
 import { planReportSchema, type PlanReport } from "@/lib/recoveryPlan";
@@ -17,10 +18,18 @@ type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
 /** Loads one section. The page binds the repository URL; the section passes its abort signal. */
 export type PartLoader<T> = (signal: AbortSignal) => Promise<Result<T, UiError>>;
 
+/** The deeper study modes. Standard is the page's own request. */
+export type DeeperMode = "deep" | "extensive";
+export type CodeMoreLoader = (mode: DeeperMode, signal: AbortSignal) => Promise<Result<CodeStudyReport, UiError>>;
+
 export type ReportParts = {
   /** The alternatives comparison (.kiro/specs/alternatives-comparison). Asked for with a button, never on page load. */
   alternatives?: PartLoader<AlternativesReport>;
   community?: PartLoader<CommunityReport>;
+  /** The code study (.kiro/specs/code-study): the folder map, entry points and up to 12 files read. */
+  code?: PartLoader<CodeStudyReport>;
+  /** A deeper study (30 or 50 files). Asked for with a button, never on page load. */
+  codeMore?: CodeMoreLoader;
   ecosystem?: PartLoader<EcosystemReport>;
   /** The repository's own dependency list, shown inside the ecosystem record (.kiro/specs/own-dependencies). */
   dependencies?: PartLoader<OwnDependenciesReport>;
@@ -39,10 +48,10 @@ async function readJson(res: Response): Promise<unknown> {
 }
 
 export async function fetchPart<S extends z.ZodType>(
-  part: "alternatives" | "community" | "ecosystem" | "dependencies" | "timeline" | "plan",
+  part: "alternatives" | "code" | "code/deep" | "community" | "ecosystem" | "dependencies" | "timeline" | "plan",
   schema: S,
   url: string,
-  options: { fetch?: FetchLike; signal?: AbortSignal } = {},
+  options: { fetch?: FetchLike; signal?: AbortSignal; /** Fields sent with the URL, such as the code study's mode. */ extra?: Record<string, string> } = {},
 ): Promise<Result<z.infer<S>, UiError>> {
   const doFetch: FetchLike = options.fetch ?? ((input, init) => fetch(input, init));
   let res: Response;
@@ -50,7 +59,7 @@ export async function fetchPart<S extends z.ZodType>(
     res = await doFetch(`/api/report/${part}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url }),
+      body: JSON.stringify({ url, ...options.extra }),
       ...(options.signal && { signal: options.signal }),
     });
   } catch {
@@ -91,6 +100,8 @@ export function sharedLoader<T>(load: PartLoader<T>): PartLoader<T> {
 export function reportPartsFor(url: string, options: { fetch?: FetchLike } = {}): ReportParts {
   return {
     alternatives: (signal) => fetchPart("alternatives", alternativesReportSchema, url, { ...options, signal }),
+    code: (signal) => fetchPart("code", codeStudyReportSchema, url, { ...options, signal }),
+    codeMore: (mode, signal) => fetchPart("code/deep", codeStudyReportSchema, url, { ...options, signal, extra: { mode } }),
     community: sharedLoader((signal) => fetchPart("community", communityReportSchema, url, { ...options, signal })),
     ecosystem: sharedLoader((signal) => fetchPart("ecosystem", ecosystemReportSchema, url, { ...options, signal })),
     timeline: sharedLoader((signal) => fetchPart("timeline", releaseReportSchema, url, { ...options, signal })),

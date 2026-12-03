@@ -1,4 +1,5 @@
 import "server-only";
+import { codeDeepRequestSchema } from "@/lib/codeStudy";
 import { savedExampleReports } from "@/lib/sampleReports";
 import { createEngine } from "./engine";
 import { getServerEnv, warnIfGitHubTokenMissing } from "./env";
@@ -29,6 +30,19 @@ export const communityHandler = createUrlRouteHandler({
   name: "community",
   run: (url) => engine.community.getCommunity(url),
   limiter: engine.partsLimiter,
+});
+
+export const codeHandler = createUrlRouteHandler({
+  name: "code",
+  run: (url) => engine.codeStudy.getCodeStudy(url),
+  limiter: engine.codeStandardLimiter,
+});
+
+export const codeDeepHandler = createUrlRouteHandler({
+  name: "code-deep",
+  schema: codeDeepRequestSchema,
+  run: (url, body) => engine.codeStudy.getCodeStudy(url, body.mode),
+  limiter: engine.codeDeepLimiter,
 });
 
 export const alternativesHandler = createUrlRouteHandler({

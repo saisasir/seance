@@ -377,3 +377,29 @@ export const vitalSignsSchema = z.object({
 });
 export type VitalSigns = z.infer<typeof vitalSignsSchema>;
 export type RevivalLabel = (typeof REVIVAL_LABELS)[number];
+
+// ---- Code study (.kiro/specs/code-study). ----
+
+/** The default branch's file list from `GET /repos/{o}/{r}/git/trees/{branch}?recursive=1`. Only the fields we use. */
+export const gitHubTreeSchema = z.object({
+  truncated: z.boolean(),
+  tree: z.array(
+    z.object({
+      path: z.string().max(1024),
+      type: z.string().max(20),
+      size: z.number().int().nonnegative().optional(),
+    }),
+  ),
+});
+export type GitHubTree = z.infer<typeof gitHubTreeSchema>;
+
+/**
+ * A repository's package.json. Only the top level is checked here: it must be a JSON object. The fields inside
+ * (main, bin, exports, dependencies) are narrowed by the code study, which ignores anything of the wrong type.
+ */
+export const packageJsonSchema = z.record(z.string(), z.unknown());
+
+/** The root package.json fields the workspace discovery reads: a list, or an object with a packages list. */
+export const rootWorkspacesSchema = z.object({
+  workspaces: z.union([z.array(z.unknown()), z.object({ packages: z.array(z.unknown()) })]).optional(),
+});

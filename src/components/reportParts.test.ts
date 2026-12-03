@@ -41,3 +41,22 @@ describe("reportPartsFor", () => {
     expect(fetch.mock.calls[0]![1].signal).toBe(controller.signal);
   });
 });
+
+describe("reportPartsFor: the code study", () => {
+  it("posts the repository to /api/report/code, and asks nothing until it is called", async () => {
+    const fetch = vi.fn(async (_url: string, _init: RequestInit) => Response.json({ error: { code: "RATE_LIMITED", message: "x" } }, { status: 429 }));
+    const parts = reportPartsFor(URL_IN, { fetch });
+    expect(fetch).not.toHaveBeenCalled();
+    await parts.code?.(new AbortController().signal);
+    expect(fetch.mock.calls[0]![0]).toBe("/api/report/code");
+    expect(JSON.parse(String(fetch.mock.calls[0]![1].body))).toEqual({ url: URL_IN });
+  });
+
+  it("posts the mode to /api/report/code/deep for a deeper study", async () => {
+    const fetch = vi.fn(async (_url: string, _init: RequestInit) => Response.json({ error: { code: "RATE_LIMITED", message: "x" } }, { status: 429 }));
+    const result = await reportPartsFor(URL_IN, { fetch }).codeMore?.("extensive", new AbortController().signal);
+    expect(result).toEqual({ ok: false, error: { code: "RATE_LIMITED" } });
+    expect(fetch.mock.calls[0]![0]).toBe("/api/report/code/deep");
+    expect(JSON.parse(String(fetch.mock.calls[0]![1].body))).toEqual({ url: URL_IN, mode: "extensive" });
+  });
+});

@@ -13,7 +13,7 @@ The official rules page returned an error when I tried to read it, so the checkl
 
 | Item | State |
 | --- | --- |
-| Code builds | `npm run build` passes. `npm run typecheck` passes. All 2,666 tests in 154 files pass (2026-12-03). `npm run lint` has 0 errors and 3 warnings. |
+| Code builds | `npm run build` passes. `npm run typecheck` passes. All 2,809 tests in 169 files pass (2026-12-03). `npm run lint` has 0 errors and 3 warnings. |
 | Report layout | Redesigned from approved mockups (`docs/mockups/plan-f4.html`): one sticky bar, cards in same-height rows, "Show more (n)" that opens one card at a time, two cards per row on a phone. Spec: `.kiro/specs/report-layout`. Screenshots: `docs/screenshots/`. Not seen by me on a real phone: Chrome headless cannot render below about 500px wide, so the phone width is covered by tests only. |
 | Licence | MIT, `LICENSE` in the root, copyright 2026 saisasir. |
 | `.kiro/` in the root and tracked by git | Yes. Not in `.gitignore`. Specs, steering, hooks, agents and the MCP config are all tracked. |
@@ -22,12 +22,12 @@ The official rules page returned an error when I tried to read it, so the checkl
 | Kiro usage written up | `docs/KIRO_WRITEUP.md` and the README section "Built with Kiro". Real usage only: specs, steering, hooks, two custom agents, MCP config. Powers were not used, and it says so. |
 | Devpost text | `docs/DEVPOST.md`. |
 | Honesty rule | Every new section shows "unknown" for missing data. Tests check this. |
-| Rebirth page (`/rebirth`) | Built 2026-12-03. One repository in, a Markdown prompt for an external AI agent out (preview, copy, download), plus a workflow map with a ghost guide, a guided tour and a who-does-what view. It uses the real repository: its GitHub facts, activity numbers, a README excerpt, recent issue titles and the package names from the root dependency file. It reads no source code and no folder tree, and says so. Spec: `.kiro/specs/rebirth-prompt`. Mockup: `docs/mockups/rebirth-journey.html`. |
+| Rebirth page (`/rebirth`) | Built 2026-12-03. One repository in, a Markdown prompt for an external AI agent out (preview, copy, download), plus a workflow map with a ghost guide, a guided tour and a who-does-what view. It uses the real repository: its GitHub facts, activity numbers, a README excerpt, recent issue titles and the package names from the root dependency file. The Rebirth page reads no source code and no folder tree, and says so. The report's Code study reads up to 12 files of the default branch (Standard), or 30 or 50 on request (Deep and Extensive) (see section 6). Spec: `.kiro/specs/rebirth-prompt`. Mockup: `docs/mockups/rebirth-journey.html`. |
 
 ## 2. What only you can do
 
 1. **Set `GITHUB_TOKEN`** in `.env.local` and in Vercel. A public read-only token is enough. Without it GitHub allows 60 requests an hour, and one report costs about 20, so three reports empty the budget. This is the most likely thing to break a live demo.
-2. **Push** all local commits (`git push origin main`). Nothing has been pushed yet. Run `git status -sb` to see how many are waiting (about 20).
+2. **Push** all local commits (`git push origin main`). On 2026-12-03, `main` matched `origin/main` with no local commits waiting. Run `git status -sb` again before you submit.
 3. **Make the repository public** and open it in a private window to confirm you can see `.kiro/` and `LICENSE` without logging in.
 4. **Deploy on Vercel** (section 3).
 5. **Check the layout** at 375 px and at 1280 px wide, in light and dark mode. This is the one check I could not do for you at phone width (see the smoke tests below for what to look at).
@@ -54,6 +54,7 @@ Do these on the deployed URL, not on localhost. Tick each one.
 - [ ] `douglascrockford/JSON-js`: status is complete. No simulator. The calm layout shows.
 - [ ] A repository you have not tried: the loading text shows, then the report.
 - [ ] The community, ecosystem and recovery plan sections each load or show a clear message with a next step.
+- [ ] Code study card: the coverage line says how many files it read, the entry points list says which were read, and "Download CODE_STUDY.md" downloads a file that starts with "# Code study:" and has a "Not read" table.
 - [ ] A package repository (for example `tj/co` or a small npm library) shows a package in the ecosystem record, with a link to its registry page.
 - [ ] `/checkup`: paste `{ "dependencies": { "left-pad": "^1.3.0" } }`, press Scan. Rows stream in, each with a class and a recommendation, and "Copy share link" and "Download TRIAGE.md" appear when it ends.
 - [ ] `/checkup` with a GitHub URL (for example a small npm library): the root manifest is read and scanned. A private-looking package is labelled, not sent.
@@ -93,7 +94,7 @@ Rehearse once with a stopwatch. Do not record on a repository that has never bee
 - An installed-versus-latest list of the repository's own dependencies in the ecosystem record. PyPI downloads read "unknown".
 - The date a repository was archived (GitHub does not give it).
 - Streaming of the main report (only `/checkup` streams).
-- Reading the repository's source code or folder tree. The Rebirth prompt tells an external AI agent to do it, and the map says "not read by Séance".
+- In the Code study: AI analysis of the code, mapping generated output to its source, Go, Rust and Python entry points beyond file-name conventions, and Cargo or Lerna workspaces. It extracts JavaScript, TypeScript and Python symbols only. The Rebirth prompt tells an external AI agent to read more, and the map says "not read by Séance".
 
 The app, the README and the Devpost text do not claim any of these.
 

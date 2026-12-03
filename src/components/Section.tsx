@@ -54,6 +54,7 @@ const SECTION_ICONS: Record<SectionId, IconName> = {
   steps: "wand",
   forks: "fork",
   community: "candle",
+  code: "search",
   ecosystem: "package",
   plan: "scroll",
   alternatives: "door",

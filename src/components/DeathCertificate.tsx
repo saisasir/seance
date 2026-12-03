@@ -10,6 +10,7 @@ import type { RepoStatus } from "@/lib/status";
 import { AlternativesCompare } from "./AlternativesCompare";
 import { CaseFile } from "./CaseFile";
 import { CommunityFixes } from "./CommunityFixes";
+import { CODE_STUDY_COPY, CodeStudy } from "./CodeStudy";
 import { CommitReadings, DeathTimeline } from "./DeathTimeline";
 import { Simulator } from "./Simulator";
 import { EcosystemRecord } from "./EcosystemRecord";
@@ -261,6 +262,9 @@ export function DeathCertificate({ report, parts = {} }: { report: Report; parts
         <Section id="community" own compact title={COMMUNITY_COPY.title} status={status} className="col-span-2 xl:col-span-3">
           <CommunityFixes load={parts.community} />
         </Section>
+        <Section id="code" own compact title={CODE_STUDY_COPY.title} status={status} className="col-span-2 xl:col-span-3">
+          <CodeStudy load={parts.code} loadMore={parts.codeMore} />
+        </Section>
       </div>
       </Group>
       {/* Tools: the timeline of dated facts and, for a dead project, the simulator. */}
@@ -398,7 +402,7 @@ function AlternativesBody({ verified, unverified, parts }: { verified: ReportAut
   return (
     <>
       {verified.length === 0 ? (
-        <p>No verified alternatives found.</p>
+        <p>No verified alternatives found. GitHub search did not confirm any suggested alternative for this project.</p>
       ) : (
         <ul data-testid="verified-alternatives">
           {verified.map((alt) => (

@@ -12,4 +12,4 @@
 - [x] 10. Use the repository's real data: README excerpt, recent issue titles, commits per year, backlog and unanswered issues in the prompt (`prompt.ts`, P2 for each fenced block)
 - [x] 11. Dependency names from the root manifest through `POST /api/report/dependencies`, fail-soft, Generate waits (`useRebirth.ts`, `rebirthApi.ts`)
 - [x] 12. Map stages 1 to 3 show this repository's real values, and say "not read by Séance" for the folder tree and source code (`realFacts.ts`, `scenes.tsx`)
-- [ ] 13. Left for later: read a bounded set of real source files and the folder tree ("code study"), then an AI asset inventory whose citations code checks
+- [x] 13. Built as the code study (`.kiro/specs/code-study`, Standard, Deep and Extensive modes, up to 12, 30 and 50 files). The Rebirth prompt does not use its output yet. An AI asset inventory whose citations code checks is still left for later

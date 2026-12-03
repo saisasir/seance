@@ -107,7 +107,8 @@ describe("request body size cap", () => {
     });
     const request = new Request("http://localhost/api/x", { method: "POST", body: stream, duplex: "half" } as RequestInit);
     expect((await handler(request)).status).toBe(200);
-    expect(run).toHaveBeenCalledWith("https://github.com/acme/widget");
+    // run gets the URL and then the parsed body (a route with its own schema reads its extra fields from it).
+    expect(run).toHaveBeenCalledWith("https://github.com/acme/widget", { url: "https://github.com/acme/widget" });
   });
 
   it("accepts a body exactly at the limit", async () => {

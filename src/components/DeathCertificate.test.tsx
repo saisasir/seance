@@ -21,6 +21,7 @@ const EXPECTED_HEADINGS = [
   "Ecosystem record",
   "Recovery plan",
   "Community fixes waiting",
+  "Code study",
   "Modern alternatives",
   "Evidence",
 ];
@@ -249,7 +250,8 @@ describe("DeathCertificate", () => {
     // Was 11. signal-depth added the status evidence section, community-fixes the community section, and
     // recovery-architect the plan section (14), and ecosystem-record the ecosystem section (now 15).
     // Was 15. Plan G: the score and cause tiles in the hero have no ghost guide (the case file carries the header line).
-    expect(ghosts).toHaveLength(13);
+    // code-study added the code section, so there are 14 ghost lines.
+    expect(ghosts).toHaveLength(14);
     expect(ghosts.map((g) => g.getAttribute("data-ghost"))).not.toContain("score");
     expect(ghosts.map((g) => g.getAttribute("data-ghost"))).not.toContain("cause");
     for (const ghost of ghosts) {

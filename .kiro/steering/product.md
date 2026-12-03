@@ -17,6 +17,7 @@ Séance is a web app. A developer pastes a public GitHub repo URL and gets an "A
 - Community fixes waiting: open pull requests and forks with real code changes
 - Recovery plan: an on-demand, AI-written plan that cites only evidence Séance collected
 - Rebirth prompt and workflow map (`/rebirth`): a downloadable Markdown prompt for an external AI coding agent, built by code from verified facts only, and a map of the planned workflow. Séance does not run the investigation and never shows a finding, a score value or a progress state for it
+- Code study (built, three modes): a folder map, an architecture overview read from folder names, stack, entry points, key symbols, license and dependencies, from up to 12 files of the default branch, or 30 (Deep) or 50 (Extensive) when the reader asks, including the packages of an npm monorepo, inside a byte budget and a time limit. Every entry point and selected file that was not read is listed with the reason. It reads no code beyond those files, runs nothing, and says how much it read.
 - Ecosystem record, death timeline and resurrection simulator (built). Alternatives comparison, community-maintained forks, release history, a 10-section recovery plan and a full-report export are also built (see IMPLEMENTATION_ROADMAP.md)
 
 ## Audience

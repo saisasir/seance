@@ -94,4 +94,4 @@ Three checks caught real mistakes:
 - I first assumed the README text was not available to the Rebirth prompt. Reading a saved report showed it was, along with the issue titles, commits per year and backlog numbers. The prompt now uses them, and the workflow map shows this repository's real values in stages 1 to 3.
 - A property test that tries hostile text (backticks, tildes, direction marks, control characters) in the description, README excerpt, issue titles and package names proved that none of them can close the fenced block that holds it.
 
-What it does not do, and says so on the page: Séance reads no source code and no folder tree. The prompt tells an external AI agent to read them.
+What it does not do, and says so on the page: the Rebirth page reads no source code and no folder tree. The report's Code study reads 12, 30 or 50 files depending on the mode the reader picks, and the Rebirth prompt tells an external AI agent to read more.

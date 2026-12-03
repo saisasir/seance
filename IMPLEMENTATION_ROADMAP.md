@@ -79,7 +79,7 @@ Baseline at audit time:
 | --- | --- |
 | `npm test` (Vitest) | 65 test files, 1,159 tests, all passing |
 | `npm run typecheck` | passes (strict mode) |
-| Lint | **not configured** (no ESLint, no `lint` script) |
+| Lint | **not configured** (no ESLint, no `lint` script) at the audit. Added later: ESLint flat config and `lint` script, commit `affdcf8` |
 | Deployment config | none in repo (no `vercel.json`); relies on Vercel's Next.js defaults |
 | Git | 9 commits, first `2026-11-28 22:29 +0530`, remote `github.com/saisasir/seance` |
 | `.kiro/` | at repo root, **not** gitignored (`git check-ignore` finds no rule) |
@@ -164,7 +164,7 @@ flowchart LR
 | Dependency Check-up `/checkup` | Nothing | Page, parsers, engine, streaming, triage, deep checks |
 | Coroner / Clinical modes | Coroner voice only, light and dark themes | Copy split, clinical palette, mode switch |
 | Export Center | RESURRECT.md | TRIAGE.md, JSON, Markdown |
-| Lint | None | ESLint config and script |
+| Lint | None at the audit. Added later: ESLint config and script (commit `affdcf8`) | ESLint config and script |
 | Responsive / mobile testing | None automated | Either Playwright or a documented manual check |
 | Custom Kiro agents | None (README says so) | Create and actually use them |
 | `HACKATHON_READINESS.md` | None | Write after reading the official rules |
@@ -522,4 +522,4 @@ The decisions below apply to the full roadmap after the hackathon:
 | M5 submit | Needs you: video and Devpost. |
 
 ## Status on 2026-12-03: the Rebirth page
-Added on the last day before the feature freeze, at the owner's request: `/rebirth` (spec `.kiro/specs/rebirth-prompt`). One repository in, a Markdown prompt for an external AI agent out, plus a workflow map. It adds no API route: it reads the existing `POST /api/vitals` and `POST /api/report/dependencies`. It adds no database, account, background job or npm package, and it makes no AI call. The prompt states the repository's GitHub facts, activity numbers, a README excerpt, recent issue titles and the package names from the root dependency file, with text written by strangers fenced and marked as untrusted. The map shows real values only in stages 1 to 3, and the stages the external AI does stay a plan. Séance reads no source code or folder tree, and reading them (a "code study" section, then an AI asset inventory whose citations code checks) is left as future work. The suite is 2,666 tests in 154 files, and `npm run lint` reports 0 errors.
+Added on the last day before the feature freeze, at the owner's request: `/rebirth` (spec `.kiro/specs/rebirth-prompt`). One repository in, a Markdown prompt for an external AI agent out, plus a workflow map. It adds no API route: it reads the existing `POST /api/vitals` and `POST /api/report/dependencies`. It adds no database, account, background job or npm package, and it makes no AI call. The prompt states the repository's GitHub facts, activity numbers, a README excerpt, recent issue titles and the package names from the root dependency file, with text written by strangers fenced and marked as untrusted. The map shows real values only in stages 1 to 3, and the stages the external AI does stay a plan. The Rebirth page reads no source code or folder tree. The report's code study (`.kiro/specs/code-study`, Standard, Deep and Extensive modes, up to 12, 30 and 50 files) is built, and an AI asset inventory whose citations code checks is left as future work. The suite is 2,666 tests in 154 files, and `npm run lint` reports 0 errors.

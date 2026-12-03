@@ -122,3 +122,35 @@ describe("the engine wires the saved example reports into the alternatives compa
     expect(r.ok && r.value.state).toBe("not-ready");
   });
 });
+
+describe("deep code study limiter", () => {
+  it("limits Deep and Extensive studies to 2 a minute for one caller", () => {
+    const { codeDeepLimiter } = engine();
+    for (let i = 0; i < 2; i++) expect(codeDeepLimiter.check("1.2.3.4").allowed).toBe(true);
+    const blocked = codeDeepLimiter.check("1.2.3.4");
+    expect(blocked.allowed).toBe(false);
+    if (!blocked.allowed) expect(blocked.retryAfterSeconds).toBeGreaterThan(0);
+  });
+
+  it("limits them to 2 a minute across all callers, and keeps them apart from the report sections", () => {
+    const { codeDeepLimiter, partsLimiter } = engine();
+    for (let i = 0; i < 2; i++) expect(codeDeepLimiter.check(`10.0.0.${i}`).allowed).toBe(true);
+    expect(codeDeepLimiter.check("10.0.0.99").allowed).toBe(false);
+    expect(partsLimiter.check("10.0.0.99").allowed).toBe(true);
+  });
+});
+
+describe("standard code study limiter", () => {
+  it("limits the Standard study to 10 a minute per IP", () => {
+    const { codeStandardLimiter } = engine();
+    for (let i = 0; i < 10; i++) expect(codeStandardLimiter.check("1.2.3.4").allowed).toBe(true);
+    expect(codeStandardLimiter.check("1.2.3.4").allowed).toBe(false);
+  });
+
+  it("limits it to 15 a minute across all callers, apart from the report sections", () => {
+    const { codeStandardLimiter, partsLimiter } = engine();
+    for (let i = 0; i < 15; i++) expect(codeStandardLimiter.check(`10.0.0.${i}`).allowed).toBe(true);
+    expect(codeStandardLimiter.check("10.0.0.99").allowed).toBe(false);
+    expect(partsLimiter.check("10.0.0.99").allowed).toBe(true);
+  });
+});

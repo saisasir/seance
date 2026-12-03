@@ -78,6 +78,7 @@ describe("complete layout", () => {
       "Ecosystem record",
       "Recovery plan",
       "Community fixes waiting",
+      "Code study",
       "Modern alternatives",
       "Evidence",
     ]);
@@ -202,6 +203,7 @@ describe("a report without the coroner's notes (signal-depth Requirement 5.3)", 
       "Ecosystem record",
       "Recovery plan",
       "Community fixes waiting",
+      "Code study",
     ]);
     for (const id of ["cause", "purpose", "broke", "steps", "alternatives", "evidence"]) {
       expect(document.querySelector(`[data-section="${id}"]`)).toBeNull();

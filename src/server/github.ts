@@ -9,6 +9,8 @@ import {
   type ForkCompareResult,
 } from "@/lib/communityFixes";
 import type { AltRaw } from "@/lib/alternativesCompare";
+import type { ReadOutcome } from "@/lib/codeStudy";
+import { CODE_STUDY_FILE_BYTES, safeRepoPath, type RawTreeEntry } from "@/lib/codeStudyPaths";
 import { parseRetryAfterMs, retryWaitMs } from "@/lib/backoff";
 import type { RepoRef } from "@/lib/repoUrl";
 import {
@@ -25,6 +27,7 @@ import {
   gitHubReleaseSchema,
   gitHubRepoSchema,
   gitHubSearchSchema,
+  gitHubTreeSchema,
   gitHubAlternativeRepoSchema,
   gitHubAlternativeReleaseSchema,
   gitHubWorkflowRunsSchema,
@@ -99,7 +102,47 @@ export type GitHubClient = {
    * raw text, at most 200 KB. Any other name is refused without a request. Fail-soft: never rejects for GitHub problems.
    */
   fetchRootFile(ref: RepoRef, name: RootFileName): Promise<RootFileResult>;
+  /**
+   * Code study (.kiro/specs/code-study): the whole file list of one branch, in one recursive tree call. Fail-soft:
+   * `unavailable` when GitHub does not answer or the answer is not a tree.
+   */
+  fetchTree(ref: RepoRef, branch: string): Promise<RepoTreeResult>;
+  /**
+   * Code study: one file's text on a branch, cut at 40 KB and marked when longer. Fail-soft. A path that is not a safe
+   * repository path is refused without a request.
+   */
+  fetchRepoFile(ref: RepoRef, branch: string, path: string): Promise<ReadOutcome>;
 };
+
+export type RepoTreeResult = { status: "ok"; entries: RawTreeEntry[]; truncated: boolean } | { status: "unavailable" } | { status: "too-large" };
+
+/** The longest file list Séance reads. GitHub's own limit for a recursive list is larger, so a huge repository is refused, not parsed. */
+export const MAX_TREE_BYTES = 4 * 1024 * 1024;
+
+/** The body as text, or null when it is longer than `maxBytes`. Bytes are counted as they arrive, so a long answer is never held in full. */
+async function readTextCapped(res: Response, maxBytes: number): Promise<string | null> {
+  const declared = Number(res.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    await res.body?.cancel();
+    return null;
+  }
+  if (res.body === null) return "";
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let total = 0;
+  let out = "";
+  for (;;) {
+    const { done, value } = await readStep(reader);
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      return null;
+    }
+    out += decoder.decode(value, { stream: true });
+  }
+  return out + decoder.decode();
+}
 
 /** The only files the check-up ever reads from a repository. */
 export const ROOT_FILE_NAMES = ["package.json", "package-lock.json", "requirements.txt", "pyproject.toml"] as const;
@@ -117,6 +160,64 @@ const TRANSIENT_STATUSES = new Set([500, 502, 503, 504]);
 const MAX_RETRIES = 2;
 /** No single wait is longer than this, Retry-After included. */
 const MAX_RETRY_WAIT_MS = 2_000;
+
+/** A failed read of a response body. Only this error is caught by the code study stream readers. */
+class StreamReadError extends Error {
+  constructor(cause: unknown) {
+    super("stream read failed", { cause });
+    this.name = "StreamReadError";
+  }
+}
+
+type StreamReader = ReadableStreamDefaultReader<Uint8Array>;
+
+/** One read from a response body. Any failure becomes a StreamReadError, so the readers catch nothing else. */
+async function readStep(reader: StreamReader) {
+  try {
+    return await reader.read();
+  } catch (cause) {
+    throw new StreamReadError(cause);
+  }
+}
+
+/**
+ * Reads at most CODE_STUDY_FILE_BYTES of a response body. A longer file is cut, marked `truncated`, and its stream is
+ * cancelled. Bytes are counted as they arrive, so a chunked answer is never held in full.
+ */
+async function readFileCapped(res: Response, log: (message: string) => void): Promise<ReadOutcome> {
+  if (res.body === null) return { status: "ok", text: "", truncated: false, bytes: 0 };
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  let truncated = false;
+  try {
+    for (;;) {
+      const { done, value } = await readStep(reader);
+      if (done) break;
+      const room = CODE_STUDY_FILE_BYTES - total;
+      if (value.byteLength > room) {
+        if (room > 0) chunks.push(value.subarray(0, room));
+        total += Math.max(room, 0);
+        truncated = true;
+        break;
+      }
+      chunks.push(value);
+      total += value.byteLength;
+    }
+  } catch (cause) {
+    if (!(cause instanceof StreamReadError)) throw cause;
+    log(`github: code file stream interrupted name=${cause.cause instanceof Error ? cause.cause.name : typeof cause.cause}`);
+    return { status: "unavailable" };
+  }
+  if (truncated) await reader.cancel();
+  const all = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    all.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return { status: "ok", text: new TextDecoder("utf-8").decode(all), truncated, bytes: total };
+}
 
 export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
   const { fetch: fetchFn, token, timeoutMs = 10_000, baseUrl = "https://api.github.com", log = console.warn, retryDelayMs = 300 } = options;
@@ -466,6 +567,70 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
       } catch (e) {
         if (!(e instanceof GitHubError)) throw e;
         log(`github: root file unavailable code=${e.code} status=${e.status ?? "none"}`);
+        return { status: "unavailable" };
+      }
+    },
+
+    async fetchTree({ owner, repo }, branch) {
+      const path = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/trees/${encodeURIComponent(branch)}?recursive=1`;
+      try {
+        const res = await get(path, JSON_ACCEPT);
+        if (!res.ok) {
+          await res.body?.cancel();
+          log(`github: code tree unavailable status=${res.status}`);
+          return { status: "unavailable" };
+        }
+        let raw: string | null;
+        try {
+          raw = await readTextCapped(res, MAX_TREE_BYTES);
+        } catch (cause) {
+          if (!(cause instanceof StreamReadError)) throw cause;
+          log(`github: code tree stream interrupted name=${cause.cause instanceof Error ? cause.cause.name : typeof cause.cause}`);
+          return { status: "unavailable" };
+        }
+        if (raw === null) {
+          log("github: code tree too large");
+          return { status: "too-large" };
+        }
+        let json: unknown;
+        try {
+          json = JSON.parse(raw);
+        } catch {
+          log("github: code tree was not JSON");
+          return { status: "unavailable" };
+        }
+        const parsed = gitHubTreeSchema.safeParse(json);
+        if (!parsed.success) {
+          log("github: code tree had an unexpected shape");
+          return { status: "unavailable" };
+        }
+        return { status: "ok", entries: parsed.data.tree, truncated: parsed.data.truncated };
+      } catch (e) {
+        if (!(e instanceof GitHubError)) throw e;
+        log(`github: code tree unavailable code=${e.code} status=${e.status ?? "none"}`);
+        return { status: "unavailable" };
+      }
+    },
+
+    async fetchRepoFile({ owner, repo }, branch, path) {
+      if (safeRepoPath(path) !== path) return { status: "unavailable" };
+      const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+      const url = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodedPath}?ref=${encodeURIComponent(branch)}`;
+      try {
+        const res = await get(url, RAW_ACCEPT);
+        if (res.status === 404) {
+          await res.body?.cancel();
+          return { status: "not-found" };
+        }
+        if (!res.ok) {
+          await res.body?.cancel();
+          log(`github: code file unavailable status=${res.status}`);
+          return { status: "unavailable" };
+        }
+        return await readFileCapped(res, log);
+      } catch (e) {
+        if (!(e instanceof GitHubError)) throw e;
+        log(`github: code file unavailable code=${e.code} status=${e.status ?? "none"}`);
         return { status: "unavailable" };
       }
     },
