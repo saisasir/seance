@@ -520,3 +520,6 @@ The decisions below apply to the full roadmap after the hackathon:
 | M3 compliance | Done: README, third-party disclosure, `docs/KIRO_WRITEUP.md`, `docs/DEVPOST.md`, `HACKATHON_READINESS.md`. |
 | M4 deploy and test | Needs you: Vercel, GitHub token, smoke tests. See `HACKATHON_READINESS.md`. |
 | M5 submit | Needs you: video and Devpost. |
+
+## Status on 2026-12-03: the Rebirth page
+Added on the last day before the feature freeze, at the owner's request: `/rebirth` (spec `.kiro/specs/rebirth-prompt`). One repository in, a Markdown prompt for an external AI agent out, plus a workflow map. It adds no API route: it reads the existing `POST /api/vitals` and `POST /api/report/dependencies`. It adds no database, account, background job or npm package, and it makes no AI call. The prompt states the repository's GitHub facts, activity numbers, a README excerpt, recent issue titles and the package names from the root dependency file, with text written by strangers fenced and marked as untrusted. The map shows real values only in stages 1 to 3, and the stages the external AI does stay a plan. Séance reads no source code or folder tree, and reading them (a "code study" section, then an AI asset inventory whose citations code checks) is left as future work. The suite is 2,666 tests in 154 files, and `npm run lint` reports 0 errors.

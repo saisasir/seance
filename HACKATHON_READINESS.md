@@ -13,7 +13,7 @@ The official rules page returned an error when I tried to read it, so the checkl
 
 | Item | State |
 | --- | --- |
-| Code builds | `npm run build` passes. `npm run typecheck` passes. All 2,463 tests in 144 files pass (2026-12-02). `npm run lint` has 0 errors and 3 warnings. |
+| Code builds | `npm run build` passes. `npm run typecheck` passes. All 2,666 tests in 154 files pass (2026-12-03). `npm run lint` has 0 errors and 3 warnings. |
 | Report layout | Redesigned from approved mockups (`docs/mockups/plan-f4.html`): one sticky bar, cards in same-height rows, "Show more (n)" that opens one card at a time, two cards per row on a phone. Spec: `.kiro/specs/report-layout`. Screenshots: `docs/screenshots/`. Not seen by me on a real phone: Chrome headless cannot render below about 500px wide, so the phone width is covered by tests only. |
 | Licence | MIT, `LICENSE` in the root, copyright 2026 saisasir. |
 | `.kiro/` in the root and tracked by git | Yes. Not in `.gitignore`. Specs, steering, hooks, agents and the MCP config are all tracked. |
@@ -22,6 +22,7 @@ The official rules page returned an error when I tried to read it, so the checkl
 | Kiro usage written up | `docs/KIRO_WRITEUP.md` and the README section "Built with Kiro". Real usage only: specs, steering, hooks, two custom agents, MCP config. Powers were not used, and it says so. |
 | Devpost text | `docs/DEVPOST.md`. |
 | Honesty rule | Every new section shows "unknown" for missing data. Tests check this. |
+| Rebirth page (`/rebirth`) | Built 2026-12-03. One repository in, a Markdown prompt for an external AI agent out (preview, copy, download), plus a workflow map with a ghost guide, a guided tour and a who-does-what view. It uses the real repository: its GitHub facts, activity numbers, a README excerpt, recent issue titles and the package names from the root dependency file. It reads no source code and no folder tree, and says so. Spec: `.kiro/specs/rebirth-prompt`. Mockup: `docs/mockups/rebirth-journey.html`. |
 
 ## 2. What only you can do
 
@@ -56,6 +57,8 @@ Do these on the deployed URL, not on localhost. Tick each one.
 - [ ] A package repository (for example `tj/co` or a small npm library) shows a package in the ecosystem record, with a link to its registry page.
 - [ ] `/checkup`: paste `{ "dependencies": { "left-pad": "^1.3.0" } }`, press Scan. Rows stream in, each with a class and a recommendation, and "Copy share link" and "Download TRIAGE.md" appear when it ends.
 - [ ] `/checkup` with a GitHub URL (for example a small npm library): the root manifest is read and scanned. A private-looking package is labelled, not sent.
+- [ ] `/rebirth` with `tj/co`: the facts load, then "Reading the dependency files..." clears, and Generate Rebirth Prompt turns on. The preview names `tj/co`, shows its README excerpt, and Copy and Download .md both work. The file name is `seance-rebirth-prompt-tj-co.md`.
+- [ ] `/rebirth` workflow map: stage 1 shows the real stars and forks, stage 2 shows this repository's evidence, stage 3 says "not read by Séance" for the folder tree and source code, and stages 4 to 8 show only example kinds. The Who does what view opens, and a stage chip jumps back to the journey. Check light mode, dark mode and a phone width.
 - [ ] Report page: "Download full report (.md)" and "(.json)" both download, and the .md says what is not in it.
 - [ ] Report page: the alternatives comparison, the release list in the timeline and the 10-section recovery plan load or show a clear message with a next step.
 - [ ] A bad URL (`https://example.com/x/y`) shows an error that says what to do next.
@@ -90,6 +93,7 @@ Rehearse once with a stopwatch. Do not record on a repository that has never bee
 - An installed-versus-latest list of the repository's own dependencies in the ecosystem record. PyPI downloads read "unknown".
 - The date a repository was archived (GitHub does not give it).
 - Streaming of the main report (only `/checkup` streams).
+- Reading the repository's source code or folder tree. The Rebirth prompt tells an external AI agent to do it, and the map says "not read by Séance".
 
 The app, the README and the Devpost text do not claim any of these.
 

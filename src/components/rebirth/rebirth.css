@@ -1,0 +1,152 @@
+/*
+ * Styles for the Rebirth workflow map (.kiro/specs/rebirth-prompt). Colours are the app's own tokens (globals.css):
+ * teal is Séance, cobalt (violet at night) is the external AI, rust is the reader or a warning. No yellow.
+ * Every animation here is a one-time reveal or a quiet loop. `.rb-calm` (set when the reader asks for less motion)
+ * and the global prefers-reduced-motion rule both turn all of it off.
+ */
+.rb-calm *,
+.rb-calm *::before,
+.rb-calm *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* ---- SVG paint ---- */
+.rb-svg {
+  display: block;
+  width: 100%;
+  min-width: 560px;
+  height: auto;
+}
+.rb-fc { fill: var(--color-paper-light); }
+.rb-fd { fill: var(--color-paper-deep); }
+.rb-fp { fill: var(--color-paper); }
+.rb-ft { fill: var(--color-seance); }
+.rb-fa { fill: var(--color-ai); }
+.rb-fr { fill: var(--color-rust); }
+.rb-fn { fill: none; }
+.rb-sl { stroke: var(--color-line); }
+.rb-ss { stroke: var(--color-line-strong); }
+.rb-st { stroke: var(--color-seance); }
+.rb-sa { stroke: var(--color-ai); }
+.rb-sr { stroke: var(--color-rust); }
+.rb-g1 { fill: color-mix(in srgb, var(--color-line) 38%, var(--color-paper-light)); }
+.rb-g2 { fill: color-mix(in srgb, var(--color-line) 20%, var(--color-paper-light)); }
+.rb-svg text { fill: var(--color-ink); font: 12px system-ui, sans-serif; }
+.rb-svg .rb-b { font-weight: 700; font-size: 13px; }
+.rb-svg .rb-m { font-family: "Courier New", Courier, monospace; font-weight: 700; }
+.rb-svg .rb-ts { fill: var(--color-ink-soft); font-size: 11px; }
+.rb-svg .rb-on-a { fill: var(--color-on-ai); }
+.rb-svg .rb-c { text-anchor: middle; }
+
+/* ---- SVG motion ---- */
+.rb-a { animation: rb-pop 0.6s cubic-bezier(0.2, 1.3, 0.4, 1) backwards; animation-delay: var(--d, 0s); transform-box: fill-box; transform-origin: center; }
+.rb-rise { animation: rb-rise 0.8s cubic-bezier(0.2, 1.1, 0.3, 1) backwards; animation-delay: var(--d, 0s); }
+.rb-slide { animation: rb-slide 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) backwards; animation-delay: var(--d, 0s); }
+.rb-ln { fill: none; stroke-width: 3; stroke-dasharray: 1; animation: rb-draw 1s ease backwards; animation-delay: var(--d, 0s); }
+.rb-fly { animation: rb-fly 0.85s cubic-bezier(0.2, 1.25, 0.35, 1) backwards; animation-delay: var(--d, 0s); }
+.rb-stamp { animation: rb-stamp 0.6s cubic-bezier(0.3, 1.4, 0.5, 1) backwards; animation-delay: var(--d, 0s); transform-box: fill-box; transform-origin: center; transform: rotate(-12deg); }
+.rb-beam { animation: rb-beam 2.2s ease-in-out 0.3s both; }
+.rb-lens { animation: rb-lens 3.6s ease-in-out 0.3s both; }
+.rb-flash { fill: var(--color-ai); opacity: 0; animation: rb-flash 0.9s ease both; animation-delay: var(--d); }
+.rb-ring { fill: none; stroke-width: 3; opacity: 0; animation: rb-ring 1.1s ease-out backwards; animation-delay: var(--d); transform-box: fill-box; transform-origin: center; }
+.rb-march { animation: rb-march 1.6s linear infinite; }
+.rb-shake { animation: rb-shake 0.6s ease 0.2s backwards; transform-box: fill-box; transform-origin: center; }
+.rb-shim { animation: rb-shim 1.6s ease-in-out 2s both; }
+.rb-flick { animation: rb-flick 3.2s ease-in-out infinite; }
+@keyframes rb-pop { from { opacity: 0; transform: scale(0.7); } }
+@keyframes rb-draw { from { stroke-dashoffset: 1; } }
+@keyframes rb-slide { from { opacity: 0; transform: translateX(44px); } }
+@keyframes rb-rise { from { opacity: 0; transform: translateY(46px); } }
+@keyframes rb-fly { from { opacity: 0; transform: translate(var(--dx), var(--dy)); } }
+@keyframes rb-stamp { from { opacity: 0; transform: scale(2.6) rotate(-30deg); } }
+@keyframes rb-beam { 0% { opacity: 0; transform: translateX(0); } 10%, 88% { opacity: 0.85; } 100% { opacity: 0; transform: translateX(160px); } }
+@keyframes rb-lens { 0% { opacity: 0; transform: translateY(0); } 8%, 92% { opacity: 1; } 100% { opacity: 0; transform: translateY(246px); } }
+@keyframes rb-flash { 0% { opacity: 0; } 35% { opacity: 0.3; } 100% { opacity: 0; } }
+@keyframes rb-ring { from { opacity: 0.7; transform: scale(0.7); } to { opacity: 0; transform: scale(1.6); } }
+@keyframes rb-march { to { stroke-dashoffset: -22; } }
+@keyframes rb-shake { 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+@keyframes rb-shim { from { transform: translateX(-300px); } to { transform: translateX(420px); } }
+@keyframes rb-flick { 0%, 100% { opacity: 1; } 45% { opacity: 0.55; } 60% { opacity: 0.9; } }
+@keyframes rb-bob { 50% { transform: translateY(-7px); } }
+@keyframes rb-ripple { from { opacity: 0.8; transform: scale(1); } to { opacity: 0; transform: scale(1.9); } }
+@keyframes rb-tbar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes rb-vf { from { opacity: 0; transform: scale(1.5); } }
+@keyframes rb-scene-n { from { opacity: 0; transform: translateX(34px); } }
+@keyframes rb-scene-p { from { opacity: 0; transform: translateX(-34px); } }
+@keyframes rb-fade-up { from { opacity: 0; transform: translateY(8px); } }
+@keyframes rb-grow-x { from { transform: scaleX(0); } }
+
+/* ---- scene frame ---- */
+.rb-scene { position: relative; overflow-x: auto; border-radius: 8px; }
+.rb-scene.rb-in-n { animation: rb-scene-n 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.rb-scene.rb-in-p { animation: rb-scene-p 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.rb-vf { position: absolute; inset: 8px; pointer-events: none; z-index: 2; }
+.rb-vf i { position: absolute; width: 20px; height: 20px; border: 3px solid var(--rb-c, var(--color-line-strong)); opacity: 0.7; animation: rb-vf 0.6s ease-out backwards; }
+.rb-vf i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; }
+.rb-vf i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; }
+.rb-vf i:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; }
+.rb-vf i:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; }
+
+/* ---- ghost-guided track ---- */
+.rb-track { position: relative; display: flex; overflow-x: auto; padding: 84px 4px 8px; scroll-snap-type: x proximity; }
+.rb-orb { flex: 1 0 88px; background: none; border: 0; text-align: center; position: relative; padding: 0 3px; scroll-snap-align: center; color: var(--color-ink); cursor: pointer; }
+.rb-orb::before { content: ""; position: absolute; top: 26px; right: 50%; width: 100%; height: 4px; background: var(--color-line); z-index: 0; }
+.rb-orb:first-of-type::before { display: none; }
+.rb-orb b { position: relative; z-index: 1; display: grid; place-items: center; width: 52px; height: 52px; margin: 0 auto 6px; border-radius: 50%; background: var(--color-paper-light); border: 3px solid var(--rb-c); font: 700 20px "Courier New", Courier, monospace; transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s, background 0.3s; }
+.rb-orb:hover b { transform: scale(1.08); }
+.rb-orb[aria-selected="true"] b { background: var(--rb-c); color: var(--rb-on); transform: scale(1.16); box-shadow: 4px 4px 0 var(--ink-shadow); }
+.rb-orb[aria-selected="true"] b::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 3px solid var(--rb-c); animation: rb-ripple 0.9s ease-out; }
+.rb-orb span { display: block; font: 700 12px "Courier New", Courier, monospace; }
+.rb-orb small { display: block; font-size: 11px; color: var(--color-ink-soft); }
+.rb-orb:focus-visible { outline: 3px solid var(--color-rust); outline-offset: 2px; border-radius: 8px; }
+.rb-seance { --rb-c: var(--color-seance); --rb-on: var(--color-on-seance); }
+.rb-ai { --rb-c: var(--color-ai); --rb-on: var(--color-on-ai); }
+.rb-ghost { position: absolute; top: 8px; left: 0; width: 0; z-index: 3; pointer-events: none; transition: left 0.75s cubic-bezier(0.34, 1.35, 0.5, 1); }
+.rb-ghost-body { position: absolute; left: -19px; top: 0; width: 38px; color: var(--color-ink); animation: rb-bob 3s ease-in-out infinite; }
+.rb-ghost-body svg { display: block; width: 38px; height: auto; }
+.rb-bubble { position: absolute; top: 2px; left: 28px; width: max-content; max-width: 300px; background: var(--color-paper-light); border: 2px solid var(--color-ink); border-radius: 14px; padding: 5px 11px; font-size: 13px; font-style: italic; line-height: 1.3; box-shadow: 3px 3px 0 var(--ink-shadow); }
+.rb-ghost.rb-flip .rb-bubble { left: auto; right: 28px; }
+.rb-bubble::before { content: ""; position: absolute; top: 12px; left: -9px; width: 14px; height: 14px; background: var(--color-paper-light); border-left: 2px solid var(--color-ink); border-bottom: 2px solid var(--color-ink); transform: rotate(45deg); }
+.rb-ghost.rb-flip .rb-bubble::before { left: auto; right: -9px; transform: rotate(-135deg); }
+html[data-theme="dark"] .rb-bubble { border-width: 1px; border-color: var(--color-line-strong); box-shadow: none; }
+html[data-theme="dark"] .rb-bubble::before { border-width: 1px; border-color: var(--color-line-strong); }
+.rb-gline { display: none; margin: 0 0 8px; font-size: 13px; font-style: italic; color: var(--color-ink-soft); }
+@media (max-width: 640px) { .rb-bubble { display: none; } .rb-gline { display: block; } }
+
+/* ---- tour timer ---- */
+.rb-tbar { flex-basis: 100%; height: 4px; border-radius: 2px; background: var(--color-line); overflow: hidden; }
+.rb-tbar i { display: block; height: 100%; background: var(--color-rust); transform-origin: left; animation: rb-tbar var(--dur) linear forwards; }
+
+/* ---- scoring (weights, not scores) ---- */
+.rb-wbar { display: flex; gap: 4px; margin: 6px 0 10px; }
+.rb-wbar button { flex: var(--w) 1 0; min-width: 0; background: var(--color-ai); color: var(--color-on-ai); border: 2px solid var(--color-ink); border-radius: 3px; padding: 10px 4px; font: 700 13px "Courier New", Courier, monospace; transform-origin: left; animation: rb-grow-x 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) backwards; animation-delay: calc(var(--i) * 0.13s); transition: transform 0.15s; cursor: pointer; }
+.rb-wbar button:hover { transform: translateY(-3px); }
+.rb-wbar button[aria-pressed="true"] { outline: 3px solid var(--color-rust); outline-offset: 2px; }
+.rb-wlab { display: flex; gap: 4px; font-size: 11px; color: var(--color-ink-soft); margin-bottom: 8px; }
+.rb-wlab span { flex: var(--w) 1 0; min-width: 0; text-align: center; overflow: hidden; text-overflow: ellipsis; }
+.rb-ask { border-left: 6px solid var(--color-ai); background: var(--color-paper); padding: 8px 12px; font-size: 14px; margin: 8px 0; animation: rb-fade-up 0.4s ease backwards; }
+.rb-sep { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+@media (max-width: 560px) { .rb-sep { grid-template-columns: 1fr; } }
+.rb-sep div { border: 2px dashed var(--color-line-strong); border-radius: 6px; padding: 8px 10px; font-size: 13px; background: var(--color-paper); animation: rb-fade-up 0.6s ease backwards; animation-delay: calc(0.9s + var(--i) * 0.15s); }
+.rb-sep div.rb-block { border-color: var(--color-rust); }
+.rb-sep b { display: block; font: 700 11px "Courier New", Courier, monospace; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-ink-soft); }
+.rb-nopop { margin-top: 10px; border: 2px dashed var(--color-line-strong); padding: 8px 10px; border-radius: 6px; font-size: 13px; color: var(--color-ink-soft); animation: rb-fade-up 0.6s ease 1.5s backwards; }
+.rb-nopop s { text-decoration-thickness: 2px; text-decoration-color: var(--color-rust); }
+
+/* ---- who does what ---- */
+.rb-lanes { overflow-x: auto; }
+.rb-lg { display: grid; grid-template-columns: repeat(3, minmax(128px, 1fr)); gap: 10px; min-width: 420px; position: relative; padding: 4px; }
+.rb-lane { border: 2px dashed var(--color-line); border-radius: 8px; z-index: 0; }
+.rb-lanename { z-index: 1; align-self: center; padding: 6px 8px; font: 700 12px "Courier New", Courier, monospace; text-transform: uppercase; letter-spacing: 0.08em; color: var(--rb-c); }
+.rb-cut { z-index: 2; margin: 0; padding: 6px 10px; text-align: center; font-size: 12.5px; color: var(--color-ink-soft); background: var(--color-paper-light); border-top: 3px dashed var(--color-rust); border-bottom: 3px dashed var(--color-rust); animation: rb-fade-up 0.6s ease 0.6s backwards; }
+.rb-step { z-index: 1; border: 2px solid var(--rb-c); background: var(--color-paper-light); border-radius: 6px; padding: 6px 7px; font-size: 12px; line-height: 1.3; text-align: left; color: var(--color-ink); animation: rb-pop 0.55s cubic-bezier(0.2, 1.3, 0.4, 1) backwards; animation-delay: var(--d, 0s); transition: transform 0.15s, box-shadow 0.15s; }
+button.rb-step { cursor: pointer; }
+button.rb-step:hover { background: var(--color-paper); transform: translateY(-3px); box-shadow: 3px 3px 0 var(--ink-shadow); }
+button.rb-step:focus-visible { outline: 3px solid var(--color-rust); outline-offset: 2px; }
+.rb-step b { display: block; font: 700 10.5px "Courier New", Courier, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--rb-c); }
+.rb-you { --rb-c: var(--color-rust); }
+.rb-notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 14px; }
+.rb-notes div { border: 2px solid var(--color-ink); background: var(--color-paper-light); border-radius: 6px; padding: 10px 12px; font-size: 13.5px; animation: rb-fade-up 0.6s ease backwards; animation-delay: calc(1.2s + var(--i) * 0.12s); }
+html[data-theme="dark"] .rb-notes div { border-width: 1px; border-color: var(--color-line-strong); }
+.rb-notes b { display: block; font: 700 12px "Courier New", Courier, monospace; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 2px; }

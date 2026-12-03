@@ -34,6 +34,11 @@
   --color-violet: #8b5cf6;
   --color-moon: #f7e9a8;
   --color-stem: #5b8a32;
+  /* Rebirth page: teal is Séance, cobalt (violet at night) is the external AI. See .kiro/specs/rebirth-prompt. */
+  --color-seance: #0e5a63;
+  --color-on-seance: #f8f1de;
+  --color-ai: #2250b8;
+  --color-on-ai: #ffffff;
 
   /* Typewriter lettering for headings, clean sans-serif for reading. System fonts only. */
   --font-typewriter: "American Typewriter", "Courier New", Courier, ui-monospace, monospace;
@@ -190,6 +195,10 @@ html[data-theme="dark"] {
   --color-tab: #2b1f4d;
   --color-tab-ink: #d9c8ff;
   --color-marker: #5b2a9e;
+  --color-seance: #7fd6dc;
+  --color-on-seance: #0a0712;
+  --color-ai: #b79cff;
+  --color-on-ai: #120d1c;
 
   --ink-shadow: #000000;
   /* At night the frames are a thin violet line and the cards sit flat, with no hard shadow. */

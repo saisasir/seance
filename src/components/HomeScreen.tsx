@@ -49,6 +49,13 @@ export function HomeScreen() {
         </Link>{" "}
         and see which ones are already dead.
       </p>
+      <p className="max-w-xl text-ink-soft">
+        Found a dead project with parts worth keeping?{" "}
+        <Link href="/rebirth" className="font-bold text-ink underline decoration-2 underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2">
+          Write a rebirth brief
+        </Link>{" "}
+        for an AI agent to investigate.
+      </p>
     </div>
   );
 }

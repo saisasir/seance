@@ -16,6 +16,7 @@ Séance is a web app. A developer pastes a public GitHub repo URL and gets an "A
 - Next steps
 - Community fixes waiting: open pull requests and forks with real code changes
 - Recovery plan: an on-demand, AI-written plan that cites only evidence Séance collected
+- Rebirth prompt and workflow map (`/rebirth`): a downloadable Markdown prompt for an external AI coding agent, built by code from verified facts only, and a map of the planned workflow. Séance does not run the investigation and never shows a finding, a score value or a progress state for it
 - Ecosystem record, death timeline and resurrection simulator (built). Alternatives comparison, community-maintained forks, release history, a 10-section recovery plan and a full-report export are also built (see IMPLEMENTATION_ROADMAP.md)
 
 ## Audience
@@ -23,7 +24,7 @@ Developers deciding whether to depend on, fork, or revive an old project.
 
 ## Scope rules
 - No login, no database.
-- Pages: one input page, one report page. A third page, `/checkup` for dependency lists, is built. No others.
+- Pages: one input page, one report page. A third page, `/checkup` for dependency lists, is built. A fourth page, `/rebirth`, is built (2026-12-03): it turns one repository's verified facts into a Markdown prompt for an external AI agent and shows a map of the planned workflow. It adds no route, no account, no storage and no AI call: it reads the existing `POST /api/vitals` and `POST /api/report/dependencies`. No others.
 - Reject any feature that adds accounts, payments, or background jobs.
 - Never store user input (URLs or pasted manifests) beyond the in-memory caches that already exist. The one exception is the check-up's lookup caches (deps.dev, OSV and npm answers keyed by package name and version, bounded and in memory, one to six hours). They hold public package names and versions only, never the pasted file, and private or local packages are never looked up.
 

@@ -44,16 +44,20 @@ export function contrast(a: string, b: string): number {
 const SURFACES = ["paper", "paper-light", "paper-deep"] as const;
 const READING_SURFACES = [...SURFACES, "tab", "marker"] as const;
 const CORE_TOKENS = [
+  "ai",
   "ink",
   "ink-soft",
   "line",
   "line-strong",
   "marker",
+  "on-ai",
+  "on-seance",
   "paper",
   "paper-deep",
   "paper-light",
   "rust",
   "rust-dark",
+  "seance",
   "tab",
   "tab-ink",
 ] as const;
@@ -87,6 +91,17 @@ describe("palette contrast (WCAG)", () => {
       expect(contrast(c("tab-ink"), c("tab"))).toBeGreaterThanOrEqual(4.5);
     });
 
+    // Rebirth workflow map: teal marks Séance and cobalt (violet at night) marks the external AI. Both are used as text,
+    // as a ring around a stage, and as a fill behind white or dark text.
+    it.each(["seance", "ai"] as const)("the %s colour as text on every surface is at least 4.5:1", (fg) => {
+      for (const bg of SURFACES) expect(contrast(c(fg), c(bg)), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+    });
+    it.each([
+      ["on-seance", "seance"],
+      ["on-ai", "ai"],
+    ] as const)("text %s on a %s fill is at least 4.5:1", (fg, bg) => {
+      expect(contrast(c(fg), c(bg))).toBeGreaterThanOrEqual(4.5);
+    });
     it.each(["paper", "paper-light"] as const)("the input and card borders (line-strong) on %s are at least 3:1", (bg) => {
       expect(contrast(c("line-strong"), c(bg))).toBeGreaterThanOrEqual(3);
     });

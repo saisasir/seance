@@ -28,7 +28,7 @@ Four files. The first three are older; `external-apis.md` is new.
 
 ## Hooks
 
-All three run when a file is saved and speak only when something is wrong.
+All four run when a file is saved and speak only when something is wrong. The fourth, `lint-on-save`, runs ESLint on the saved file and reports only errors.
 
 - `voice-check` flagged the saved-example notice in `ReportNotices.tsx` for having no next step. It read "Saved example report from [date]. The live autopsy failed, so this copy came out of the archive." Git shows the fix: "Try again in a few minutes for a fresh one." was added in the next commit. Later it flagged a notice of four sentences, which I cut to two.
 - `test-on-save` caught a line-break bug. "It is not\nstill maintained." was missed, because READMEs wrap sentences across lines. A sentence now ends at ".", "!", "?" or a blank line.
@@ -76,10 +76,22 @@ What they found:
 - The `test-reviewer` listed 16 mutations that the tests would miss. It was right: for example, nothing tested a 429 or a network error at the service level, or that the 30 minute cache time was wired in. I added about 40 tests, then ran the mutations. All 17 were caught.
 
 ## Not used
-Kiro powers. All three hooks use the agent action, with no command hooks.
+Kiro powers. All four hooks use the agent action, with no command hooks.
 
 ## Last-day additions, and a mistake the tests caught
 
 On 2026-12-02 I added nine specs in one evening (`reliability-retry`, `alternatives-comparison`, `community-maintained`, `timeline-history`, `simulator-scenarios`, `recovery-plan-sections`, `dependency-checkup`, `report-export`, `lint-setup`). Four of the features were written in parallel by Kiro sub-agents, each given the steering files, one finished spec as a model, and a brief that said which shared files to touch with small edits only. The agents were stopped before they ran their own checks, so I finished them. The full suite then had 15 failures. Thirteen were older tests that still expected the old plan format, the old section layout and one fewer request, and I updated them. One was a real defect (an encoding mix-up that turned an ellipsis into three garbled characters). One was my own mistake, described below. The check-up also had its API and components but no page, so I wrote the page, the home-page link and 9 screen tests.
 
 The honest mistake: my deliberate-bug script restores a file after each run. One run was interrupted, the restore never happened, and I committed the file with the bug still in it (a timeout was being retried). A test I had written for exactly that rule failed on the next full run and pointed at the line. A second interrupted run left a harmless line-ending change. Since then the script reads its changes from a file and I check `git status` after every batch. One bug check also showed a real test gap (the NDJSON line cap), so I added the test first and then confirmed the check was caught.
+
+## The Rebirth page, built on 2026-12-03
+I wrote the spec `rebirth-prompt` (requirements, design, tasks) before the code, and the honesty rules in it became tests: the map has no field that can hold a finding, a score value or a progress state, and a test fails if one appears.
+
+I drew the workflow map as a standalone HTML file first (`docs/mockups/rebirth-journey.html`) and checked screenshots in light mode, dark mode and at a phone width, then checked the real page the same way. Screenshots found layout bugs at both stages: in the mockup, labels that overflowed their boxes and a CSS class name I had reused that collapsed boxes to one pixel; in the real page, an eighth stage clipped on the narrower column and a who-does-what strip cut off.
+
+Three checks caught real mistakes:
+- The palette test that already existed in the repository failed on my first blue for the external AI (4.29 to 1 against a 4.5 minimum). I darkened it, and the same test now lists the four new colour tokens.
+- I first assumed the README text was not available to the Rebirth prompt. Reading a saved report showed it was, along with the issue titles, commits per year and backlog numbers. The prompt now uses them, and the workflow map shows this repository's real values in stages 1 to 3.
+- A property test that tries hostile text (backticks, tildes, direction marks, control characters) in the description, README excerpt, issue titles and package names proved that none of them can close the fenced block that holds it.
+
+What it does not do, and says so on the page: Séance reads no source code and no folder tree. The prompt tells an external AI agent to read them.

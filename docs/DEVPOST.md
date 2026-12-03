@@ -15,6 +15,7 @@ Paste a public GitHub repository URL and Séance writes an **Autopsy Report**:
 - **Cause of death, what it was meant to do, what broke it, and next steps**, written by an AI model, then checked by code. An invented date becomes "unknown", and suggested alternatives stay only if GitHub search finds them.
 - **Alternatives compared from data, community-maintained forks, release history, three more simulator scenarios and a 10-section recovery plan.** Every line is built by code from collected facts or cites evidence IDs that code checks. A missing value says "unknown".
 - **Dependency check-up (`/checkup`):** paste a `package.json`, lockfile, `requirements.txt` or `pyproject.toml`, or a GitHub URL, and get each package classed Healthy, Finished-Stable, Watch, Critical or Unknown with a recommendation. Unknown is never shown as healthy.
+- **Rebirth brief (`/rebirth`):** pick one repository and get a Markdown prompt for an external AI coding agent (preview, copy, download). It asks the agent to judge whether the project is abandoned, inactive, finished or underutilized, to find reusable code with exact file paths, to match it to current problems with dated sources, and to draft a blueprint. The prompt is built from what Séance verified for that repository: its GitHub facts, commits per year, backlog, a README excerpt, recent issue titles and the package names from the root dependency file. A workflow map shows the eight stages with a ghost guide and a guided tour, and says plainly that Séance has not run the analysis and read no source code.
 - **Downloads:** the whole report as Markdown or JSON, `RESURRECT.md`, and the recovery plan.
 - **Death timeline:** dated facts from GitHub, then what has no date, then readings of the commit sample, labelled as inferred. It never states a date of death.
 - **Community fixes waiting:** open pull requests and forks that change real code, with what changed and why it matters.
@@ -25,9 +26,9 @@ Paste a public GitHub repository URL and Séance writes an **Autopsy Report**:
 The rule that shapes all of it: **Séance never invents a fact.** If a source does not answer, the page says "unknown". A failed request is never shown as zero, and the page never says "safe".
 
 ## How I built it with Kiro
-- **Specs:** 23 specs in `.kiro/specs`, each with requirements, a design and tasks. The six built this week (`community-fixes`, `recovery-architect`, `ecosystem-record`, `death-timeline`, `resurrection-simulator` and `report-layout`) each record where the finished code differs from the design.
+- **Specs:** 25 specs in `.kiro/specs`, each with requirements, a design and tasks. The six built this week (`community-fixes`, `recovery-architect`, `ecosystem-record`, `death-timeline`, `resurrection-simulator` and `report-layout`) each record where the finished code differs from the design.
 - **Steering:** four files. `product.md`, `tech.md` and `voice.md` set scope, the honesty rule and the coroner voice. `external-apis.md` loads only when I edit `src/server`, and holds the rules for every outbound call.
-- **Hooks:** three, on every file save: run the related tests, check UI text against the voice rules, scan for secrets.
+- **Hooks:** four, on every file save: run the related tests, check UI text against the voice rules, scan for secrets, and lint the saved file.
 - **Custom agents:** `security-reviewer` and `test-reviewer`, both read-only. The security review failed the first recovery plan with a high finding (AI text could end up in an evidence ID). The fix was to build IDs in code. The test reviewer listed 16 deliberate bugs my tests would miss, and I wrote about 40 tests to close the gaps.
 - **Property tests and deliberate bugs:** the pure rules are tested with fast-check. After each feature I broke the code on purpose, one rule at a time, to prove a test fails: 34 bugs for the recovery plan, 17 for the ecosystem record, 10 for the timeline and 13 for the simulator.
 - **MCP:** the GitHub MCP server is configured in `.kiro/settings/mcp.json`.
@@ -41,7 +42,7 @@ Séance diagnosed [tj/co](https://github.com/tj/co) as dead (score 46 of 100, no
 - **Free-tier limits.** Without a GitHub token the API allows 60 requests an hour, so every report is built to stay inside a budget, and the page says when a cap was reached.
 
 ## Accomplishments
-- More than 2,300 automated tests, and ESLint with no errors,, with no network access in any of them.
+- More than 2,600 automated tests, and ESLint with no errors, and no network access in any of them.
 - Every AI claim traceable to a fact that code collected.
 - A report that says "unknown" instead of guessing.
 
@@ -49,13 +50,13 @@ Séance diagnosed [tj/co](https://github.com/tj/co) as dead (score 46 of 100, no
 Writing the spec first, then deliberately breaking the code to see the tests fail, found more real bugs than reading the code did. Two independent reviewers (security and tests) each found issues that I had missed.
 
 ## What's next
-A neutral "clinical" look, automated responsive-layout tests, an installed-versus-latest list of the repository's own dependencies in the ecosystem record, and the date a repository was archived (GitHub does not give it). None of these is built, and the app does not claim them.
+A neutral "clinical" look, automated responsive-layout tests, reading a repository's source files so the Rebirth brief can name real reusable code, and the date a repository was archived (GitHub does not give it). None of these is built, and the app does not claim them.
 
 ## Built with
 Next.js (App Router), TypeScript (strict), Tailwind CSS, Zod, Vitest, fast-check, Google Gemini (default) or Anthropic Claude, the GitHub REST API, deps.dev, npm, Kiro.
 
 ## Links
-- **Live app:** **YOU:** paste the Vercel URL after you deploy.
+- **Live app:** https://seance-mauve.vercel.app (pages: `/`, `/checkup`, `/rebirth`; health check at `/api/ping`).
 - **Code:** https://github.com/saisasir/seance (it must be public, with `.kiro/` in the root and the MIT licence).
 - **Video:** **YOU:** paste the link (under 3 minutes).
 - **Screenshots:** `docs/screenshots/report-light.png` and `docs/screenshots/report-dark.png` (a saved example report), if Devpost asks for images.
