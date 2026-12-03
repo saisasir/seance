@@ -6,7 +6,7 @@ I used Kiro IDE only. I did not try Kiro CLI, Kiro Web or Kiro Crew. Everything 
 
 ## Spec-driven development
 
-I wrote 14 specs: 8 before the Kiroween week and 6 during it (see "The Kiroween week" below). Three were the first build: `core-engine` (GitHub data, score, API), `ai-autopsy` (prompt, safety checks, RESURRECT.md) and `seance-ui`. The other five each came from a real problem:
+I wrote 26 specs in total. The first 14 are described in this section and in "The Kiroween week": 8 before the Kiroween week and 6 during it. Nine more came on 2026-12-02 (see "Last-day additions" below), and three on 2026-12-03: `rebirth-prompt`, `own-dependencies` and `code-study`. Of the first 14, three were the first build: `core-engine` (GitHub data, score, API), `ai-autopsy` (prompt, safety checks, RESURRECT.md) and `seance-ui`. The other five each came from a real problem:
 
 - `status-and-hardening`: renamed repos, forks and a daily cap.
 - `pulls-disabled-404-fix`: repos with pull requests turned off failed with a 502.
@@ -32,7 +32,7 @@ All four run when a file is saved and speak only when something is wrong. The fo
 
 - `voice-check` flagged the saved-example notice in `ReportNotices.tsx` for having no next step. It read "Saved example report from [date]. The live autopsy failed, so this copy came out of the archive." Git shows the fix: "Try again in a few minutes for a fresh one." was added in the next commit. Later it flagged a notice of four sentences, which I cut to two.
 - `test-on-save` caught a line-break bug. "It is not\nstill maintained." was missed, because READMEs wrap sentences across lines. A sentence now ends at ".", "!", "?" or a blank line.
-- `secret-guard` found only fake test strings, and nothing real. A scan of all 28 commits agrees: the only matches are the hook's own pattern and fake keys in tests, such as `sk-ant-should-not-appear`.
+- `secret-guard` found only fake test strings, and nothing real. A scan of all 44 commits agrees: the only matches are the hook's own pattern and fake keys in tests, such as `sk-ant-should-not-appear`.
 
 ## MCP
 
