@@ -10,7 +10,7 @@ Séance gathers the public facts, applies fixed rules to them, and writes a repo
 
 ## Screenshots
 
-The report for [atom/atom](https://github.com/atom/atom), from its saved example report (the page says so at the top). Same order and same cards in both modes.
+The report for [atom/atom](https://github.com/atom/atom), from a live run of the report page. Same order and same cards in both modes.
 
 | Light | Dark |
 | --- | --- |

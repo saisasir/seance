@@ -60,4 +60,4 @@ Next.js (App Router), TypeScript (strict), Tailwind CSS, Zod, Vitest, fast-check
 - **Live app:** https://seance-mauve.vercel.app (pages: `/`, `/checkup`, `/rebirth`; health check at `/api/ping`).
 - **Code:** https://github.com/saisasir/seance (it must be public, with `.kiro/` in the root and the MIT licence).
 - **Video:** **YOU:** paste the link (under 3 minutes).
-- **Screenshots:** `docs/screenshots/report-light.png` and `docs/screenshots/report-dark.png` (a saved example report), if Devpost asks for images.
+- **Screenshots:** `docs/screenshots/report-light.png` and `docs/screenshots/report-dark.png` (live captures of the atom/atom report), if Devpost asks for images.
