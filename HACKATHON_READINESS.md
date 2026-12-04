@@ -13,7 +13,7 @@ The official rules page returned an error when I tried to read it, so the checkl
 
 | Item | State |
 | --- | --- |
-| Code builds | `npm run build` passes. `npm run typecheck` passes. All 2,809 tests in 169 files pass (2026-12-03). `npm run lint` has 0 errors and 3 warnings. |
+| Code builds | `npm run build` passes. `npm run typecheck` passes. All 2,816 tests in 170 files pass (latest commit). `npm run lint` has 0 errors and 3 warnings. |
 | Report layout | Redesigned from approved mockups (`docs/mockups/plan-f4.html`): one sticky bar, cards in same-height rows, "Show more (n)" that opens one card at a time, two cards per row on a phone. Spec: `.kiro/specs/report-layout`. Screenshots: `docs/screenshots/`. Not seen by me on a real phone: Chrome headless cannot render below about 500px wide, so the phone width is covered by tests only. |
 | Licence | MIT, `LICENSE` in the root, copyright 2026 saisasir. |
 | `.kiro/` in the root and tracked by git | Yes. Not in `.gitignore`. Specs, steering, hooks, agents and the MCP config are all tracked. |
@@ -92,7 +92,7 @@ Rehearse once with a stopwatch. Do not record on a repository that has never bee
 - A "clinical mode" (a neutral look).
 - Automated responsive-layout tests (Playwright).
 - An installed-versus-latest list of the repository's own dependencies in the ecosystem record. PyPI downloads read "unknown".
-- The date a repository was archived (GitHub does not give it).
+- The archive date. GitHub's API gives only a yes or no, and Séance does not read the web page that shows the date.
 - Streaming of the main report (only `/checkup` streams).
 - In the Code study: AI analysis of the code, mapping generated output to its source, Go, Rust and Python entry points beyond file-name conventions, and Cargo or Lerna workspaces. It extracts JavaScript, TypeScript and Python symbols only. The Rebirth prompt tells an external AI agent to read more, and the map says "not read by Séance".
 

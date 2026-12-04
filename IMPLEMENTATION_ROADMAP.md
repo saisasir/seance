@@ -77,7 +77,7 @@ Baseline at audit time:
 
 | Check | Result |
 | --- | --- |
-| `npm test` (Vitest) | 65 test files, 1,159 tests, all passing |
+| `npm test` (Vitest) | 170 test files, 2,816 tests, all passing (latest commit) |
 | `npm run typecheck` | passes (strict mode) |
 | Lint | **not configured** (no ESLint, no `lint` script) at the audit. Added later: ESLint flat config and `lint` script, commit `affdcf8` |
 | Deployment config | none in repo (no `vercel.json`); relies on Vercel's Next.js defaults |
@@ -140,7 +140,7 @@ flowchart LR
 | Evidence-backed findings | Yes: 13 evidence signals with direction, plus AI evidence list | `status.ts`, `StatusEvidence.tsx` |
 | Resurrection steps | Yes, AI, 3 to 6 steps | `autopsy.ts` |
 | Alternatives | Yes, AI suggests up to 3; kept only if GitHub search confirms (stars, not fork, not archived) | `alternatives.ts`, `alternativesVerifier.ts` |
-| AI explanations | Yes; time of death checked against real dates | `autopsyChecks.ts` |
+| AI explanations | Yes; time of death and every other date in the text checked against real dates | `autopsyChecks.ts` |
 | Report page | Yes | `src/app/report/[owner]/[repo]/page.tsx`, `DeathCertificate.tsx` |
 | RESURRECT.md download | Yes | `src/lib/resurrect.ts` |
 | Share link | Yes, regenerates the report | `src/lib/shareLink.ts` |

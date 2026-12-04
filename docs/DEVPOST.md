@@ -43,7 +43,7 @@ Séance diagnosed [tj/co](https://github.com/tj/co) as dead (score 46 of 100, no
 - **Free-tier limits.** Without a GitHub token the API allows 60 requests an hour, so every report is built to stay inside a budget, and the page says when a cap was reached.
 
 ## Accomplishments
-- More than 2,600 automated tests, and ESLint with no errors, and no network access in any of them.
+- More than 2,800 automated tests, and ESLint with no errors, and no network access in any of them.
 - Every AI claim traceable to a fact that code collected.
 - A report that says "unknown" instead of guessing.
 
@@ -51,7 +51,7 @@ Séance diagnosed [tj/co](https://github.com/tj/co) as dead (score 46 of 100, no
 Writing the spec first, then deliberately breaking the code to see the tests fail, found more real bugs than reading the code did. Two independent reviewers (security and tests) each found issues that I had missed.
 
 ## What's next
-A neutral "clinical" look, automated responsive-layout tests, reading a repository's source files so the Rebirth brief can name real reusable code, and the date a repository was archived (GitHub does not give it). None of these is built, and the app does not claim them.
+A neutral "clinical" look, automated responsive-layout tests, AI analysis of the code study's output, and an archive date (GitHub's API gives only a yes or no, and Séance does not read the web page that shows the date). None of these is built, and the app does not claim them.
 
 ## Built with
 Next.js (App Router), TypeScript (strict), Tailwind CSS, Zod, Vitest, fast-check, Google Gemini (default) or Anthropic Claude, the GitHub REST API, deps.dev, npm, Kiro.
