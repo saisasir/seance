@@ -1,6 +1,6 @@
 import "server-only";
 import { parseAutopsyText, type Autopsy } from "@/lib/autopsy";
-import { allowedDeathDates, applyStatusRules, checkTimeOfDeath } from "@/lib/autopsyChecks";
+import { allowedDeathDates, applyStatusRules, checkTimeOfDeath, neutralizeAutopsyDates } from "@/lib/autopsyChecks";
 import { autopsyInputFrom, buildAutopsyPrompt, buildRetryMessage } from "@/lib/autopsyPrompt";
 import { EngineError } from "@/lib/errors";
 import { reportSchema, type Report, type ReportAutopsy } from "@/lib/report";
@@ -82,8 +82,10 @@ export function createAutopsyService(deps: AutopsyServiceDeps): AutopsyService {
 
   /** Code checks on the analyst's answer: verified dates, nothing broken when complete, verified alternatives. */
   async function finalize(raw: Autopsy, v: VitalSigns): Promise<ReportAutopsy> {
-    const checked = applyStatusRules(checkTimeOfDeath(raw, allowedDeathDates(v)), v);
-    return { ...checked, modernAlternatives: await alternatives.verify(raw.modernAlternatives) };
+    const allowed = allowedDeathDates(v);
+    const dated = neutralizeAutopsyDates(checkTimeOfDeath(raw, allowed), allowed);
+    const checked = applyStatusRules(dated, v);
+    return { ...checked, modernAlternatives: await alternatives.verify(dated.modernAlternatives) };
   }
 
   async function live(url: string, key: string): Promise<Result<Report, EngineError>> {

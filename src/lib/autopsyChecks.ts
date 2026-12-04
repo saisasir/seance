@@ -1,4 +1,5 @@
 import type { Autopsy } from "./autopsy";
+import { neutralizeDates } from "./textSafety";
 import type { VitalSigns } from "./schemas";
 
 export const UNVERIFIED_DATE_REASON = "No verified date. The analyst's date did not match any date in the GitHub data.";
@@ -41,6 +42,25 @@ export function checkTimeOfDeath<A extends Pick<Autopsy, "timeOfDeath" | "eviden
     ...autopsy,
     timeOfDeath: { date: "unknown", reason: UNVERIFIED_DATE_REASON },
     evidence: [...autopsy.evidence, UNVERIFIED_DATE_EVIDENCE],
+  };
+}
+
+/**
+ * Every written date in the analyst's free text becomes "unknown", unless it is one of the allowed YYYY-MM-DD dates
+ * that code read from GitHub. The date fields themselves are left to checkTimeOfDeath.
+ */
+export function neutralizeAutopsyDates<A extends Autopsy>(autopsy: A, allowed: readonly string[]): A {
+  const set = new Set(allowed);
+  const clean = (s: string) => neutralizeDates(s, set);
+  return {
+    ...autopsy,
+    causeOfDeath: clean(autopsy.causeOfDeath),
+    timeOfDeath: { ...autopsy.timeOfDeath, reason: clean(autopsy.timeOfDeath.reason) },
+    whatItWasMeantToDo: clean(autopsy.whatItWasMeantToDo),
+    whatBrokeIt: autopsy.whatBrokeIt.map(clean),
+    resurrectionSteps: autopsy.resurrectionSteps.map(clean),
+    evidence: autopsy.evidence.map(clean),
+    modernAlternatives: autopsy.modernAlternatives.map((a) => ({ ...a, oneLiner: clean(a.oneLiner) })),
   };
 }
 
